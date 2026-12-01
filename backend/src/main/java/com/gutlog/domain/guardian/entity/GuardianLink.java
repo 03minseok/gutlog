@@ -81,4 +81,15 @@ public class GuardianLink extends BaseTimeEntity {
 		this.weightAccess = weight;
 		this.sleepAccess = sleep;
 	}
+
+	// 기록 종류에 맞는 공개 범위를 돌려준다 (design.md 2장 guardian_link, 3.3)
+	public GuardianAccess accessOf(GuardianRecordType type) {
+        return switch (type) {
+            case MEAL -> mealAccess;
+            case BOWEL -> bowelAccess;
+            case WEIGHT -> weightAccess;
+            case SLEEP -> sleepAccess;
+            case MEDICATION -> medicationAccess;
+        };
+	}
 }

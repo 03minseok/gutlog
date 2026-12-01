@@ -283,3 +283,55 @@
 
 **다음 할 일**
 - 다음 세션은 G07(접근 판단 공통 로직)을 진행한다. 4.3과 Q9를 함께 본다.
+
+### 2026-12-01 · G07 접근 판단 공통 로직
+
+**한 일**
+- 시작 전 `./gradlew test --rerun` 통과를 확인했다. (574개)
+- 계획을 개발자에게 확인받고 뼈대를 만들었다. 새 API는 없다. G10~G14의 보호자 기록 API가 기존 서비스를 부르기 전에 이 판단을 부른다.
+  - `GuardianRecordType`(`MEAL, BOWEL, MEDICATION, WEIGHT, SLEEP`): 내 약은 `MEDICATION`을 따른다 (3.3)
+  - `AccessMode`(`READ, WRITE`): 음식 자동완성은 `WRITE`로 부른다 (3.3, Q12)
+  - `GuardianAccess.allows(mode)`, `GuardianLink.accessOf(type)` (본문은 TODO)
+  - `GuardianAccessChecker.check(guardianId, patientId, type, mode)`: 반환값 없음, 거부하면 예외. `@Transactional(readOnly = true)`, 잠금 없음 (본문은 TODO)
+  - ErrorCode `GUARDIAN_ACCESS_NOT_FOUND`(404, G007, "기록을 찾을 수 없습니다.") (3.5)
+  - 리포지토리는 기존 `findByPatientIdAndGuardianId`로 충분해 새로 만들지 않았다.
+- 테스트 96개를 작성했다.
+  - `GuardianAccessPermissionTest`(단위): 3단계 × 읽기/쓰기 6가지, 빠진 조합 없음, EDIT는 VIEW를 포함
+  - `GuardianLinkAccessOfTest`(단위): 한 종류만 다른 값으로 두고 5종 × 3단계 × 나머지 값 2가지, 기본값 PRIVATE, getter와 같은 값
+  - `GuardianAccessCheckerTest`(통합, 실제 서비스로 연결·해제·공개 범위 변경)
+    - 판단: 5종 × 3단계 × 읽기/쓰기 30가지(나머지 4종은 반대 값), 처음 연결은 모두 거부, 섞인 값, 판단 후 연결·공개 범위 그대로
+    - 거부(Q9): 연결 안 된 보호자, 연결 안 된 환자, 다른 보호자의 환자(모두 EDIT), 환자 2명 각자 판단, 없는 환자·보호자 id, 환자 본인·다른 환자·OTHER가 호출, 보호자 자기 id, 환자·보호자 자리 바꿈
+    - 해제·재연결: 환자 해제·보호자 해제 직후 거부, 한 환자만 해제, 같은·다른 보호자와 재연결하면 PRIVATE부터 (Q8)
+    - 공개 범위 변경: EDIT→VIEW(쓰기만 거부), VIEW→PRIVATE, EDIT→PRIVATE, 한 종류만 줄이기, 넓히기, 여러 번 바꾸면 마지막 값
+    - 거부는 매번 ErrorCode `GUARDIAN_ACCESS_NOT_FOUND`·404·문구를 확인한다
+- `./gradlew test --rerun` 결과: 670개 중 574개 통과. 기존 574개는 모두 통과하고, 새 96개는 TODO 때문에 실패한다(예상대로).
+
+**결정한 것**
+- 거부 ErrorCode(개발자): 연결 없음·해제 후·다른 환자·비공개·권한 부족을 모두 `GUARDIAN_ACCESS_NOT_FOUND`로 통일한다. 연결 없음만 `GUARDIAN_LINK_NOT_FOUND`로 나누면 문구로 연결 여부가 드러난다. (Q9)
+- 구현 범위(개발자): `allows`, `accessOf`, `check` 3개 모두 개발자가 구현한다.
+- 응답 확인 방법(개발자): 이 판단을 부르는 API가 아직 없어 예외의 ErrorCode(404·문구)로 확인한다. 실제 HTTP 404는 G10~G13 테스트에서 확인한다.
+- 이름은 제안한 `GuardianRecordType`, `AccessMode`, `GuardianAccessChecker`로 했다. (개발자가 따로 답하지 않음)
+
+**개발자 구현 대기**
+- `GuardianAccess.allows(mode)` — design.md 3.3
+- `GuardianLink.accessOf(type)` — design.md 2장(guardian_link), 3.3
+- `GuardianAccessChecker.check(guardianId, patientId, type, mode)` — design.md 3.3, 4.3, Q9, G07 결정(거부 ErrorCode 통일)
+
+**다음 할 일**
+- 개발자가 위 3개 메서드를 구현하면 리뷰 단계를 진행한다. (테스트 실행 → design.md·CLAUDE.md 기준 리뷰 → 통과하면 G07 `passes: true`, 커밋)
+
+### 2026-12-01 · G07 접근 판단 공통 로직 (리뷰)
+
+**한 일**
+- 개발자가 `GuardianAccess.allows()`, `GuardianLink.accessOf()`, `GuardianAccessChecker.check()`를 구현했다. (연결 조회 → `accessOf` → `allows`, 안 되면 예외)
+- 리뷰에서 짚은 것과 고친 것:
+  - `check`: 연결이 없을 때 `GUARDIAN_LINK_NOT_FOUND`를 던져 14개 실패. 문구로 연결 여부가 드러남 → 개발자가 `GUARDIAN_ACCESS_NOT_FOUND`로 고쳤다 (Q9, G07 결정)
+  - 개발자 요청으로 Claude가 고친 것: `allows`의 불리언 식을 `switch (this)`로 바꿔 3×2 표와 한 줄씩 맞췄다. `accessOf`의 `case null -> BusinessException(404)`과 쓰지 않는 import를 지웠다. null은 호출 코드의 버그라 404로 가리지 않고 NPE(500)로 드러나게 했다.
+- `./gradlew test --rerun` 통과: 670개 (기존 574개, G07 96개) 모두 통과했다.
+- 완료 조건(3단계 × 읽기/쓰기 단위 테스트, 미연결·해제 후·다른 환자 거부와 Q9 응답, 공개 범위 축소 즉시 적용, `./gradlew test`)을 모두 확인하고 개발자가 리뷰를 마쳐 G07을 `passes: true`로 바꿨다.
+
+**결정한 것**
+- 엔티티(`GuardianLink`)는 `BusinessException`을 알지 않는다. 거부 예외는 `GuardianAccessChecker`에서만 던진다.
+
+**다음 할 일**
+- 다음 세션은 G08(기록에 작성자 정보 추가)을 진행한다. 2장 기존 테이블 변경(`last_written_by_id` NULL 허용), 4.4, Q13을 함께 본다.

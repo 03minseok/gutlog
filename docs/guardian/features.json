@@ -92,7 +92,7 @@
       "테스트: 공개 범위를 줄이면 다음 요청부터 바로 거부된다",
       "./gradlew test 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "G08",

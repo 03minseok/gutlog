@@ -44,7 +44,8 @@ public enum ErrorCode {
     INVITE_CODE_NOT_FOUND(HttpStatus.NOT_FOUND, "G003", "초대 코드가 올바르지 않거나 만료되었습니다."),
     INVITE_CODE_BLOCKED(HttpStatus.TOO_MANY_REQUESTS, "G004", "1분 뒤 다시 시도해 주세요."),
     GUARDIAN_PATIENT_LIMIT(HttpStatus.CONFLICT, "G005", "환자는 2명까지 연결할 수 있습니다."),
-    PATIENT_ALREADY_LINKED(HttpStatus.CONFLICT, "G006", "이미 보호자가 연결된 환자입니다.");
+    PATIENT_ALREADY_LINKED(HttpStatus.CONFLICT, "G006", "이미 보호자가 연결된 환자입니다."),
+    GUARDIAN_ACCESS_NOT_FOUND(HttpStatus.NOT_FOUND, "G007", "기록을 찾을 수 없습니다.");
 
     private final HttpStatus status;
     private final String code;
