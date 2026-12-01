@@ -31,6 +31,7 @@ public interface GuardianLinkRepository extends JpaRepository<GuardianLink, Long
 	/**
 	 * 환자의 현재 연결을 SELECT ... FOR UPDATE로 잠그고 찾는다.
 	 * 환자와 보호자가 같은 연결을 동시에 해제해도 한 명만 해제하고, 늦은 요청은 연결이 없어 404가 된다. (G05)
+	 * 환자의 공개 범위 변경과 해제가 동시에 와도 늦은 변경은 연결이 없어 404가 된다. (G06)
 	 */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select l from GuardianLink l where l.patient.id = :patientId")

@@ -239,3 +239,47 @@
 
 **다음 할 일**
 - 다음 세션은 G06(환자의 기록 종류별 공개 범위 조회·변경)을 진행한다. Q8(연결·재연결 시 전부 비공개)과 3.1의 `PUT /api/my-guardian/access`를 함께 본다.
+
+### 2026-12-01 · G06 환자의 기록 종류별 공개 범위 조회·변경
+
+**한 일**
+- 시작 전 `./gradlew test --rerun` 통과를 확인했다. (513개)
+- 계획을 개발자에게 확인받고 뼈대를 만들었다.
+  - 조회는 새 API 없이 기존 `GET /api/my-guardian`(환자)·`GET /api/guardian/patients`(보호자)의 `access`로 한다. (3.1에 별도 조회 API가 없다)
+  - `MyGuardianController`: `PUT /api/my-guardian/access` (응답 `data`는 `GuardianAccessResponse`)
+  - `UpdateGuardianAccessRequest(meal, bowel, medication, weight, sleep)`: 5개 모두 `@NotNull`. 목록에 없는 값은 기존 예외 처리로 400
+  - `GuardianLinkService.updateAccess(userId, request)` (본문은 TODO)
+  - 새 ErrorCode는 없다. 역할 불일치·연결 없음은 `GUARDIAN_LINK_NOT_FOUND`(404)다.
+- 테스트 61개를 작성했다. (`GuardianAccessTest`)
+  - 변경과 조회: 5종 × 3단계(나머지 4종은 다른 값으로 두고 확인), 섞인 값, 여러 번 바꾸면 마지막 값, 같은 값 다시 보내기, 다른 환자 그대로, 연결 시각·보호자 그대로. 응답·환자 조회·보호자 조회·DB를 모두 확인한다
+  - 거부: 미연결 환자, 다른 환자만 연결된 경우, 환자·보호자 해제 후, 연결된 보호자·미연결 보호자·OTHER 404, 토큰 없음 401
+  - 입력 오류 400: 종류별 누락(문구 확인), null, 잘못된 값(`ADMIN`·`view`·`Edit`·`HIDDEN`·빈 문자열), 빈 객체, 본문 없음·깨진 JSON, 문자열 아닌 값. 400 뒤에도 저장된 값은 그대로
+  - Q8: 처음 연결 전부 PRIVATE, 환자·보호자 해제 후 같은 보호자와 재연결, 다른 보호자와 연결, 재연결 후 다시 변경
+  - 동시 요청: 변경+보호자 해제(5회), 변경+환자 해제(3회) → 해제 200·변경 200 또는 404·연결 없음·이력 1줄. 변경 2개 동시(3회) → 둘 다 200, 둘 중 하나의 값이 5종 그대로
+- `./gradlew test --rerun` 결과: 574개 중 515개 통과. 기존 513개와 토큰 없음 401, 처음 연결 전부 PRIVATE가 통과하고, 59개는 TODO 때문에 500이 나서 실패한다(예상대로). 입력 오류 테스트도 `@BeforeEach`에서 변경 API를 부르므로 지금은 함께 실패한다.
+
+**결정한 것**
+- 동시 변경·해제(개발자): 연결 행을 기존 `findByPatientIdForUpdate`로 잠근다. 늦은 변경은 기다렸다가 연결이 없어 404다. 잠그지 않으면 이미 지운 행을 고치게 되어 500이 난다.
+- 서비스는 G05와 같이 `GuardianLinkService`에 둔다.
+
+**개발자 구현 대기**
+- `GuardianLinkService.updateAccess(userId, request)` — design.md 3.1, Q8, G06 결정(연결 행 잠금)
+
+**다음 할 일**
+- 개발자가 위 메서드를 구현하면 리뷰 단계를 진행한다. (테스트 실행 → design.md·CLAUDE.md 기준 리뷰 → 통과하면 G06 `passes: true`, 커밋)
+
+### 2026-12-01 · G06 환자의 기록 종류별 공개 범위 조회·변경 (리뷰)
+
+**한 일**
+- 개발자가 `GuardianLinkService.updateAccess()`를 구현했다. (역할 확인 → `findByPatientIdForUpdate`로 잠금 조회 → `link.updateAccess(...)` → `GuardianAccessResponse` 반환)
+- 리뷰에서 짚은 것과 개발자가 고친 것:
+  - 반환문이 빠져 컴파일 오류 → `GuardianAccessResponse.fromEntity(link)` 반환 추가 (3.1)
+- `./gradlew test --rerun`에서 `{"meal": 1}`이 400이 아니라 200이었다. Jackson이 숫자를 enum 순번으로 읽어 1을 `VIEW`로 저장한다. 서비스 코드 문제가 아니고 기존 API의 enum 필드도 같다. 개발자 결정에 따라 테스트에서 숫자 경우를 뺐다(배열 400 확인은 남겼다).
+- `./gradlew test --rerun` 통과: 574개 (기존 513개, G06 61개) 모두 통과했다.
+- 완료 조건(5종 × 3단계 변경 후 재조회, 미연결 사용자의 변경 거부, Q8 기본값·재연결, `./gradlew test`)을 모두 확인하고 개발자가 리뷰를 마쳐 G06을 `passes: true`로 바꿨다.
+
+**결정한 것**
+- 공개 범위 값에 숫자가 오면 enum 순번으로 받는다(개발자). 기존 API와 같은 동작이다. 숫자를 막으려면 전체 설정(`fail-on-numbers-for-enums`)으로 따로 정한다.
+
+**다음 할 일**
+- 다음 세션은 G07(접근 판단 공통 로직)을 진행한다. 4.3과 Q9를 함께 본다.

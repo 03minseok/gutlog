@@ -1,10 +1,13 @@
 package com.gutlog.domain.guardian.controller;
 
+import com.gutlog.domain.guardian.dto.request.UpdateGuardianAccessRequest;
+import com.gutlog.domain.guardian.dto.response.GuardianAccessResponse;
 import com.gutlog.domain.guardian.dto.response.InviteCodeResponse;
 import com.gutlog.domain.guardian.dto.response.MyGuardianResponse;
 import com.gutlog.domain.guardian.service.GuardianInviteCodeService;
 import com.gutlog.domain.guardian.service.GuardianLinkService;
 import com.gutlog.global.response.ApiResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -30,6 +33,13 @@ public class MyGuardianController {
 	public ApiResponse<Void> disconnectMyGuardian(@AuthenticationPrincipal Long userId) {
 		linkService.disconnectMyGuardian(userId);
 		return ApiResponse.success(null);
+	}
+
+	//공개 범위 변경 (5개 전체 교체)
+	@PutMapping("/access")
+	public ApiResponse<GuardianAccessResponse> updateAccess(@AuthenticationPrincipal Long userId,
+			@Valid @RequestBody UpdateGuardianAccessRequest request) {
+		return ApiResponse.success(linkService.updateAccess(userId, request));
 	}
 
 	//현재 초대 코드 (유효한 코드가 없으면 null)

@@ -1,5 +1,7 @@
 package com.gutlog.domain.guardian.service;
 
+import com.gutlog.domain.guardian.dto.request.UpdateGuardianAccessRequest;
+import com.gutlog.domain.guardian.dto.response.GuardianAccessResponse;
 import com.gutlog.domain.guardian.dto.response.GuardianPatientResponse;
 import com.gutlog.domain.guardian.dto.response.MyGuardianResponse;
 import com.gutlog.domain.guardian.entity.GuardianLink;
@@ -53,6 +55,20 @@ public class GuardianLinkService {
 		GuardianLinkHistory history = GuardianLinkHistory.of(link, LocalDateTime.now(clock), patient);
 		historyRepository.save(history);
 		linkRepository.delete(link);
+	}
+
+	// design.md 3.1, Q8, G06 결정(연결 행 잠금)
+	@Transactional
+	public GuardianAccessResponse updateAccess(Long userId, UpdateGuardianAccessRequest request) {
+		User patient = userRepository.findById(userId)
+				.orElseThrow(()-> new BusinessException(ErrorCode.USER_NOT_FOUND));
+		if(!patient.getRole().equals(Role.PATIENT)){
+			throw new BusinessException(ErrorCode.GUARDIAN_LINK_NOT_FOUND);
+		}
+		GuardianLink link = linkRepository.findByPatientIdForUpdate(userId)
+				.orElseThrow(()->new BusinessException(ErrorCode.GUARDIAN_LINK_NOT_FOUND));
+		link.updateAccess(request.meal(), request.bowel(), request.medication(), request.weight(), request.sleep());
+		return GuardianAccessResponse.fromEntity(link);
 	}
 
 	// design.md 3.2, Q15

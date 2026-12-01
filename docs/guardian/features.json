@@ -81,7 +81,7 @@
       "테스트: Q8의 기본값·재연결 규칙대로 동작한다",
       "./gradlew test 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "G07",
