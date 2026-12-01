@@ -22,6 +22,7 @@ public record DailyMedicationResponse(
 	/**
 	 * stopped: 지금 끊은 상태인지 (끊은 약은 체크할 수 없다)
 	 * takenDoses: 그날 체크한 회차. 하루 복용 횟수를 줄였다면 범위 밖 회차도 그대로 들어 있다.
+	 * guardianWrittenDoses: takenDoses 중 보호자가 마지막으로 체크한 회차
 	 * lastTakenDate / nextDueDate: INTERVAL 약만. 조회 날짜까지의 마지막 투여일과 그 다음 예정일. 기록이 없으면 null
 	 */
 	public record Item(
@@ -34,10 +35,12 @@ public record DailyMedicationResponse(
 			String doseMemo,
 			boolean stopped,
 			List<Integer> takenDoses,
+			List<Integer> guardianWrittenDoses,
 			LocalDate lastTakenDate,
 			LocalDate nextDueDate
 	) {
-		public static Item of(MedicationSchedule schedule, List<Integer> takenDoses, LocalDate lastTakenDate) {
+		public static Item of(MedicationSchedule schedule, List<Integer> takenDoses, List<Integer> guardianWrittenDoses,
+				LocalDate lastTakenDate) {
 			UserMedicine userMedicine = schedule.getUserMedicine();
 			LocalDate nextDueDate = lastTakenDate == null ? null : lastTakenDate.plusDays(schedule.getIntervalDays());
 			return new Item(
@@ -50,6 +53,7 @@ public record DailyMedicationResponse(
 					schedule.getDoseMemo(),
 					userMedicine.isDeleted(),
 					takenDoses,
+					guardianWrittenDoses,
 					lastTakenDate,
 					nextDueDate
 			);

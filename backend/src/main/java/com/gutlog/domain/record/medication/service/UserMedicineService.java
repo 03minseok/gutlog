@@ -53,9 +53,11 @@ public class UserMedicineService {
 		}
 		validateDoseAmount(medicine, request.doseAmount());
 		UserMedicine userMedicine = userMedicineRepository.save(UserMedicine.create(user, medicine));
-		MedicationSchedule schedule = scheduleRepository.save(MedicationSchedule.create(
+		MedicationSchedule schedule = MedicationSchedule.create(
 				userMedicine, LocalDate.now(clock), request.scheduleType(), request.dailyDoseCount(),
-				request.intervalDays(), request.doseAmount(), request.doseMemo()));
+				request.intervalDays(), request.doseAmount(), request.doseMemo());
+		schedule.markWrittenBy(user);
+		scheduleRepository.save(schedule);
 		return UserMedicineResponse.fromEntity(schedule);
 	}
 
@@ -68,16 +70,21 @@ public class UserMedicineService {
 		LocalDate today = LocalDate.now(clock);
 		MedicationSchedule current = findCurrentSchedule(userMedicineId);
 
+		// 소유권 확인을 거친 약이므로 약의 주인이 요청한 사람이다.
+		User writer = userMedicine.getUser();
 		if(current.startedOn(today)){
 			current.update(request.scheduleType(), request.dailyDoseCount(), request.intervalDays(),  request.doseAmount(), request.doseMemo());
+			current.markWrittenBy(writer);
 			return UserMedicineResponse.fromEntity(current);
 		}
 		current.close(today);
 		scheduleRepository.flush(); // 닫는 UPDATE를 새 일정 INSERT보다 먼저 보낸다 (현재 일정 유니크)
-		MedicationSchedule next = scheduleRepository.save(MedicationSchedule.create(
+		MedicationSchedule next = MedicationSchedule.create(
 				userMedicine, today, request.scheduleType(), request.dailyDoseCount(),
 				request.intervalDays(), request.doseAmount(), request.doseMemo()
-		));
+		);
+		next.markWrittenBy(writer);
+		scheduleRepository.save(next);
 		return UserMedicineResponse.fromEntity(next);
 	}
 

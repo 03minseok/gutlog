@@ -11,7 +11,8 @@ public record BowelResponse(
 		Boolean bleeding,
 		BristolType bowelCondition,
 		Integer painLevel,
-		String memo
+		String memo,
+		boolean writtenByGuardian
 ) {
 	public static BowelResponse fromEntity(BowelRecord bowelRecord){
 		return new BowelResponse(
@@ -20,7 +21,8 @@ public record BowelResponse(
 				bowelRecord.getBleeding(),
 				bowelRecord.getBowelCondition(),
 				bowelRecord.getPainLevel(),
-				bowelRecord.getMemo()
+				bowelRecord.getMemo(),
+				bowelRecord.isWrittenByGuardian()
 		);
 	}
 }

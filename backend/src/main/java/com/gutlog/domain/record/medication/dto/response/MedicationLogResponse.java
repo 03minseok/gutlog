@@ -10,7 +10,8 @@ public record MedicationLogResponse(
 		Long userMedicineId,
 		MedicineResponse medicine,
 		LocalDate takenDate,
-		int doseNumber
+		int doseNumber,
+		boolean writtenByGuardian
 ) {
 	public static MedicationLogResponse fromEntity(MedicationLog log) {
 		return new MedicationLogResponse(
@@ -18,7 +19,8 @@ public record MedicationLogResponse(
 				log.getUserMedicine().getId(),
 				MedicineResponse.fromEntity(log.getUserMedicine().getMedicine()),
 				log.getTakenDate(),
-				log.getDoseNumber()
+				log.getDoseNumber(),
+				log.isWrittenByGuardian()
 		);
 	}
 }

@@ -44,10 +44,14 @@ public class WeightService {
 		if (existing.isPresent()) {
 			WeightRecord weightRecord = existing.get();
 			weightRecord.updateWeight(request.weight());
+			// 덮어쓰기도 저장으로 본다. (design.md 4.4) 요청한 사람의 기록이므로 기록의 주인이 작성자다.
+			weightRecord.markWrittenBy(weightRecord.getUser());
 			return WeightResponse.fromEntity(weightRecord);
 		}
 		User user = userRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
-		WeightRecord weightRecord = weightRecordRepository.save(WeightRecord.create(user, date, request.weight()));
+		WeightRecord weightRecord = WeightRecord.create(user, date, request.weight());
+		weightRecord.markWrittenBy(user);
+		weightRecordRepository.save(weightRecord);
 		return WeightResponse.fromEntity(weightRecord);
 	}
 

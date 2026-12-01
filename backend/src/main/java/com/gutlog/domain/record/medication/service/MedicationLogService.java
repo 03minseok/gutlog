@@ -59,6 +59,8 @@ public class MedicationLogService {
 		Map<Long, List<Integer>> dosesByMedicine = logs.stream().collect(Collectors.groupingBy(
 				log -> log.getUserMedicine().getId(),
 				Collectors.mapping(MedicationLog::getDoseNumber, Collectors.toList())));
+		//약별로 보호자가 체크한 회차를 묶음
+		Map<Long, List<Integer>> guardianDosesByMedicine = groupGuardianWrittenDoses(logs);
 
 		//INTERVAL 약의 마지막 투여일을 구함.
 		// 예를 들어 며칠 간격으로 먹는 약 C는 "마지막으로 언제 먹었나"를 보여줘야 다음 날짜를 알 수 있음.
@@ -80,6 +82,7 @@ public class MedicationLogService {
 				.map(s -> DailyMedicationResponse.Item.of(
 						s,
 						dosesByMedicine.getOrDefault(s.getUserMedicine().getId(), List.of()),
+						guardianDosesByMedicine.getOrDefault(s.getUserMedicine().getId(), List.of()),
 						lastTakenByMedicine.get(s.getUserMedicine().getId())))
 				.toList();
 		return new DailyMedicationResponse(date, takenCount, totalCount, items);
@@ -140,14 +143,32 @@ public class MedicationLogService {
 			throw new BusinessException(ErrorCode.DOSE_ORDER_CHECK);
 		}
 		// 취소했던 회차면 새로 넣지 않고 삭제 표시를 되돌린다. (유니크 제약)
-		existing.ifPresentOrElse(
-				MedicationLog::restore,
-				() -> medicationLogRepository.save(MedicationLog.create(userMedicine, takenDate, doseNumber)));
+		// 복원도 저장으로 보고 작성자를 남긴다. (design.md 4.4) 소유권 확인을 거친 약이므로 약의 주인이 요청한 사람이다.
+		MedicationLog log = existing.orElseGet(() -> MedicationLog.create(userMedicine, takenDate, doseNumber));
+		if (log.isDeleted()) {
+			log.restore();
+		}
+		log.markWrittenBy(userMedicine.getUser());
+		if (existing.isEmpty()) {
+			medicationLogRepository.save(log);
+		}
 		return new MedicationToggleResponse(userMedicineId, takenDate, doseNumber, true);
 	}
 
 	private boolean isTaken(Long userMedicineId, LocalDate takenDate, int doseNumber) {
 		return medicationLogRepository.existsByUserMedicineIdAndTakenDateAndDoseNumberAndDeletedFalse(userMedicineId, takenDate, doseNumber);
+	}
+
+	// 그날 체크한 기록 중 보호자가 마지막으로 체크한 회차를 약 id별로 묶는다. (일별 조회의 guardianWrittenDoses)
+	// design.md 3.4, 4.4
+	private Map<Long, List<Integer>> groupGuardianWrittenDoses(List<MedicationLog> logs) {
+		List<MedicationLog> logsWrittenByGuardian = logs.stream().filter(MedicationLog::isWrittenByGuardian).toList();
+		Map<Long, List<Integer>> groupGuardianWrittenDosesList = logsWrittenByGuardian.stream()
+				.collect(Collectors.groupingBy(
+						log->log.getUserMedicine().getId(),
+						Collectors.mapping(log->log.getDoseNumber(), Collectors.toList())
+				));
+		return groupGuardianWrittenDosesList;
 	}
 
 	// INTERVAL 약만 마지막 투여일을 한 번의 쿼리로 구한다.

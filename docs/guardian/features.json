@@ -103,7 +103,7 @@
       "테스트: 체중·수면 덮어쓰기와 복약 체크 복원이 Q13대로 동작한다",
       "./gradlew test 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "G09",

@@ -44,10 +44,14 @@ public class SleepService {
 		if (existing.isPresent()) {
 			SleepRecord sleepRecord = existing.get();
 			sleepRecord.updateSleepMinutes(request.sleepMinutes());
+			// 덮어쓰기도 저장으로 본다. (design.md 4.4) 요청한 사람의 기록이므로 기록의 주인이 작성자다.
+			sleepRecord.markWrittenBy(sleepRecord.getUser());
 			return SleepResponse.fromEntity(sleepRecord);
 		}
 		User user = userRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
-		SleepRecord sleepRecord = sleepRecordRepository.save(SleepRecord.create(user, date, request.sleepMinutes()));
+		SleepRecord sleepRecord = SleepRecord.create(user, date, request.sleepMinutes());
+		sleepRecord.markWrittenBy(user);
+		sleepRecordRepository.save(sleepRecord);
 		return SleepResponse.fromEntity(sleepRecord);
 	}
 

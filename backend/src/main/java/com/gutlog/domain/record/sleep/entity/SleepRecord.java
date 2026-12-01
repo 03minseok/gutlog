@@ -1,5 +1,6 @@
 package com.gutlog.domain.record.sleep.entity;
 
+import com.gutlog.domain.record.common.WrittenBy;
 import com.gutlog.domain.user.entity.User;
 import com.gutlog.global.common.BaseTimeEntity;
 import jakarta.persistence.*;
@@ -33,6 +34,11 @@ public class SleepRecord extends BaseTimeEntity {
 	@Column(name = "sleep_minutes", nullable = false)
 	private Integer sleepMinutes;
 
+	/** 마지막으로 저장한 사람. NULL이면 작성자 정보가 없던 기존 행이며, 환자 본인이 쓴 것으로 본다. 덮어쓰기도 저장이다. */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "last_written_by_id")
+	private User lastWrittenBy;
+
 	private SleepRecord(User user, LocalDate recordDate, Integer sleepMinutes) {
 		this.user = user;
 		this.recordDate = recordDate;
@@ -45,5 +51,13 @@ public class SleepRecord extends BaseTimeEntity {
 
 	public void updateSleepMinutes(Integer sleepMinutes) {
 		this.sleepMinutes = sleepMinutes;
+	}
+
+	public void markWrittenBy(User writer) {
+		this.lastWrittenBy = writer;
+	}
+
+	public boolean isWrittenByGuardian() {
+		return WrittenBy.isGuardian(this.user, this.lastWrittenBy);
 	}
 }

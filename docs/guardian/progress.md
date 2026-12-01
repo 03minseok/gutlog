@@ -335,3 +335,69 @@
 
 **다음 할 일**
 - 다음 세션은 G08(기록에 작성자 정보 추가)을 진행한다. 2장 기존 테이블 변경(`last_written_by_id` NULL 허용), 4.4, Q13을 함께 본다.
+
+### 2026-12-01 · G08 기록에 작성자 정보 추가
+
+**한 일**
+- 시작 전 `./gradlew test --rerun` 통과를 확인했다. (670개)
+- 계획을 개발자에게 확인받고 뼈대를 만들었다.
+  - 엔티티 6개(`MealRecord`, `BowelRecord`, `WeightRecord`, `SleepRecord`, `MedicationLog`, `MedicationSchedule`)에 `lastWrittenBy`(`last_written_by_id`, LAZY, NULL 허용)를 추가했다.
+  - 엔티티 메서드: `markWrittenBy(User writer)`는 값만 넣는 메서드로 만들었다. `isWrittenByGuardian()`은 공통 도우미 `WrittenBy.isGuardian(owner, writer)`를 부른다. 복용 기록·복용 일정의 주인은 `userMedicine.user`다.
+  - 공통 도우미 `com.gutlog.domain.record.common.WrittenBy.isGuardian(owner, writer)` (본문은 TODO)
+  - 응답 DTO(3.4): `MealResponse`, `BowelResponse`, `WeightResponse`, `SleepResponse`, `MedicationLogResponse`, `UserMedicineResponse`에 `writtenByGuardian`, `DailyMedicationResponse.Item`에 `guardianWrittenDoses`를 추가했다.
+  - `MedicationLogService.getDailyMedication`이 `groupGuardianWrittenDoses(logs)` 결과를 `Item.of`에 넘기도록 호출부만 연결했다. (이 private 메서드의 본문은 TODO)
+- 테스트 89개를 작성했다. (`com.gutlog.domain.record.common`)
+  - `WrittenByTest`(단위 8): 작성자 NULL·주인 자신·같은 id의 다른 객체는 false, 보호자·역할과 상관없이 다른 사용자는 true, 큰 id 값 비교
+  - `RecordWriterEntityTest`(단위 42): 6종 × (새 기록 NULL, 주인 저장, 보호자 저장, 보호자 → 주인, 주인 → 보호자, 같은 id의 다른 객체, 각자 주인 기준)
+  - `RecordWriterTest`(통합 32): 응답과 DB의 `last_written_by_id`를 함께 확인한다. 보호자 작성·기존 행은 환자 API로 만든 뒤 DB 값을 직접 바꿔 만든다.
+    - 환자 본인: 식사·배변 등록·수정, 체중·수면 새로 만들기·덮어쓰기, 내 약 등록·수정(같은 날 덮어쓰기·새 일정), 복용 체크·복원, 두 환자 각자 작성자
+    - 기존 행(NULL): 단건·기간·일별·내 약 조회가 false, 환자가 다시 저장하면 작성자가 채워진다
+    - Q13: 보호자 작성 표시, 기간 조회에서 섞인 값, 환자의 수정·덮어쓰기(같은 값 포함)·복원·내 약 수정 후 false, 보호자가 체크한 회차만 `guardianWrittenDoses`, 취소하면 빠짐, 오늘 끊은 약도 보임, 다른 환자 영향 없음
+    - Q14: 환자 해제·보호자 해제 후에도 true
+  - `RecordWriterQueryCountTest`(7): 기록 1개와 작성자가 섞인 기록 5개의 조회 SQL 수가 같다(식사·배변·체중·수면·복용 기록 기간 조회, 일별 조회, 내 약 목록)
+- `./gradlew test --rerun` 결과: 759개 중 582개 통과, 177개 실패. 실패는 모두 TODO 때문이다(예상대로). 새 테스트 89개와, 기록을 응답하는 기존 테스트 88개(식사·배변·체중·수면·복약 컨트롤러·서비스 테스트, `MealRecordServiceQueryCountTest` 등)가 실패한다.
+- 기동 확인: 실행 중인 서버가 없음을 확인했다. `data/gutlog.mv.db`를 `data/gutlog.mv.db.bak-g08`로 백업하고 `./gradlew bootRun`으로 띄웠다. 기존 파일 DB의 6개 테이블에 `last_written_by_id` 컬럼(NULL 허용)과 `users`를 가리키는 FK가 추가되고 `Started GutlogApplication`이 찍혔다. 기존 행 수(식사 1, 배변 0, 체중 0, 수면 6, 복용 기록 1, 복용 일정 1)는 그대로였고, 작성자는 모두 NULL이었다. `/v3/api-docs`는 200이었고 새 필드가 보였다. 토큰 없는 `/api/record/meal`은 401이었다. 확인 후 서버는 종료했다.
+
+**결정한 것**
+- 작성자 id 전달(개발자): G08에서는 서비스 시그니처를 바꾸지 않는다. 저장한 사람은 기록 주인(환자 본인)이다. 보호자가 저장하는 경로가 생기는 G10~G13에서 `writerId`를 추가한다.
+- 기존 테스트 일시 실패(개발자): DTO가 TODO인 판단을 부르므로, 구현 전까지 기록을 응답하는 기존 테스트가 실패해도 된다.
+- 판단 위치(개발자): 비교식은 공통 도우미 `WrittenBy` 하나에 두고, 엔티티 6개는 그것을 부른다.
+- `markWrittenBy`는 판단 없이 값만 넣는 메서드라 뼈대로 만들었다. 어디서 부를지는 개발자가 구현한다.
+- 체크 취소(소프트 딜리트)는 저장이 아니다. 작성자를 바꾸지 않아도 되고, 취소된 회차는 조회에 나오지 않는다. 테스트는 취소 후 작성자 값을 확인하지 않는다.
+
+**개발자 구현 대기**
+- `WrittenBy.isGuardian(owner, writer)` — design.md 2장(기존 테이블 변경), 4.4, Q13
+- `MedicationLogService.groupGuardianWrittenDoses(logs)` — design.md 3.4, 4.4
+- 기존 서비스에서 저장할 때마다 `markWrittenBy` 부르기 — design.md 4.4, Q13, C3
+  - `MealRecordService`: 등록, 수정
+  - `BowelService`: 등록, 수정
+  - `WeightService`·`SleepService`: 새로 만들 때와 덮어쓸 때
+  - `MedicationLogService.toggleMedicationLog`: 새로 체크할 때와 복원할 때
+  - `UserMedicineService`: 등록할 때 첫 일정, 수정할 때 같은 날 덮어쓰기와 새 일정
+
+**다음 할 일**
+- 개발자가 위 부분을 구현하면 리뷰 단계를 진행한다. (테스트 실행 → design.md·CLAUDE.md 기준 리뷰 → 통과하면 G08 `passes: true`, 커밋)
+- 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`은 필요 없으면 개발자가 지운다.
+
+### 2026-12-02 · G08 기록에 작성자 정보 추가 (리뷰)
+
+**한 일**
+- 개발자가 `WrittenBy.isGuardian()`, `MedicationLogService.groupGuardianWrittenDoses()`, `BowelService` 등록·수정의 `markWrittenBy` 호출을 구현했다.
+- 리뷰에서 짚은 것과 고친 것:
+  - `isGuardian`: 처음 `owner==writer`(반대 방향, 객체 비교) → id 값 비교로 고쳤다. 이어서 작성자 NULL에 `GUARDIAN_LINK_NOT_FOUND`를 던지게 했는데, NULL은 기존 행의 정상 값이라 false여야 함 → `writer == null`이면 false로 고쳤다 (2장, 4.4)
+  - `groupGuardianWrittenDoses`: 값이 기록 id(`Long`)였고, 키가 약품 사전 id(`getMedicine().getId()`)였다 → 회차 번호와 내 약 id(`getUserMedicine().getId()`)로 고쳤다 (꺼내는 쪽과 같은 키)
+- 개발자 요청으로 Claude가 한 것: 나머지 `markWrittenBy` 호출을 넣었다. `WrittenBy`의 쓰지 않는 import도 지웠다.
+  - 식사 등록·수정, 체중·수면 새로 만들기·덮어쓰기, 복약 체크 새로 만들기·복원, 내 약 등록 첫 일정·같은 날 덮어쓰기·새 일정
+  - 처음에는 수정·덮어쓰기에서 사용자를 `findById`로 먼저 읽었다. 그러자 기존 단위 테스트 8개가 실패했다(소유권 검사보다 사용자 조회가 먼저 일어나 `*_NOT_FOUND` 대신 `USER_NOT_FOUND`, Mockito 불필요 스텁). 배변 수정(개발자 구현)도 같은 방식이었다.
+  - 그래서 수정·덮어쓰기·복원·내 약 수정은 소유권 검사를 거친 기록(또는 약)의 주인을 작성자로 넘기도록 바꿨다. 새로 만들 때는 이미 읽은 사용자를 넘긴다. 기존 흐름과 쿼리 수가 그대로다.
+  - 복약 체크는 `ifPresentOrElse`를 풀어 새 기록과 복원한 기록 모두에 작성자를 넣는다.
+- `./gradlew test --rerun` 통과: 759개 (G07까지 670개, G08 89개) 모두 통과했다.
+- 완료 조건(환자 본인 기록의 저장·응답, 기존 NULL 행의 환자 작성 응답, 체중·수면 덮어쓰기와 복약 복원의 Q13 동작, `./gradlew test`)을 모두 확인했다. 개발자가 "테스트 후 문제없으면 커밋"을 요청해 G08을 `passes: true`로 바꿨다.
+
+**결정한 것**
+- G08의 작성자는 요청한 사람 = 기록 주인이다. 수정 경로는 소유권 검사를 통과한 엔티티의 주인을 넘긴다. G10~G13에서 서비스가 작성자를 인자로 받게 되면 이 자리들을 그 인자로 바꾼다.
+- 작성자 판단은 표시용 true/false만 정한다. 접근 거부는 `GuardianAccessChecker`만 한다.
+
+**다음 할 일**
+- 다음 세션은 G09(보호자의 자기 기록 API 차단)를 진행한다. 이 API로 기록을 만드는 기존 테스트 5개의 가입 역할을 먼저 PATIENT로 바꾼다. 4.3, Q10을 함께 본다.
+- 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`(git 무시 대상)은 필요 없으면 개발자가 지운다.

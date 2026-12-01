@@ -1,5 +1,7 @@
 package com.gutlog.domain.record.medication.entity;
 
+import com.gutlog.domain.record.common.WrittenBy;
+import com.gutlog.domain.user.entity.User;
 import com.gutlog.global.common.BaseTimeEntity;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -36,6 +38,11 @@ public class MedicationLog extends BaseTimeEntity {
 	@Column(nullable = false)
 	private boolean deleted;
 
+	/** 마지막으로 저장(체크·복원)한 사람. NULL이면 작성자 정보가 없던 기존 행이며, 환자 본인이 쓴 것으로 본다. */
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "last_written_by_id")
+	private User lastWrittenBy;
+
 	private MedicationLog(UserMedicine userMedicine, LocalDate takenDate, int doseNumber) {
 		this.userMedicine = userMedicine;
 		this.takenDate = takenDate;
@@ -53,5 +60,14 @@ public class MedicationLog extends BaseTimeEntity {
 
 	public void restore() {
 		this.deleted = false;
+	}
+
+	public void markWrittenBy(User writer) {
+		this.lastWrittenBy = writer;
+	}
+
+	/** 기록 주인은 복용 약(UserMedicine)의 사용자다. */
+	public boolean isWrittenByGuardian() {
+		return WrittenBy.isGuardian(this.userMedicine.getUser(), this.lastWrittenBy);
 	}
 }

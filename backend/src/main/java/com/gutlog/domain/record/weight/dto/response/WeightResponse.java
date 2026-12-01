@@ -7,9 +7,10 @@ import java.time.LocalDate;
 
 public record WeightResponse(
 		LocalDate date,
-		BigDecimal weight
+		BigDecimal weight,
+		boolean writtenByGuardian
 ) {
 	public static WeightResponse fromEntity(WeightRecord weightRecord) {
-		return new WeightResponse(weightRecord.getRecordDate(), weightRecord.getWeight());
+		return new WeightResponse(weightRecord.getRecordDate(), weightRecord.getWeight(), weightRecord.isWrittenByGuardian());
 	}
 }

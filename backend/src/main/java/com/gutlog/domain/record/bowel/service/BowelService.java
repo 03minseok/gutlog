@@ -47,6 +47,7 @@ public class BowelService {
 	public BowelResponse createBowelRecord(Long userId, BowelCreateRequest request){
 		User user = userRepository.findById(userId).orElseThrow(()-> new BusinessException(ErrorCode.USER_NOT_FOUND));
 		BowelRecord bowelRecord = request.toEntity(user);
+		bowelRecord.markWrittenBy(user);
 		bowelRecordRepository.save(bowelRecord);
 		return BowelResponse.fromEntity(bowelRecord);
 	}
@@ -56,6 +57,8 @@ public class BowelService {
 	public BowelResponse editBowelRecord(Long userId, Long bowelRecordId, BowelCreateRequest request){
 		BowelRecord bowelRecord = findMyBowel(userId, bowelRecordId);
 		bowelRecord.update(request.bowelAt(), request.bleeding(), request.bowelCondition(), request.painLevel(), request.memo());
+		// 소유권 확인을 거친 기록이므로 기록의 주인이 요청한 사람이다.
+		bowelRecord.markWrittenBy(bowelRecord.getUser());
 		return BowelResponse.fromEntity(bowelRecord);
 	}
 

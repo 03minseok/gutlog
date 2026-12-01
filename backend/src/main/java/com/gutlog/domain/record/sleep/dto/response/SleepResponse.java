@@ -6,9 +6,10 @@ import java.time.LocalDate;
 
 public record SleepResponse(
 		LocalDate date,
-		Integer sleepMinutes
+		Integer sleepMinutes,
+		boolean writtenByGuardian
 ) {
 	public static SleepResponse fromEntity(SleepRecord sleepRecord) {
-		return new SleepResponse(sleepRecord.getRecordDate(), sleepRecord.getSleepMinutes());
+		return new SleepResponse(sleepRecord.getRecordDate(), sleepRecord.getSleepMinutes(), sleepRecord.isWrittenByGuardian());
 	}
 }
