@@ -4,11 +4,16 @@ import com.gutlog.domain.guardian.entity.AccessMode;
 import com.gutlog.domain.guardian.entity.GuardianLink;
 import com.gutlog.domain.guardian.entity.GuardianRecordType;
 import com.gutlog.domain.guardian.repository.GuardianLinkRepository;
+import com.gutlog.domain.user.entity.Role;
+import com.gutlog.domain.user.entity.User;
+import com.gutlog.domain.user.repository.UserRepository;
 import com.gutlog.global.exception.BusinessException;
 import com.gutlog.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Optional;
 
 /**
  * 보호자가 환자의 기록에 접근할 수 있는지 판단하는 공통 로직. (G07)
@@ -20,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class GuardianAccessChecker {
 	private final GuardianLinkRepository linkRepository;
+	private final UserRepository userRepository;
 
 	// 보호자가 이 환자의 이 종류 기록을 읽기/쓰기 할 수 있는지 확인한다. 안 되면 예외를 던진다
 	// design.md 3.3, 4.3, Q9, G07 결정(거부는 모두 GUARDIAN_ACCESS_NOT_FOUND)
@@ -29,5 +35,15 @@ public class GuardianAccessChecker {
 		if(!link.accessOf(type).allows(mode)){
 			throw new BusinessException(ErrorCode.GUARDIAN_ACCESS_NOT_FOUND);
 		}
+	}
+
+	// 자기 기록 API(/api/record/**, /api/my-medicines/**)를 쓸 수 있는 사용자인지 확인한다. 보호자면 예외를 던진다 (G09)
+	// design.md 4.3, Q9, Q10, G09 결정(거부는 GUARDIAN_ACCESS_NOT_FOUND, 없는 사용자는 통과시켜 기존 동작 유지)
+	public void checkOwnRecordAccess(Long userId) {
+		userRepository.findById(userId).ifPresent(user -> {
+			if (user.getRole() == Role.GUARDIAN) {
+				throw new BusinessException(ErrorCode.GUARDIAN_ACCESS_NOT_FOUND);
+			}
+		});
 	}
 }

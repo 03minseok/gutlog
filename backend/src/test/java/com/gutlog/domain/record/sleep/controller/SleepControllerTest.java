@@ -65,7 +65,7 @@ class SleepControllerTest {
         mockMvc.perform(post("/api/users/signup")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"username": "%s", "password": "password123", "nickname": "%s", "role": "GUARDIAN"}
+                                {"username": "%s", "password": "password123", "nickname": "%s", "role": "PATIENT", "ibdType": "CROHNS_DISEASE"}
                                 """.formatted(username, nickname)))
                 .andExpect(status().isOk());
         String body = mockMvc.perform(post("/api/users/login")

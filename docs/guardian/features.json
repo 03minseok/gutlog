@@ -114,7 +114,7 @@
       "Q10에서 정한 기존 보호자 기록 처리가 적용되어 있다",
       "./gradlew test 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "G10",

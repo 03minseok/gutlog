@@ -401,3 +401,62 @@
 **다음 할 일**
 - 다음 세션은 G09(보호자의 자기 기록 API 차단)를 진행한다. 이 API로 기록을 만드는 기존 테스트 5개의 가입 역할을 먼저 PATIENT로 바꾼다. 4.3, Q10을 함께 본다.
 - 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`(git 무시 대상)은 필요 없으면 개발자가 지운다.
+
+### 2026-12-02 · G09 보호자의 자기 기록 API 차단
+
+**한 일**
+- 시작 전 `./gradlew test --rerun` 통과를 확인했다. (759개)
+- 기존 테스트 5개(`BowelControllerTest`, `MealControllerTest`, `SleepControllerTest`, `WeightControllerTest`, `AdminMedicineControllerTest`)의 가입 역할을 `GUARDIAN`에서 `PATIENT`(+`ibdType: CROHNS_DISEASE`)로 바꾸고, 이 5개 클래스(89개)가 그대로 통과하는 것을 확인했다.
+- 계획을 개발자에게 확인받고 뼈대를 만들었다.
+  - `GuardianOwnRecordInterceptor`(`domain/guardian/interceptor`): `SecurityContext`의 userId로 `GuardianAccessChecker.checkOwnRecordAccess`를 부른다. 여기서 던진 `BusinessException`은 `GlobalExceptionHandler`가 공통 응답으로 바꾼다.
+  - `WebConfig`(`global/config`): 인터셉터를 `/api/record/**`, `/api/my-medicines`, `/api/my-medicines/**`에 등록했다. 약 검색 `/api/medicines`, `/api/users/**`, `/api/guardian/**`, `/api/admin/**`는 대상이 아니다.
+  - `GuardianAccessChecker.checkOwnRecordAccess(Long userId)` (본문은 TODO), 판단에 쓸 `UserRepository`를 주입했다.
+- 테스트 91개를 작성했다.
+  - `GuardianOwnRecordAccessCheckTest`(9): 보호자는 G007(404·문구), 환자·기타는 통과, ADMIN 권한 보호자는 막힘, ADMIN 권한 환자·기타는 통과, 없는 사용자는 통과, 부를 때마다 DB 역할을 읽음, 사용자 행을 바꾸지 않음
+  - `GuardianOwnRecordBlockTest`(82): 환자로 가입해 기록(식사·배변·체중·수면·내 약·복용 체크)을 만든 뒤 DB에서 역할만 바꾼다. 토큰은 다시 받지 않는다.
+    - 보호자: 자기 기록 API 24개(식사 6, 배변 5, 체중 3, 수면 3, 복약 3, 내 약 4) 모두 404·G007 문구·`data` null이고 DB 스냅숏(기록 테이블 9개 + users의 모든 행)이 그대로다. 형식 오류(빈 본문·깨진 JSON·잘못된 기간·파라미터 누락·id 형식·30분 단위 위반)도 400이 아니라 404다. 없는 기록 id도 종류별 문구가 아니라 G007 문구다.
+    - Q10: 24개를 모두 부른 뒤에도 기존 기록(식사 1, 음식 2, 배변 1, 체중 1, 수면 1, 내 약 1, 일정 1, 복용 기록 1)이 그대로 남는다.
+    - 보호자도 `/api/users/me`, `/api/medicines`, `/api/guardian/patients`는 200이다. ADMIN 권한 보호자는 기록 API 404, `/api/admin/medicines` 200이다. 토큰 없이 부르면 401이다.
+    - 환자·기타: 24개 모두 200이고, 저장·삭제 요청만 DB가 바뀐다. 없는 기록 id는 기존 종류별 404 문구, 형식 오류는 400이다.
+- 테스트 검증: 저장소 밖 임시 복사본에 임시 구현을 넣어 `./gradlew test --rerun` 850개가 모두 통과하는 것을 확인하고 복사본을 지웠다. (실제 `src/main`의 TODO는 그대로다) 보호자 토큰으로 기록 API를 부르는 다른 기존 테스트는 없다.
+- 실제 저장소 `./gradlew test --rerun` 결과: 850개 중 630개 통과, 220개 실패. 실패는 모두 TODO 때문이다(예상대로). 인터셉터가 모든 자기 기록 API 요청에서 TODO를 부르므로, 새 테스트 91개와 기록 API를 부르는 기존 테스트 129개(식사·배변·체중·수면·복약 컨트롤러 테스트, `MedicationScheduleHistoryTest`, `RecordWriterTest` 등)가 실패한다.
+
+**결정한 것**
+- 차단 위치(개발자): 서비스마다 검사하지 않고 인터셉터 하나로 막는다. 인터셉터 본문도 개발자가 작성한다. 판단은 `GuardianAccessChecker.checkOwnRecordAccess`에 둔다. 역할은 토큰에 없으므로 요청마다 `users`를 읽는다.
+- ErrorCode(개발자): 새 코드를 만들지 않고 `GUARDIAN_ACCESS_NOT_FOUND`(G007, 404, "기록을 찾을 수 없습니다.")를 다시 쓴다.
+- 없는 사용자(개발자): 토큰은 유효한데 `users` 행이 지워진 경우는 통과시킨다. 이 판단은 "보호자인가"만 보고, 사용자가 있는지는 기존처럼 각 서비스가 확인한다. (처음에는 Claude 제안 기본값이었고, 리뷰 중 개발자가 확인했다)
+- 역할(`role`)과 권한(`authority`)은 별개다. ADMIN 권한이어도 역할이 GUARDIAN이면 막는다.
+- 인터셉터는 요청 검증보다 먼저 돌므로, 보호자는 형식이 틀린 요청에도 400이 아니라 404를 받는다.
+- Q10: 보호자 계정에 남은 기존 기록은 지우거나 옮기지 않는다. API로 보이지 않을 뿐 DB에는 남는다.
+
+**개발자 구현 대기**
+- `GuardianOwnRecordInterceptor.preHandle(...)` — design.md 4.3, Q10
+  - 처음에는 Claude가 본문(`SecurityContext`에서 userId를 꺼내 판단 메서드를 부름)을 채웠으나, 개발자가 직접 작성하기로 해 TODO로 되돌렸다.
+- `GuardianAccessChecker.checkOwnRecordAccess(Long userId)` — design.md 4.3, Q9, Q10
+  - GUARDIAN이면 `GUARDIAN_ACCESS_NOT_FOUND`, PATIENT·OTHER와 없는 사용자는 통과
+
+**다음 할 일**
+- 개발자가 위 메서드를 구현하면 리뷰 단계를 진행한다. (테스트 실행 → design.md·CLAUDE.md 기준 리뷰 → 통과하면 G09 `passes: true`, 커밋)
+- design.md 5.3대로 G09 이후 개발 환경의 보호자 계정 화면에는 G19~G20까지 오류가 보인다.
+- 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`(git 무시 대상)은 필요 없으면 개발자가 지운다.
+
+### 2026-12-03 · G09 보호자의 자기 기록 API 차단 (리뷰)
+
+**한 일**
+- 개발자가 `GuardianAccessChecker.checkOwnRecordAccess()`와 `GuardianOwnRecordInterceptor.preHandle()`을 구현했다.
+- 리뷰에서 짚은 것과 고친 것:
+  - `checkOwnRecordAccess`: 처음에는 `findById(...).orElseThrow(USER_NOT_FOUND)`라서 없는 사용자도 404를 받았다. "없는 사용자는 통과"(결정한 것)와 달라 `missingUserPasses`가 실패했다 → `ifPresent`로 바꿔 사용자가 있을 때만 역할을 본다. 역할 비교를 `equals`에서 `==`로, `if`에 중괄호를 붙였다.
+  - `preHandle`: 처음에는 `return` 문이 없어 컴파일 오류가 났다. 이어서 인증 정보가 없으면 `return false`로 갔는데, `false`를 반환하고 응답을 쓰지 않으면 빈 200이 나간다. 지금은 시큐리티가 미인증 요청을 401로 먼저 끊어 실행되지 않지만, 이 경로가 `permitAll`이 되면 principal이 `"anonymousUser"`(문자열)라 조용히 빈 200이 된다 → 끝에 `return true` 하나로 정리했다. 보호자는 예외로 막힌다.
+- 리뷰 중 `preHandle` 본문을 Claude가 채워 둔 것을 개발자가 지적해 TODO로 되돌린 뒤 개발자가 작성했다.
+- `./gradlew test --rerun` 통과: 850개 (G08까지 759개, G09 91개) 모두 통과했다.
+- 완료 조건(GUARDIAN의 `/api/record/**`·`/api/my-medicines` 404, PATIENT·OTHER 기존 동작, Q10 기존 보호자 기록 유지, `./gradlew test`)을 모두 확인하고 개발자가 리뷰를 마쳐 G09를 `passes: true`로 바꿨다.
+
+**결정한 것**
+- 없는 사용자(개발자, 리뷰 중 재확인): 통과시킨다. 이 판단은 "보호자인가"만 보고, 사용자가 있는지는 기존처럼 각 서비스가 확인한다.
+- `preHandle`은 통과하면 항상 `true`다. 거부는 예외로만 한다.
+- `docs/STATUS.md`는 G01~G08과 같이 갱신하지 않았다. 보호자 연결 진행은 이 노트에서 관리한다.
+
+**다음 할 일**
+- 다음 세션은 G10(보호자의 환자 식사 기록 조회·등록·수정·삭제와 음식 자동완성)을 진행한다. 3.3, 4.3, 4.4, Q12, Q13을 함께 본다. G08 결정대로 식사 서비스가 작성자(`writerId`)를 인자로 받게 바꾼다.
+- `GuardianAccessChecker`의 쓰지 않는 import(`User`, `java.util.Optional`)는 개발자가 필요하면 지운다.
+- 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`(git 무시 대상)은 필요 없으면 개발자가 지운다.
