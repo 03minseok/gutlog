@@ -519,3 +519,55 @@
 - 다음 세션은 G11(보호자의 환자 배변 기록 조회·등록·수정·삭제)을 진행한다. G10과 같은 구조(`domain/guardian`, 서비스에서 권한 검사, 형식 오류 400 먼저)로 한다. 3.3, 4.3, 4.4, Q13을 함께 본다.
 - `GuardianMealService`의 쓰지 않는 import(`MealRecord`, `User`)와 `GuardianAccessChecker`의 쓰지 않는 import(`User`, `java.util.Optional`)는 개발자가 필요하면 지운다.
 - 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`(git 무시 대상)은 필요 없으면 개발자가 지운다.
+
+### 2026-12-03 · G11 보호자의 환자 배변 기록 조회·등록·수정·삭제
+
+**한 일**
+- 시작 전 `./gradlew test --rerun` 통과를 확인했다. (926개)
+- 계획을 개발자에게 확인받고 G10과 같은 구조로 뼈대를 만들었다.
+  - `GuardianBowelController`(`domain/guardian/controller`): `/api/guardian/patients/{patientId}/record/bowel`에 기간 조회·단건 조회·등록·수정·삭제 5개. 요청·응답 DTO는 기존 `BowelCreateRequest`, `BowelResponse`를 그대로 쓴다.
+  - `GuardianBowelService`(`domain/guardian/service`): 메서드 5개 본문은 TODO. `GuardianAccessChecker`, `BowelService`를 주입했다. 클래스는 `@Transactional(readOnly = true)`, 등록·수정·삭제는 `@Transactional`이다.
+- `GuardianBowelTest`(63)를 작성했다.
+  - 공개 범위별: 비공개는 5개 모두 404·G007·`data` null이고 `bowel_record` 그대로. 보기만은 조회 2개만 200, 쓰기 3개는 404이고 DB 그대로. 수정 가능은 5개 모두 200. 다른 종류만 열면 배변은 여전히 막힌다.
+  - 조회: 기간 조회·단건 조회 응답이 환자 본인 API 응답과 같다, 시각 순·`from`/`to` 포함·기간 밖 제외, `from > to`는 400, 없는 id·환자2의 기록 id는 기존 배변 404 문구, 환자2 경로에서는 환자2 기록만.
+  - 쓰기: 보호자 등록은 환자의 기록으로 저장되고 `last_written_by_id`가 보호자, `writtenByGuardian` true(환자 API로 봐도 true). 보호자에게 기록이 생기지 않는다. 수정은 전체 교체(빠진 메모는 NULL)와 작성자 변경. 환자가 다시 고치면 false, 보호자가 또 고치면 true(Q13). 해제 후에도 true(4.4, Q14). 삭제. 없는 id·환자2의 기록 id 수정·삭제는 기존 배변 404이고 DB 그대로. 환자2 경로로 등록하면 환자2의 기록.
+  - 거부: 연결 안 된 보호자, 환자 쪽·보호자 쪽 해제 다음 요청, 수정 가능→보기만·비공개로 줄인 다음 요청, 환자가 자기 id로 호출, 기타 계정, 없는 환자 id 모두 404·G007. 비공개면 없는 기록 id(조회·수정·삭제)와 `from > to`도 G007(권한 검사가 먼저). 토큰 없으면 401.
+  - 형식 오류(A안): 공개 범위와 상관없이 필수값 누락, 통증 범위 밖(11, -1), 메모 501자, 없는 `bowelCondition`, 깨진 JSON, `to` 누락, 날짜 형식 오류, 기록 id·환자 id 형식 오류는 400이고 DB 그대로.
+- 테스트 검증: 저장소 밖 임시 복사본에 임시 구현(작성자 인자를 받는 `BowelService` 등록·수정 포함)을 넣어 `./gradlew test --rerun` 989개가 모두 통과하는 것을 확인하고 복사본을 지웠다. (실제 `src/main`의 TODO는 그대로다)
+- 실제 저장소 `./gradlew test --rerun` 결과: 989개 중 930개 통과, 59개 실패. 실패는 모두 새 테스트이고 TODO(500) 때문이다. 기존 926개와 서비스까지 가지 않는 새 테스트 4개(400 세 경우, 401)는 통과한다.
+
+**결정한 것**
+- G10 결정(검증 순서 A안, `domain/guardian` 아래 위치, 작성자 인자는 개발자가 바꾸고 기존 단위 테스트 호출부는 리뷰 단계에서 Claude가 맞춘다)을 그대로 따른다.
+
+**개발자 구현 대기**
+- `BowelService.createBowelRecord`, `editBowelRecord` — 작성자(`writerId`)를 받아 `markWrittenBy`에 넘기도록 변경. `BowelController`는 자기 id를 작성자로 넘긴다 (4.4, Q13, G08 결정)
+- `GuardianBowelService` — design.md 3.3, 4.3, 4.4, Q13
+  - `createBowel(guardianId, patientId, request)` — EDIT
+  - `getBowel(guardianId, patientId, bowelRecordId)` — VIEW
+  - `getBowelsByPeriod(guardianId, patientId, from, to)` — VIEW
+  - `editBowel(guardianId, patientId, bowelRecordId, request)` — EDIT
+  - `deleteBowel(guardianId, patientId, bowelRecordId)` — EDIT
+
+**다음 할 일**
+- 개발자가 위 메서드를 구현하면 리뷰 단계를 진행한다. (`BowelServiceTest`의 등록·수정 호출 4곳 맞추기 → 테스트 실행 → design.md·CLAUDE.md 기준 리뷰 → 통과하면 G11 `passes: true`, 커밋)
+- `GuardianMealService`의 쓰지 않는 import(`MealRecord`, `User`)와 `GuardianAccessChecker`의 쓰지 않는 import(`User`, `java.util.Optional`)는 개발자가 필요하면 지운다.
+- 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`(git 무시 대상)은 필요 없으면 개발자가 지운다.
+
+### 2026-12-03 · G11 보호자의 환자 배변 기록 조회·등록·수정·삭제 (리뷰)
+
+**한 일**
+- 개발자가 `BowelService.createBowelRecord`·`editBowelRecord`에 작성자(`writerId`)를 추가하고, `BowelController`가 자기 id를 작성자로 넘기게 바꿨다. `GuardianBowelService` 5개 메서드를 구현했다.
+- Claude가 한 것: `BowelServiceTest`의 등록·수정 호출 4곳을 새 시그니처에 맞추고, 수정 성공 테스트에 작성자 조회 스텁을 추가했다.
+- 리뷰에서 짚은 것과 고친 것:
+  - `editBowelRecord`: 처음에는 작성자 조회가 소유권 검사(`findMyBowel`)보다 먼저라 `BowelServiceTest$Edit`의 "남의 기록은 수정하지 않는다"가 `USER_NOT_FOUND`로 실패했다(988/989) → 소유권 검사 뒤로 옮겼다. 실제 요청에서는 작성자가 항상 있어 응답은 같고, 404로 끝날 요청의 `users` 조회를 줄이고 식사(`editMealRecord`)와 순서를 맞추기 위한 것이다.
+- `./gradlew test --rerun` 통과: 989개 (G10까지 926개, G11 63개) 모두 통과했다.
+- 완료 조건(공개 범위별 거부·조회만·등록·수정·삭제, 보호자 작성자 저장, `./gradlew test`)을 모두 확인하고 개발자가 리뷰를 마쳐 G11을 `passes: true`로 바꿨다.
+
+**결정한 것**
+- 수정 메서드의 순서는 소유권 검사 → 작성자 조회로 한다(식사와 같음).
+
+**다음 할 일**
+- 다음 세션은 G12를 진행한다. G10·G11과 같은 구조로 한다.
+- `BowelService.editBowelRecord`의 "소유권 확인을 거친 기록이므로 기록의 주인이 요청한 사람이다." 주석은 보호자 수정에서 맞지 않는다. 개발자가 정리한다.
+- `GuardianMealService`의 쓰지 않는 import(`MealRecord`, `User`)와 `GuardianAccessChecker`의 쓰지 않는 import(`User`, `java.util.Optional`)는 개발자가 필요하면 지운다.
+- 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`(git 무시 대상)은 필요 없으면 개발자가 지운다.

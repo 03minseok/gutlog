@@ -135,7 +135,7 @@
       "테스트: 보호자가 쓴 기록에 작성자가 저장된다",
       "./gradlew test 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "G12",

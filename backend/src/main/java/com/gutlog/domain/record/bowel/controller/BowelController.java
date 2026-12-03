@@ -21,7 +21,7 @@ public class BowelController {
 	//생성
 	@PostMapping
 	public ApiResponse<BowelResponse> createBowelRecord(@AuthenticationPrincipal Long userId, @Valid @RequestBody BowelCreateRequest request){
-		return ApiResponse.success(bowelService.createBowelRecord(userId, request));
+		return ApiResponse.success(bowelService.createBowelRecord(userId, userId, request));
 	}
 
 	//조회
@@ -39,7 +39,7 @@ public class BowelController {
 	//수정
 	@PutMapping("/{bowelRecordId}")
 	public ApiResponse<BowelResponse> editBowelRecord(@AuthenticationPrincipal Long userId, @PathVariable Long bowelRecordId, @Valid @RequestBody BowelCreateRequest request){
-		return ApiResponse.success(bowelService.editBowelRecord(userId, bowelRecordId, request));
+		return ApiResponse.success(bowelService.editBowelRecord(userId, userId, bowelRecordId, request));
 	}
 
 	//삭제
