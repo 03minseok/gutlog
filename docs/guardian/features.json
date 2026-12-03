@@ -125,7 +125,7 @@
       "테스트: 음식 목록이 Q12대로 동작한다",
       "./gradlew test 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "G11",

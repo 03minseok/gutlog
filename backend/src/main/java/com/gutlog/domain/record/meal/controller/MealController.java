@@ -24,7 +24,7 @@ public class MealController {
 	//생성
 	@PostMapping
 	public ApiResponse<MealResponse> uploadMealRecord(@AuthenticationPrincipal Long userId, @Valid @RequestBody MealCreateRequest request){
-		return ApiResponse.success(mealRecordService.uploadMealRecord(userId, request));
+		return ApiResponse.success(mealRecordService.uploadMealRecord(userId, userId, request));
 	}
 
 	//조회
@@ -49,7 +49,7 @@ public class MealController {
 	//수정
 	@PutMapping("/{mealRecordId}")
 	public ApiResponse<MealResponse> editMealRecord(@AuthenticationPrincipal Long userId, @PathVariable Long mealRecordId, @Valid @RequestBody MealCreateRequest request){
-		return ApiResponse.success(mealRecordService.editMealRecord(userId, mealRecordId, request));
+		return ApiResponse.success(mealRecordService.editMealRecord(userId, userId, mealRecordId, request));
 	}
 
 	//음식

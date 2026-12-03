@@ -34,10 +34,11 @@ public class MealRecordService {
 
     //등록
     @Transactional
-    public MealResponse uploadMealRecord(Long userId, MealCreateRequest request){
+    public MealResponse uploadMealRecord(Long userId, Long writerId, MealCreateRequest request){
         User user = userRepository.findById(userId).orElseThrow(()->new BusinessException(ErrorCode.USER_NOT_FOUND));
+        User writer = userRepository.findById(writerId).orElseThrow(()->new BusinessException(ErrorCode.USER_NOT_FOUND));
         MealRecord mealRecord = request.toEntity(user);
-        mealRecord.markWrittenBy(user);
+        mealRecord.markWrittenBy(writer);
         mealRecordRepository.save(mealRecord);
         linkFoods(mealRecord, request.foods());
         return MealResponse.of(mealRecord, request.foods());
@@ -97,12 +98,13 @@ public class MealRecordService {
 
     //수정
     @Transactional
-    public MealResponse editMealRecord(Long userId, Long mealRecordId, MealCreateRequest request){
+    public MealResponse editMealRecord(Long userId, Long writerId, Long mealRecordId, MealCreateRequest request){
         // mealRecord
         MealRecord mealRecord = findMyMeal(userId, mealRecordId);
         mealRecord.update(request.eatenAt());
-        // 소유권 확인을 거친 기록이므로 기록의 주인이 요청한 사람이다.
-        mealRecord.markWrittenBy(mealRecord.getUser());
+        
+        User writer = userRepository.findById(writerId).orElseThrow(()->new BusinessException(ErrorCode.USER_NOT_FOUND));
+        mealRecord.markWrittenBy(writer);
 
         // mealFood
         mealFoodRepository.deleteAllByMealRecord(mealRecord);
