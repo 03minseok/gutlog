@@ -51,6 +51,7 @@ class WeightServiceTest {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 6);
     private static final Long USER_ID = 1L;
+    private static final Long GUARDIAN_ID = 2L;
 
     @BeforeEach
     void setUp() {
@@ -60,6 +61,12 @@ class WeightServiceTest {
 
     private static User user(Long id) {
         User user = User.create("user" + id, "ENCODED", "닉" + id, Role.PATIENT, IbdType.ULCERATIVE_COLITIS);
+        ReflectionTestUtils.setField(user, "id", id);
+        return user;
+    }
+
+    private static User guardian(Long id) {
+        User user = User.create("guardian" + id, "ENCODED", "보호자" + id, Role.GUARDIAN, null);
         ReflectionTestUtils.setField(user, "id", id);
         return user;
     }
@@ -88,7 +95,7 @@ class WeightServiceTest {
             given(userRepository.findById(USER_ID)).willReturn(Optional.of(user));
             given(weightRecordRepository.save(any(WeightRecord.class))).willAnswer(inv -> inv.getArgument(0));
 
-            WeightResponse response = weightService.saveWeightRecord(USER_ID, TODAY, request("62.35"));
+            WeightResponse response = weightService.saveWeightRecord(USER_ID, USER_ID, TODAY, request("62.35"));
 
             ArgumentCaptor<WeightRecord> captor = ArgumentCaptor.forClass(WeightRecord.class);
             verify(weightRecordRepository).save(captor.capture());
@@ -102,16 +109,53 @@ class WeightServiceTest {
         @DisplayName("그 날짜 기록이 있으면 새로 만들지 않고 값을 바꾼다")
         void updateWhenPresent() {
             LocalDate past = TODAY.minusDays(3);
-            WeightRecord existing = weight(user(USER_ID), past, "60.00");
+            User owner = user(USER_ID);
+            WeightRecord existing = weight(owner, past, "60.00");
             given(weightRecordRepository.findByUserIdAndRecordDate(USER_ID, past)).willReturn(Optional.of(existing));
+            given(userRepository.findById(USER_ID)).willReturn(Optional.of(owner));
 
-            WeightResponse response = weightService.saveWeightRecord(USER_ID, past, request("59.50"));
+            WeightResponse response = weightService.saveWeightRecord(USER_ID, USER_ID, past, request("59.50"));
 
             assertThat(existing.getWeight()).isEqualByComparingTo("59.50");
             assertThat(response.date()).isEqualTo(past);
             assertThat(response.weight()).isEqualByComparingTo("59.50");
             verify(weightRecordRepository, never()).save(any());
-            verifyNoInteractions(userRepository);
+            assertThat(existing.getLastWrittenBy()).isSameAs(owner);
+            assertThat(response.writtenByGuardian()).isFalse();
+        }
+
+        @Test
+        @DisplayName("보호자가 새로 만들면 주인은 환자, 작성자는 보호자다")
+        void createByGuardian() {
+            User owner = user(USER_ID);
+            User guardian = guardian(GUARDIAN_ID);
+            given(weightRecordRepository.findByUserIdAndRecordDate(USER_ID, TODAY)).willReturn(Optional.empty());
+            given(userRepository.findById(USER_ID)).willReturn(Optional.of(owner));
+            given(userRepository.findById(GUARDIAN_ID)).willReturn(Optional.of(guardian));
+            given(weightRecordRepository.save(any(WeightRecord.class))).willAnswer(inv -> inv.getArgument(0));
+
+            WeightResponse response = weightService.saveWeightRecord(USER_ID, GUARDIAN_ID, TODAY, request("61"));
+
+            ArgumentCaptor<WeightRecord> captor = ArgumentCaptor.forClass(WeightRecord.class);
+            verify(weightRecordRepository).save(captor.capture());
+            assertThat(captor.getValue().getUser()).isSameAs(owner);
+            assertThat(captor.getValue().getLastWrittenBy()).isSameAs(guardian);
+            assertThat(response.writtenByGuardian()).isTrue();
+        }
+
+        @Test
+        @DisplayName("보호자가 덮어쓰면 한 줄을 유지한 채 작성자가 보호자로 바뀐다 (design.md 4.4)")
+        void overwriteByGuardian() {
+            User guardian = guardian(GUARDIAN_ID);
+            WeightRecord existing = weight(user(USER_ID), TODAY, "60.00");
+            given(weightRecordRepository.findByUserIdAndRecordDate(USER_ID, TODAY)).willReturn(Optional.of(existing));
+            given(userRepository.findById(GUARDIAN_ID)).willReturn(Optional.of(guardian));
+
+            WeightResponse response = weightService.saveWeightRecord(USER_ID, GUARDIAN_ID, TODAY, request("61"));
+
+            verify(weightRecordRepository, never()).save(any());
+            assertThat(existing.getLastWrittenBy()).isSameAs(guardian);
+            assertThat(response.writtenByGuardian()).isTrue();
         }
 
         @Test
@@ -121,13 +165,13 @@ class WeightServiceTest {
             given(userRepository.findById(USER_ID)).willReturn(Optional.of(user(USER_ID)));
             given(weightRecordRepository.save(any(WeightRecord.class))).willAnswer(inv -> inv.getArgument(0));
 
-            assertThat(weightService.saveWeightRecord(USER_ID, TODAY, request("60")).date()).isEqualTo(TODAY);
+            assertThat(weightService.saveWeightRecord(USER_ID, USER_ID, TODAY, request("60")).date()).isEqualTo(TODAY);
         }
 
         @Test
         @DisplayName("미래 날짜는 FUTURE_DATE_NOT_ALLOWED, 아무것도 조회·저장하지 않는다")
         void futureDateRejected() {
-            assertThatThrownBy(() -> weightService.saveWeightRecord(USER_ID, TODAY.plusDays(1), request("60")))
+            assertThatThrownBy(() -> weightService.saveWeightRecord(USER_ID, USER_ID, TODAY.plusDays(1), request("60")))
                     .isInstanceOf(BusinessException.class)
                     .satisfies(e -> assertThat(errorCodeOf(e)).isEqualTo(ErrorCode.FUTURE_DATE_NOT_ALLOWED));
             verifyNoInteractions(weightRecordRepository, userRepository);
@@ -144,7 +188,7 @@ class WeightServiceTest {
             given(userRepository.findById(USER_ID)).willReturn(Optional.of(user(USER_ID)));
             given(weightRecordRepository.save(any(WeightRecord.class))).willAnswer(inv -> inv.getArgument(0));
 
-            assertThat(service.saveWeightRecord(USER_ID, seoulToday, request("60")).date()).isEqualTo(seoulToday);
+            assertThat(service.saveWeightRecord(USER_ID, USER_ID, seoulToday, request("60")).date()).isEqualTo(seoulToday);
         }
 
         @Test
@@ -153,7 +197,7 @@ class WeightServiceTest {
             given(weightRecordRepository.findByUserIdAndRecordDate(USER_ID, TODAY)).willReturn(Optional.empty());
             given(userRepository.findById(USER_ID)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> weightService.saveWeightRecord(USER_ID, TODAY, request("60")))
+            assertThatThrownBy(() -> weightService.saveWeightRecord(USER_ID, USER_ID, TODAY, request("60")))
                     .isInstanceOf(BusinessException.class)
                     .satisfies(e -> assertThat(errorCodeOf(e)).isEqualTo(ErrorCode.USER_NOT_FOUND));
             verify(weightRecordRepository, never()).save(any());

@@ -50,6 +50,7 @@ class SleepServiceTest {
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 6);
     private static final Long USER_ID = 1L;
+    private static final Long GUARDIAN_ID = 2L;
 
     @BeforeEach
     void setUp() {
@@ -59,6 +60,12 @@ class SleepServiceTest {
 
     private static User user(Long id) {
         User user = User.create("user" + id, "ENCODED", "닉" + id, Role.PATIENT, IbdType.ULCERATIVE_COLITIS);
+        ReflectionTestUtils.setField(user, "id", id);
+        return user;
+    }
+
+    private static User guardian(Long id) {
+        User user = User.create("guardian" + id, "ENCODED", "보호자" + id, Role.GUARDIAN, null);
         ReflectionTestUtils.setField(user, "id", id);
         return user;
     }
@@ -87,7 +94,7 @@ class SleepServiceTest {
             given(userRepository.findById(USER_ID)).willReturn(Optional.of(user));
             given(sleepRecordRepository.save(any(SleepRecord.class))).willAnswer(inv -> inv.getArgument(0));
 
-            SleepResponse response = sleepService.saveSleepRecord(USER_ID, TODAY, request(450));
+            SleepResponse response = sleepService.saveSleepRecord(USER_ID, USER_ID, TODAY, request(450));
 
             ArgumentCaptor<SleepRecord> captor = ArgumentCaptor.forClass(SleepRecord.class);
             verify(sleepRecordRepository).save(captor.capture());
@@ -102,16 +109,53 @@ class SleepServiceTest {
         @DisplayName("그 날짜 기록이 있으면 새로 만들지 않고 값을 바꾼다")
         void updateWhenPresent() {
             LocalDate past = TODAY.minusDays(3);
-            SleepRecord existing = sleep(user(USER_ID), past, 420);
+            User owner = user(USER_ID);
+            SleepRecord existing = sleep(owner, past, 420);
             given(sleepRecordRepository.findByUserIdAndRecordDate(USER_ID, past)).willReturn(Optional.of(existing));
+            given(userRepository.findById(USER_ID)).willReturn(Optional.of(owner));
 
-            SleepResponse response = sleepService.saveSleepRecord(USER_ID, past, request(360));
+            SleepResponse response = sleepService.saveSleepRecord(USER_ID, USER_ID, past, request(360));
 
             assertThat(existing.getSleepMinutes()).isEqualTo(360);
             assertThat(response.date()).isEqualTo(past);
             assertThat(response.sleepMinutes()).isEqualTo(360);
             verify(sleepRecordRepository, never()).save(any());
-            verifyNoInteractions(userRepository);
+            assertThat(existing.getLastWrittenBy()).isSameAs(owner);
+            assertThat(response.writtenByGuardian()).isFalse();
+        }
+
+        @Test
+        @DisplayName("보호자가 새로 만들면 주인은 환자, 작성자는 보호자다")
+        void createByGuardian() {
+            User owner = user(USER_ID);
+            User guardian = guardian(GUARDIAN_ID);
+            given(sleepRecordRepository.findByUserIdAndRecordDate(USER_ID, TODAY)).willReturn(Optional.empty());
+            given(userRepository.findById(USER_ID)).willReturn(Optional.of(owner));
+            given(userRepository.findById(GUARDIAN_ID)).willReturn(Optional.of(guardian));
+            given(sleepRecordRepository.save(any(SleepRecord.class))).willAnswer(inv -> inv.getArgument(0));
+
+            SleepResponse response = sleepService.saveSleepRecord(USER_ID, GUARDIAN_ID, TODAY, request(450));
+
+            ArgumentCaptor<SleepRecord> captor = ArgumentCaptor.forClass(SleepRecord.class);
+            verify(sleepRecordRepository).save(captor.capture());
+            assertThat(captor.getValue().getUser()).isSameAs(owner);
+            assertThat(captor.getValue().getLastWrittenBy()).isSameAs(guardian);
+            assertThat(response.writtenByGuardian()).isTrue();
+        }
+
+        @Test
+        @DisplayName("보호자가 덮어쓰면 한 줄을 유지한 채 작성자가 보호자로 바뀐다 (design.md 4.4)")
+        void overwriteByGuardian() {
+            User guardian = guardian(GUARDIAN_ID);
+            SleepRecord existing = sleep(user(USER_ID), TODAY, 420);
+            given(sleepRecordRepository.findByUserIdAndRecordDate(USER_ID, TODAY)).willReturn(Optional.of(existing));
+            given(userRepository.findById(GUARDIAN_ID)).willReturn(Optional.of(guardian));
+
+            SleepResponse response = sleepService.saveSleepRecord(USER_ID, GUARDIAN_ID, TODAY, request(450));
+
+            verify(sleepRecordRepository, never()).save(any());
+            assertThat(existing.getLastWrittenBy()).isSameAs(guardian);
+            assertThat(response.writtenByGuardian()).isTrue();
         }
 
         @Test
@@ -121,13 +165,13 @@ class SleepServiceTest {
             given(userRepository.findById(USER_ID)).willReturn(Optional.of(user(USER_ID)));
             given(sleepRecordRepository.save(any(SleepRecord.class))).willAnswer(inv -> inv.getArgument(0));
 
-            assertThat(sleepService.saveSleepRecord(USER_ID, TODAY, request(480)).date()).isEqualTo(TODAY);
+            assertThat(sleepService.saveSleepRecord(USER_ID, USER_ID, TODAY, request(480)).date()).isEqualTo(TODAY);
         }
 
         @Test
         @DisplayName("미래 날짜는 FUTURE_DATE_NOT_ALLOWED, 아무것도 조회·저장하지 않는다")
         void futureDateRejected() {
-            assertThatThrownBy(() -> sleepService.saveSleepRecord(USER_ID, TODAY.plusDays(1), request(480)))
+            assertThatThrownBy(() -> sleepService.saveSleepRecord(USER_ID, USER_ID, TODAY.plusDays(1), request(480)))
                     .isInstanceOf(BusinessException.class)
                     .satisfies(e -> assertThat(errorCodeOf(e)).isEqualTo(ErrorCode.FUTURE_DATE_NOT_ALLOWED));
             verifyNoInteractions(sleepRecordRepository, userRepository);
@@ -144,7 +188,7 @@ class SleepServiceTest {
             given(userRepository.findById(USER_ID)).willReturn(Optional.of(user(USER_ID)));
             given(sleepRecordRepository.save(any(SleepRecord.class))).willAnswer(inv -> inv.getArgument(0));
 
-            assertThat(service.saveSleepRecord(USER_ID, seoulToday, request(480)).date()).isEqualTo(seoulToday);
+            assertThat(service.saveSleepRecord(USER_ID, USER_ID, seoulToday, request(480)).date()).isEqualTo(seoulToday);
         }
 
         @Test
@@ -153,7 +197,7 @@ class SleepServiceTest {
             given(sleepRecordRepository.findByUserIdAndRecordDate(USER_ID, TODAY)).willReturn(Optional.empty());
             given(userRepository.findById(USER_ID)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> sleepService.saveSleepRecord(USER_ID, TODAY, request(480)))
+            assertThatThrownBy(() -> sleepService.saveSleepRecord(USER_ID, USER_ID, TODAY, request(480)))
                     .isInstanceOf(BusinessException.class)
                     .satisfies(e -> assertThat(errorCodeOf(e)).isEqualTo(ErrorCode.USER_NOT_FOUND));
             verify(sleepRecordRepository, never()).save(any());

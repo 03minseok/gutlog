@@ -27,7 +27,7 @@ public class WeightController {
 	//등록·수정 (날짜당 한 줄, 있으면 값을 바꾼다)
 	@PutMapping("/{date}")
 	public ApiResponse<WeightResponse> saveWeightRecord(@AuthenticationPrincipal Long userId, @PathVariable LocalDate date, @Valid @RequestBody WeightRequest request) {
-		return ApiResponse.success(weightService.saveWeightRecord(userId, date, request));
+		return ApiResponse.success(weightService.saveWeightRecord(userId, userId, date, request));
 	}
 
 	//삭제

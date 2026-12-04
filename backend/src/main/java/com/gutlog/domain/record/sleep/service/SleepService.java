@@ -35,8 +35,9 @@ public class SleepService {
 	}
 
 	//등록·수정: 그 날짜(일어난 날) 기록이 있으면 값을 바꾸고, 없으면 새로 만든다. 미래 날짜는 안 된다.
+	//userId는 기록의 주인, writerId는 저장한 사람이다. 환자 본인이 저장하면 둘이 같다.
 	@Transactional
-	public SleepResponse saveSleepRecord(Long userId, LocalDate date, SleepRequest request) {
+	public SleepResponse saveSleepRecord(Long userId, Long writerId, LocalDate date, SleepRequest request) {
 		if (date.isAfter(LocalDate.now(clock))) {
 			throw new BusinessException(ErrorCode.FUTURE_DATE_NOT_ALLOWED);
 		}
@@ -44,13 +45,15 @@ public class SleepService {
 		if (existing.isPresent()) {
 			SleepRecord sleepRecord = existing.get();
 			sleepRecord.updateSleepMinutes(request.sleepMinutes());
-			// 덮어쓰기도 저장으로 본다. (design.md 4.4) 요청한 사람의 기록이므로 기록의 주인이 작성자다.
-			sleepRecord.markWrittenBy(sleepRecord.getUser());
+			// 덮어쓰기도 저장으로 본다. (design.md 4.4)
+			User writer = userRepository.findById(writerId).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+			sleepRecord.markWrittenBy(writer);
 			return SleepResponse.fromEntity(sleepRecord);
 		}
 		User user = userRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+		User writer = userRepository.findById(writerId).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 		SleepRecord sleepRecord = SleepRecord.create(user, date, request.sleepMinutes());
-		sleepRecord.markWrittenBy(user);
+		sleepRecord.markWrittenBy(writer);
 		sleepRecordRepository.save(sleepRecord);
 		return SleepResponse.fromEntity(sleepRecord);
 	}

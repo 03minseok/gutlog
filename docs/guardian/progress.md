@@ -571,3 +571,40 @@
 - `BowelService.editBowelRecord`의 "소유권 확인을 거친 기록이므로 기록의 주인이 요청한 사람이다." 주석은 보호자 수정에서 맞지 않는다. 개발자가 정리한다.
 - `GuardianMealService`의 쓰지 않는 import(`MealRecord`, `User`)와 `GuardianAccessChecker`의 쓰지 않는 import(`User`, `java.util.Optional`)는 개발자가 필요하면 지운다.
 - 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`(git 무시 대상)은 필요 없으면 개발자가 지운다.
+
+### 2026-12-04 · G12 보호자의 환자 체중·수면 기록 조회·등록/수정·삭제
+
+**한 일**
+- 시작 전 `./gradlew test --rerun` 통과를 확인했다. (989개)
+- 계획을 개발자에게 확인받고 G10·G11과 같은 구조로 뼈대를 만들었다.
+  - `GuardianWeightController`, `GuardianSleepController`(`domain/guardian/controller`): `/api/guardian/patients/{patientId}/record/weight`, `/record/sleep`에 기간 조회(`GET ?from&to`)·등록·수정(`PUT /{date}`)·삭제(`DELETE /{date}`) 3개씩. 요청·응답 DTO는 기존 `WeightRequest`·`WeightResponse`, `SleepRequest`·`SleepResponse`를 그대로 쓴다.
+  - `GuardianWeightService`, `GuardianSleepService`(`domain/guardian/service`): 메서드 3개씩 본문은 TODO. `GuardianAccessChecker`와 기존 `WeightService`·`SleepService`를 주입했다. 클래스는 `@Transactional(readOnly = true)`, 저장·삭제는 `@Transactional`이다.
+- `GuardianWeightTest`(52), `GuardianSleepTest`(52)를 작성했다. 두 파일은 같은 구조이고 값과 검증 문구만 다르다.
+  - 공개 범위별: 비공개는 3개 모두 404·G007·`data` null이고 DB 그대로. 보기만은 기간 조회만 200, 저장·삭제는 404이고 DB 그대로. 수정 가능은 3개 모두 200. 다른 종류만 수정 가능으로 열면 여전히 막힌다.
+  - 조회: 환자 본인 API 응답과 같다, 날짜순·`from`/`to` 포함·기간 밖 제외, `from > to`는 400, 환자2 경로에서는 환자2 기록만.
+  - 쓰기: 없던 날짜 저장은 환자의 기록이 되고 작성자 보호자·`writtenByGuardian` true(환자 API로 봐도 true). 환자가 쓴 날짜 덮어쓰기는 한 줄(같은 id) 유지·값 변경·작성자 보호자. 환자가 다시 덮어쓰면 false, 보호자가 또 덮어쓰면 true(Q13). 해제 후에도 true(4.4, Q14). 보호자에게 기록이 생기지 않는다. 삭제는 그 날짜만 지우고 같은 날짜의 환자2 기록은 남는다. 기록 없는 날짜 삭제와 환자2에게만 기록이 있는 날짜 삭제는 기존 W001·SL001 404이고 DB 그대로. 환자2 경로 저장은 환자2 기록만 바꾼다.
+  - 기존 검증(완료 조건 2): 수정 가능이어도 미래 날짜(내일, 1년 뒤)는 400·D002이고 DB 그대로. 체중 범위(0.99, 300.01)·소수점 셋째 자리·누락, 수면 범위(15, 0, 1470)·30분 단위(455)·누락은 공개 범위와 상관없이 기존 문구로 400이고 DB 그대로.
+  - 거부: 연결 안 된 보호자, 환자 쪽·보호자 쪽 해제 다음 요청, 수정 가능→보기만·비공개로 줄인 다음 요청, 환자가 자기 id로 호출, 기타 계정, 없는 환자 id 모두 404·G007. 비공개·보기만이면 미래 날짜 저장도 G007, 비공개면 기록 없는 날짜 삭제와 `from > to`도 G007(권한 검사가 먼저). 토큰 없으면 401.
+  - 형식 오류(A안): 공개 범위와 상관없이 깨진 JSON, 숫자가 아닌 값, 경로 날짜 형식 오류(`2026-13-01`, `20261001`)의 저장·삭제, `to` 누락, `from` 형식 오류, 환자 id 형식 오류는 400이고 DB 그대로.
+- 테스트 검증: 저장소 밖 임시 복사본에 임시 구현(작성자 인자를 받는 `WeightService`·`SleepService` 저장 포함)을 넣어 `./gradlew test --rerun`을 돌렸다. 1093개 중 새 테스트 104개는 모두 통과했고, 실패 2개는 `WeightServiceTest`·`SleepServiceTest`의 "그 날짜 기록이 있으면 새로 만들지 않고 값을 바꾼다"였다(덮어쓰기에서 작성자를 조회하는데 스텁이 없음 — 리뷰 단계에서 Claude가 맞출 부분). 복사본은 지웠다. (실제 `src/main`의 TODO는 그대로다)
+- 실제 저장소 `./gradlew test --rerun` 결과: 1093개 중 1003개 통과, 90개 실패. 실패는 모두 새 테스트이고 TODO(500) 때문이다. 기존 989개와 서비스까지 가지 않는 새 테스트 14개(파일마다 형식 오류 3, 값 검증 400 3, 401 1)는 통과한다.
+
+**결정한 것**
+- G10 결정(검증 순서 A안, `domain/guardian` 아래 위치, 작성자 인자는 개발자가 바꾸고 기존 단위 테스트 호출부는 리뷰 단계에서 Claude가 맞춘다)을 그대로 따른다.
+- 미래 날짜 검사는 서비스 안의 판단이라 권한 검사가 먼저 돈다. 비공개·보기만이면 미래 날짜 저장도 400이 아니라 404·G007이다. (개발자 확인)
+
+**구현 (개발자 요청으로 Claude가 함)**
+- 개발자가 "배변·식사와 같으니 직접 하라"고 해서, 이번 항목은 TODO 본문까지 Claude가 채웠다.
+- `WeightService.saveWeightRecord`, `SleepService.saveSleepRecord`: 작성자(`writerId`)를 받도록 바꿨다. 새로 만들 때와 덮어쓸 때 모두 `findById(writerId)`로 작성자를 읽어 `markWrittenBy`에 넘긴다. 덮어쓰기에서는 기존 행 조회 뒤에 작성자를 읽는다(식사·배변의 "소유권 검사 → 작성자 조회" 순서와 같다). "요청한 사람의 기록이므로 기록의 주인이 작성자다" 주석은 맞지 않게 되어 지웠다.
+- `WeightController`, `SleepController`: 자기 id를 주인·작성자로 두 번 넘긴다.
+- `GuardianWeightService`, `GuardianSleepService`: G11과 같이 `accessChecker.check(...)`(조회 READ, 저장·삭제 WRITE) 뒤에 기존 서비스를 `patientId`로 부른다. 저장은 `guardianId`를 작성자로 넘긴다.
+- `WeightServiceTest`, `SleepServiceTest`: 저장 호출 6곳씩을 새 시그니처에 맞췄다. 덮어쓰기 테스트의 `verifyNoInteractions(userRepository)`는 작성자 조회가 생겨 맞지 않으므로, 작성자 조회 스텁을 넣고 "작성자가 주인, `writtenByGuardian` false" 확인으로 바꿨다. 보호자가 새로 만들 때(주인 환자·작성자 보호자)와 덮어쓸 때(작성자가 보호자로 바뀜) 단위 테스트를 2개씩 추가했다.
+- `./gradlew test --rerun` 통과: 1097개 (G11까지 989개, G12 통합 104개, 단위 4개) 모두 통과했다.
+- 환자 본인 덮어쓰기에도 `users` SELECT가 1번 늘어난다. 식사·배변 수정과 같은 방식이고(G10 결정 참고), 덮어쓰기 경로의 쿼리 수 테스트는 없다.
+- 완료 조건(두 종류 각각 공개 범위별 거부·조회만·등록·수정·삭제, 미래 날짜 등 기존 검증, `./gradlew test`)을 모두 확인하고 개발자가 변경을 확인해 G12를 `passes: true`로 바꿨다.
+
+**다음 할 일**
+- 다음 항목은 G13(보호자의 환자 복약 조회와 복용 체크)이다.
+- `BowelService.editBowelRecord`의 "소유권 확인을 거친 기록이므로 기록의 주인이 요청한 사람이다." 주석은 보호자 수정에서 맞지 않는다. 개발자가 정리한다.
+- `GuardianMealService`의 쓰지 않는 import(`MealRecord`, `User`)와 `GuardianAccessChecker`의 쓰지 않는 import(`User`, `java.util.Optional`)는 개발자가 필요하면 지운다.
+- 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`(git 무시 대상)은 필요 없으면 개발자가 지운다.

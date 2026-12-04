@@ -145,7 +145,7 @@
       "테스트: 미래 날짜 등 기존 검증이 보호자 요청에도 적용된다",
       "./gradlew test 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "G13",

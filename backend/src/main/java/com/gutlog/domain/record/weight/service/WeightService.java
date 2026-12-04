@@ -35,8 +35,9 @@ public class WeightService {
 	}
 
 	//등록·수정: 그 날짜 기록이 있으면 값을 바꾸고, 없으면 새로 만든다. 미래 날짜는 안 된다.
+	//userId는 기록의 주인, writerId는 저장한 사람이다. 환자 본인이 저장하면 둘이 같다.
 	@Transactional
-	public WeightResponse saveWeightRecord(Long userId, LocalDate date, WeightRequest request) {
+	public WeightResponse saveWeightRecord(Long userId, Long writerId, LocalDate date, WeightRequest request) {
 		if (date.isAfter(LocalDate.now(clock))) {
 			throw new BusinessException(ErrorCode.FUTURE_DATE_NOT_ALLOWED);
 		}
@@ -44,13 +45,15 @@ public class WeightService {
 		if (existing.isPresent()) {
 			WeightRecord weightRecord = existing.get();
 			weightRecord.updateWeight(request.weight());
-			// 덮어쓰기도 저장으로 본다. (design.md 4.4) 요청한 사람의 기록이므로 기록의 주인이 작성자다.
-			weightRecord.markWrittenBy(weightRecord.getUser());
+			// 덮어쓰기도 저장으로 본다. (design.md 4.4)
+			User writer = userRepository.findById(writerId).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+			weightRecord.markWrittenBy(writer);
 			return WeightResponse.fromEntity(weightRecord);
 		}
 		User user = userRepository.findById(userId).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+		User writer = userRepository.findById(writerId).orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
 		WeightRecord weightRecord = WeightRecord.create(user, date, request.weight());
-		weightRecord.markWrittenBy(user);
+		weightRecord.markWrittenBy(writer);
 		weightRecordRepository.save(weightRecord);
 		return WeightResponse.fromEntity(weightRecord);
 	}

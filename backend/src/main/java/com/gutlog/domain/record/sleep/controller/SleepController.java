@@ -27,7 +27,7 @@ public class SleepController {
 	//등록·수정 (날짜당 한 줄, 있으면 값을 바꾼다. 날짜는 일어난 날)
 	@PutMapping("/{date}")
 	public ApiResponse<SleepResponse> saveSleepRecord(@AuthenticationPrincipal Long userId, @PathVariable LocalDate date, @Valid @RequestBody SleepRequest request) {
-		return ApiResponse.success(sleepService.saveSleepRecord(userId, date, request));
+		return ApiResponse.success(sleepService.saveSleepRecord(userId, userId, date, request));
 	}
 
 	//삭제
