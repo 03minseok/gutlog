@@ -608,3 +608,57 @@
 - `BowelService.editBowelRecord`의 "소유권 확인을 거친 기록이므로 기록의 주인이 요청한 사람이다." 주석은 보호자 수정에서 맞지 않는다. 개발자가 정리한다.
 - `GuardianMealService`의 쓰지 않는 import(`MealRecord`, `User`)와 `GuardianAccessChecker`의 쓰지 않는 import(`User`, `java.util.Optional`)는 개발자가 필요하면 지운다.
 - 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`(git 무시 대상)은 필요 없으면 개발자가 지운다.
+
+### 2026-12-04 · G13 보호자의 환자 복약 조회와 복용 체크
+
+**한 일**
+- 시작 전 `./gradlew test --rerun` 통과를 확인했다. (1097개)
+- 계획을 개발자에게 확인받고 G10~G12와 같은 구조로 뼈대를 만들었다.
+  - `GuardianMedicationController`(`domain/guardian/controller`): `/api/guardian/patients/{patientId}/record/medication`에 날짜별 조회(`GET /daily?date`)·기간 조회(`GET ?from&to`)·체크 토글(`POST /{userMedicineId}/{takenDate}/{doseNumber}/toggle`) 3개. 응답 DTO는 기존 `DailyMedicationResponse`, `MedicationLogResponse`, `MedicationToggleResponse`를 그대로 쓴다.
+  - `GuardianMedicationService`(`domain/guardian/service`): 메서드 3개 본문은 TODO. `GuardianAccessChecker`, `MedicationLogService`를 주입했다. 클래스는 `@Transactional(readOnly = true)`, 토글은 `@Transactional`이다.
+- `GuardianMedicationTest`(59)를 작성했다. 환자1은 펜타사 하루 2회, 환자2는 펜타사 하루 1회이고, 일정 시작일을 7일 전으로 당겨 지난 날짜도 체크할 수 있게 했다. 오늘 1회차는 두 환자 모두 본인이 체크해 둔다.
+  - 공개 범위별: 비공개는 3개 모두 404·G007이고 `medication_log` 그대로. 보기만은 조회 2개만 200, 토글(체크·취소 모두)은 404이고 DB 그대로. 수정 가능은 3개 모두 200. 다른 종류만 열면 복약은 여전히 막힌다.
+  - 조회: 날짜별·기간 응답이 환자 본인 API 응답과 같다, 기간은 날짜순·`from`/`to` 포함·기간 밖과 취소한 기록 제외, 지난 날짜의 날짜별 조회, `from > to`는 400, 환자2 경로에서는 환자2의 약·기록만.
+  - 체크·취소: 보호자 체크는 환자의 기록이 되고 `last_written_by_id`가 보호자, 날짜별 `guardianWrittenDoses`와 기간 `writtenByGuardian`에 보호자 회차만 나온다(환자 API로 봐도 같다). 지난 날짜 체크. 보호자에게 복용 약·기록이 생기지 않는다. 환자가 체크한 회차를 보호자가 취소하면 삭제 표시. 환자가 취소한 회차를 보호자가 다시 체크하면 같은 행이 되살아나고 작성자가 보호자(4.4). 환자가 취소 후 다시 체크하면 false, 보호자가 다시 하면 true(Q13). 해제 후에도 true(Q14). 환자2 경로 체크는 환자2 기록만 바꾼다.
+  - 기존 검증(완료 조건 2, 수정 가능): 회차 순서 체크 ML002·취소 ML003, 회차 0·음수·상한 초과 ML001, 미래 날짜 D002, 일정 시작 전 날짜 S002, 중단한 약의 체크·취소 ML004(중단한 약의 기록은 조회에 그대로 나온다), 환자1 경로에 환자2의 약 id·없는 약 id는 UM001 404. 모두 DB 그대로.
+  - 거부: 연결 안 된 보호자, 환자 쪽·보호자 쪽 해제 다음 요청, 수정 가능→보기만·비공개로 줄인 다음 요청, 환자가 자기 id로 호출, 기타 계정, 없는 환자 id 모두 404·G007. 비공개·보기만이면 회차·순서·미래 날짜·일정 전·남의 약·없는 약·중단한 약 오류도 G007, 비공개면 `from > to`도 G007(권한 검사가 먼저). 토큰 없으면 401.
+  - 형식 오류(A안): 공개 범위와 상관없이 `date`·`to` 누락, 날짜 형식 오류, 토글 경로의 날짜(`2026-13-01`, `20261001`)·회차·약 id 형식 오류, 환자 id 형식 오류는 400이고 DB 그대로.
+- 테스트 검증: 저장소 밖 임시 복사본에 임시 구현(작성자 인자를 받는 `MedicationLogService.toggleMedicationLog` 포함)을 넣어 `./gradlew test --rerun`을 돌렸다. 1156개 중 새 테스트 59개는 모두 통과했고, 실패 5개는 `MedicationLogServiceTest`의 체크 성공 경로(작성자를 조회하는데 스텁이 없음 — 리뷰 단계에서 Claude가 맞출 부분)였다. 복사본은 지웠다. (실제 `src/main`의 TODO는 그대로다)
+- 실제 저장소 `./gradlew test --rerun` 결과: 1156개 중 1101개 통과, 55개 실패. 실패는 모두 새 테스트이고 TODO(500) 때문이다. 기존 1097개와 서비스까지 가지 않는 새 테스트 4개(형식 오류 3, 401 1)는 통과한다.
+
+**결정한 것**
+- G10 결정(검증 순서 A안, `domain/guardian` 아래 위치, 작성자 인자는 개발자가 바꾸고 기존 단위 테스트 호출부는 리뷰 단계에서 Claude가 맞춘다)을 그대로 따른다.
+- 이번 항목은 개발자가 TODO를 직접 구현한다.
+
+**개발자 구현 대기**
+- `MedicationLogService.toggleMedicationLog` — 작성자(`writerId`)를 받아 `markWrittenBy`에 넘기도록 변경. 지금은 `userMedicine.getUser()`를 넘겨 보호자가 체크해도 작성자가 환자가 된다. `MedicationLogController`는 자기 id를 주인·작성자로 넘긴다 (4.4, Q13, G08 결정)
+- `GuardianMedicationService` — design.md 3.3, 3.4, 4.3, 4.4, Q11, Q13
+  - `getDailyMedication(guardianId, patientId, date)` — VIEW
+  - `getMedicationLogsByPeriod(guardianId, patientId, from, to)` — VIEW
+  - `toggleMedicationLog(guardianId, patientId, userMedicineId, takenDate, doseNumber)` — EDIT
+
+**다음 할 일**
+- 개발자가 위 메서드를 구현하면 리뷰 단계를 진행한다. (`MedicationLogServiceTest`의 토글 호출 17곳과 생성자·작성자 조회 스텁 맞추기 → 테스트 실행 → design.md·CLAUDE.md 기준 리뷰 → 통과하면 G13 `passes: true`, 커밋)
+- `BowelService.editBowelRecord`의 "소유권 확인을 거친 기록이므로 기록의 주인이 요청한 사람이다." 주석은 보호자 수정에서 맞지 않는다. 개발자가 정리한다. `MedicationLogService.toggleMedicationLog`의 "소유권 확인을 거친 약이므로 약의 주인이 요청한 사람이다." 주석도 같다.
+- `GuardianMealService`의 쓰지 않는 import(`MealRecord`, `User`)와 `GuardianAccessChecker`의 쓰지 않는 import(`User`, `java.util.Optional`)는 개발자가 필요하면 지운다.
+- 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`(git 무시 대상)은 필요 없으면 개발자가 지운다.
+
+### 2026-12-04 · G13 보호자의 환자 복약 조회와 복용 체크 (리뷰)
+
+**한 일**
+- 개발자가 `MedicationLogService.toggleMedicationLog`에 작성자(`writerId`)를 추가하고(작성자 조회는 모든 검사를 통과한 뒤, `USER_NOT_FOUND`), `MedicationLogController`가 자기 id를 주인·작성자로 넘기게 바꿨다. `GuardianMedicationService` 3개 메서드를 구현했다.
+- Claude가 한 것: `MedicationLogServiceTest`의 생성자에 `UserRepository`를 넣고 토글 호출 16곳을 새 시그니처에 맞췄다. 체크 성공 테스트 5개에 작성자 조회 스텁을 넣었다. 보호자 체크(작성자 보호자), 보호자 복원(작성자가 보호자로 바뀜), 보호자 취소(작성자 그대로, `users` 조회 없음) 단위 테스트 3개를 추가했다.
+- 리뷰에서 짚은 것과 고친 것:
+  - `toggleMedicationLog`: 처음에는 `AccessMode.READ`로 검사해 "보기만" 보호자도 체크·취소가 되고, 보기만이면 회차·중단한 약 오류가 G007 대신 400으로 나갔다(5개 실패, 1159개 중 1154개 통과) → `WRITE`
+- 수정 뒤에는 개발자 요청으로 실패했던 테스트가 있는 `GuardianMedicationTest$ByAccess`, `$Denied`, `$ExistingValidation`(41개)만 `--rerun`으로 돌려 모두 통과했다. 바뀐 곳은 `GuardianMedicationService`의 접근 모드 한 줄뿐이고, 나머지는 수정 전 전체 실행(1159개)에서 통과했다.
+- 완료 조건(공개 범위별 거부·조회만·체크·취소, 회차 순서·중단한 약 등 기존 검증, `./gradlew test`)을 확인하고 G13을 `passes: true`로 바꿨다.
+
+**결정한 것**
+- 보호자 토글은 체크·취소 모두 `WRITE`로 검사한다. (design.md 3.3)
+
+**다음 할 일**
+- 다음 항목은 G14(보호자의 환자 복용 약 관리: 등록·수정·중단)이다. design.md 5.4(행 잠금)와 C3, C6을 함께 본다.
+- `MedicationLogService.toggleMedicationLog`의 "소유권 확인을 거친 약이므로 약의 주인이 요청한 사람이다." 주석은 보호자 체크에서 맞지 않고, "이전 회차 안먹혔는데 체크된거면 예외" 주석은 "이전 회차가 체크되지 않았으면 체크할 수 없다"가 정확하다. 개발자가 정리한다.
+- `BowelService.editBowelRecord`의 "소유권 확인을 거친 기록이므로 기록의 주인이 요청한 사람이다." 주석도 개발자가 정리한다.
+- `GuardianMealService`의 쓰지 않는 import(`MealRecord`, `User`)와 `GuardianAccessChecker`의 쓰지 않는 import(`User`, `java.util.Optional`)는 개발자가 필요하면 지운다.
+- 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`(git 무시 대상)은 필요 없으면 개발자가 지운다.

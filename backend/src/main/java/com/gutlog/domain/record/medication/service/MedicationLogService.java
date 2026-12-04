@@ -11,6 +11,8 @@ import com.gutlog.domain.record.medication.repository.LastTakenDate;
 import com.gutlog.domain.record.medication.repository.MedicationLogRepository;
 import com.gutlog.domain.record.medication.repository.MedicationScheduleRepository;
 import com.gutlog.domain.record.medication.repository.UserMedicineRepository;
+import com.gutlog.domain.user.entity.User;
+import com.gutlog.domain.user.repository.UserRepository;
 import com.gutlog.global.exception.BusinessException;
 import com.gutlog.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,7 @@ public class MedicationLogService {
 	private final MedicationLogRepository medicationLogRepository;
 	private final MedicationScheduleRepository scheduleRepository;
 	private final UserMedicineRepository userMedicineRepository;
+	private final UserRepository userRepository;
 	private final Clock clock;
 
 	//날짜별 조회: 그날 일정이 있는 약 + 그날 기록이 있는 약(그날 끊은 약 포함)
@@ -105,7 +108,7 @@ public class MedicationLogService {
 	 * - 끊은 약, 미래 날짜는 체크도 취소도 할 수 없다.
 	 */
 	@Transactional
-	public MedicationToggleResponse toggleMedicationLog(Long userId, Long userMedicineId, LocalDate takenDate, int doseNumber) {
+	public MedicationToggleResponse toggleMedicationLog(Long userId, Long writerId, Long userMedicineId, LocalDate takenDate, int doseNumber) {
 		UserMedicine userMedicine = userMedicineRepository.findById(userMedicineId)
 				.orElseThrow(() -> new BusinessException(ErrorCode.USER_MEDICINE_NOT_FOUND));
 		if (!userMedicine.isOwnedBy(userId)) {
@@ -125,6 +128,7 @@ public class MedicationLogService {
 				.findByUserMedicineIdAndTakenDateAndDoseNumber(userMedicineId, takenDate, doseNumber);
 		boolean taken = existing.map(log -> !log.isDeleted()).orElse(false);
 
+		// 이미 먹은거 체크 -> 체크해제
 		if (taken) {
 			if (isTaken(userMedicineId, takenDate, doseNumber + 1)) {
 				throw new BusinessException(ErrorCode.DOSE_ORDER_UNCHECK);
@@ -139,7 +143,7 @@ public class MedicationLogService {
 		if (doseNumber > schedule.maxDoseNumber()) {
 			throw new BusinessException(ErrorCode.INVALID_DOSE_NUMBER);
 		}
-		if (doseNumber > 1 && !isTaken(userMedicineId, takenDate, doseNumber - 1)) {
+		if (doseNumber > 1 && !isTaken(userMedicineId, takenDate, doseNumber - 1)) { //이전 회차 안먹혔는데 체크된거면 예외
 			throw new BusinessException(ErrorCode.DOSE_ORDER_CHECK);
 		}
 		// 취소했던 회차면 새로 넣지 않고 삭제 표시를 되돌린다. (유니크 제약)
@@ -148,7 +152,9 @@ public class MedicationLogService {
 		if (log.isDeleted()) {
 			log.restore();
 		}
-		log.markWrittenBy(userMedicine.getUser());
+		User writer = userRepository.findById(writerId)
+						.orElseThrow(()->new BusinessException(ErrorCode.USER_NOT_FOUND));
+		log.markWrittenBy(writer);
 		if (existing.isEmpty()) {
 			medicationLogRepository.save(log);
 		}
