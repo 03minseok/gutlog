@@ -662,3 +662,65 @@
 - `BowelService.editBowelRecord`의 "소유권 확인을 거친 기록이므로 기록의 주인이 요청한 사람이다." 주석도 개발자가 정리한다.
 - `GuardianMealService`의 쓰지 않는 import(`MealRecord`, `User`)와 `GuardianAccessChecker`의 쓰지 않는 import(`User`, `java.util.Optional`)는 개발자가 필요하면 지운다.
 - 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`(git 무시 대상)은 필요 없으면 개발자가 지운다.
+
+### 2026-12-06 · G14 보호자의 환자 복용 약 관리(등록·수정·중단)
+
+**한 일**
+- 시작 전 `./gradlew test --rerun` 통과를 확인했다. (1159개)
+- 계획을 개발자에게 확인받고 G10~G13과 같은 구조로 뼈대를 만들었다.
+  - `GuardianUserMedicineController`(`domain/guardian/controller`): `/api/guardian/patients/{patientId}/medicines`에 목록(`GET`)·등록(`POST`)·수정(`PUT /{userMedicineId}`)·중단(`DELETE /{userMedicineId}`) 4개. 요청·응답 DTO는 기존 `UserMedicineCreateRequest`, `UserMedicineUpdateRequest`, `UserMedicineResponse`를 그대로 쓴다.
+  - `GuardianUserMedicineService`(`domain/guardian/service`): 메서드 4개 본문은 TODO. `GuardianAccessChecker`, `UserMedicineService`를 주입했다. 클래스는 `@Transactional(readOnly = true)`, 등록·수정·중단은 `@Transactional`이다.
+  - 잠금 조회: `UserMedicineRepository.findByIdForUpdate` (`@Lock(PESSIMISTIC_WRITE)` + `@Query`, 끊은 약도 찾는다). 등록에 쓸 `UserRepository.findByIdForUpdate`는 G04에서 만든 것을 쓴다.
+- `GuardianUserMedicineTest`(73)를 작성했다. 환자1은 펜타사 하루 2회, 환자2는 펜타사 하루 1회이고, 일정 시작일을 7일 전으로 당겨 수정하면 "닫고 새로 만들기" 경로를 탄다.
+  - 공개 범위별: 비공개는 4개 모두 404·G007이고 `user_medicine`·`medication_schedule` 그대로. 보기만은 목록만 200, 등록·수정·중단은 404이고 DB 그대로. 수정 가능은 4개 모두 200. 다른 종류만 열면 여전히 막힌다.
+  - 목록: 환자 본인 API 응답과 같다, 중단한 약은 빠진다, 환자2 경로에서는 환자2의 약만.
+  - 등록: 환자의 약이 되고(`user_id` 환자), 오늘 시작하는 일정의 작성자는 보호자, 응답·목록의 `writtenByGuardian` true(C3, 환자 API로 봐도 같다). 보호자에게 약이 생기지 않는다. 환자가 먹는 약을 보호자가, 보호자가 등록한 약을 환자가 등록하면 409 UM002. 중단한 약은 보호자가 새로 등록할 수 있다. 환자2 경로 등록은 환자2의 약.
+  - 수정·일정 이력: 지난날 시작한 일정은 오늘로 닫히고(작성자 환자 그대로) 오늘부터 보호자 작성 일정이 생긴다. 지난 날짜 화면은 그때 일정(2회), 오늘은 새 일정(3회). 오늘 시작한 일정은 같은 행을 덮어쓰고 작성자가 보호자. 같은 날 환자가 다시 고치면 행이 늘지 않고 false, 보호자가 또 고치면 true(Q13). 해제 후에도 true(Q14). 환자2 경로 수정은 환자2 일정만.
+  - 중단: 삭제 표시·`deleted_at`, 현재 일정이 오늘로 닫히고 작성자는 그대로, 목록에서 빠진다. 복용 기록은 그대로이고 그날 화면에 `stopped`로 남는다. 다시 중단·수정은 UM001이고 DB 그대로. 환자2 경로 중단은 환자2의 약만.
+  - 기존 검증(수정 가능): 비활성 약·없는 약 MD001, 제형에 맞지 않는 복용량 UM003(등록·수정), 환자1 경로에 환자2의 약 id·없는 약 id는 수정·중단 모두 UM001. 모두 DB 그대로.
+  - 거부: 연결 안 된 보호자, 환자 쪽·보호자 쪽 해제 다음 요청, 수정 가능→보기만·비공개로 줄인 다음 요청, 환자가 자기 id로 호출, 기타 계정, 없는 환자 id 모두 404·G007. 비공개·보기만이면 중복·비활성 약·복용량·남의 약·없는 약·중단한 약 오류도 G007(권한 검사가 먼저). 토큰 없으면 401.
+  - 형식 오류(A안): 공개 범위와 상관없이 깨진 JSON, 없는 복용 방식 값, DTO 검증(약 누락, 하루 횟수 범위, 복용 방식 누락, 복용 방식과 맞지 않는 값, 간격 누락, 메모 21자), 약 id·환자 id 형식 오류는 400이고 DB 그대로.
+  - 동시성(각 3회 반복): 지난날 시작한 일정을 환자 3번·보호자 3번 동시에 고쳐도 모두 200, 현재 일정 1개(전체 2개)이고 그 뒤 수정·목록·체크가 된다. 같은 약을 환자 3번·보호자 3번 동시에 등록하면 200은 1개·나머지 409, 활성 약 1개. 중단 2번(환자·보호자)과 수정 4번이 동시에 와도 중단은 한 번만 되고(200·404) 열린 일정이 남지 않는다.
+- `MedicationRepositoryTest`에 `findByIdForUpdate` 테스트 1개(끊은 약도 찾고, 없는 id는 빈 값)를 추가했다.
+- 테스트 검증: 저장소 밖 임시 복사본에 임시 구현(작성자 인자와 잠금을 넣은 `UserMedicineService` 포함)을 넣어 `./gradlew test --rerun`을 돌렸다. 1233개 중 새 테스트 74개는 모두 통과했고, 실패 10개는 `UserMedicineServiceTest`(목이 `findById`만 스텁해서 잠금 조회가 빈 값 — 리뷰 단계에서 Claude가 맞출 부분)였다. 같은 복사본에서 잠금만 `findById`로 되돌리면 동시성 테스트 9개가 모두 실패했다(현재 일정 6개, 중단 2번 모두 200·500 발생, 활성 약 4~6개). 복사본은 지웠다. (실제 `src/main`의 TODO는 그대로다)
+- 실제 저장소 `./gradlew test --rerun` 결과: 1233개 중 1164개 통과, 69개 실패. 실패는 모두 새 테스트이고 TODO(500) 때문이다. 기존 1159개, 리포지토리 테스트 1개, 서비스까지 가지 않는 새 테스트 4개(형식 오류 3, 401 1)는 통과한다.
+
+**결정한 것**
+- G10 결정(검증 순서 A안, `domain/guardian` 아래 위치, 작성자 인자는 개발자가 바꾸고 기존 단위 테스트 호출부는 리뷰 단계에서 Claude가 맞춘다)을 그대로 따른다.
+- 닫히기만 하는 일정(지난날 시작한 일정을 수정할 때의 이전 일정, 중단할 때의 현재 일정)은 `last_written_by_id`를 바꾸지 않는다. 닫힌 일정의 작성자는 어디에도 표시되지 않는다(C3). (개발자 확인)
+- 잠금은 `UserMedicineService` 안에서 건다. 환자 API와 보호자 API가 모두 이 서비스를 지나므로 환자·보호자 동시 요청을 함께 막는다. 수정·중단은 `user_medicine` 행을, 등록은 환자의 `users` 행을 잠근다. 일정 행은 수정할 때마다 닫히고 새로 생겨서 잠금 기준으로 쓰지 않는다. (5.4, C6, 개발자 확인)
+- 같은 날 여러 번 수정하면 그날 일정 한 줄을 덮어쓴다(기존 규칙). 같은 날의 중간값과 중간 작성자는 남지 않는다. 모든 변경 내역을 남기는 이력 테이블은 G14 범위 밖이며 필요하면 따로 항목으로 잡는다. (개발자 확인)
+
+**개발자 구현 대기**
+- `UserMedicineService.createUserMedicine` — 작성자(`writerId`)를 받아 일정의 `markWrittenBy`에 넘기도록 변경. 지금은 기록 주인(`user`)을 넘겨 보호자가 등록해도 환자 작성이 된다. 환자의 `users` 행을 `findByIdForUpdate`로 잠근 뒤 중복 검사를 한다 (4.4, 5.4, C3, C6)
+- `UserMedicineService.editUserMedicine` — 작성자(`writerId`)를 받아 새로 만들거나 덮어쓰는 일정의 `markWrittenBy`에 넘기도록 변경. 지금은 `userMedicine.getUser()`를 넘긴다. 닫는 이전 일정의 작성자는 바꾸지 않는다 (4.4, Q13, C3, G14 결정)
+- `UserMedicineService.findMyActiveMedicine` — `findById` 대신 `findByIdForUpdate`로 약 행을 잠근다. 수정·중단이 이 메서드를 거치므로 둘 다 잠긴다. 잠금이 현재 일정 조회(`findCurrent`)보다 먼저여야 한다 (5.4, C6)
+- `UserMedicineController` — 자기 id를 주인·작성자로 넘긴다
+- `GuardianUserMedicineService` — design.md 3.3, 3.4, 4.3, 4.4, 5.4, Q11, Q13, C3, C6
+  - `getMedicines(guardianId, patientId)` — VIEW
+  - `createUserMedicine(guardianId, patientId, request)` — EDIT
+  - `editUserMedicine(guardianId, patientId, userMedicineId, request)` — EDIT
+  - `deleteUserMedicine(guardianId, patientId, userMedicineId)` — EDIT
+
+**다음 할 일**
+- 개발자가 위 메서드를 구현하면 리뷰 단계를 진행한다. (`UserMedicineServiceTest`의 등록·수정 호출부와 잠금 조회·작성자 조회 스텁 맞추기 → 테스트 실행 → design.md·CLAUDE.md 기준 리뷰 → 통과하면 G14 `passes: true`, 커밋)
+- `UserMedicineService.editUserMedicine`의 "닫는 UPDATE를 새 일정 INSERT보다 먼저 보낸다 (현재 일정 유니크)" 주석은 실제로는 유니크 제약이 없어 맞지 않는다(5.4). "소유권 확인을 거친 약이므로 약의 주인이 요청한 사람이다." 주석도 보호자 수정에서 맞지 않는다. 개발자가 정리한다.
+- `MedicationLogService.toggleMedicationLog`, `BowelService.editBowelRecord`의 같은 "주인이 요청한 사람" 주석, `GuardianMealService`·`GuardianAccessChecker`의 쓰지 않는 import, 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`은 G13 노트대로 개발자가 정리한다.
+
+### 2026-12-08 · G14 보호자의 환자 복용 약 관리(등록·수정·중단) (리뷰)
+
+**한 일**
+- 개발자가 `UserMedicineService.createUserMedicine`·`editUserMedicine`에 작성자(`writerId`)를 추가하고, `findMyActiveMedicine`을 `findByIdForUpdate`로 바꾸고, `UserMedicineController`가 자기 id를 주인·작성자로 넘기게 했다. `GuardianUserMedicineService` 4개 메서드를 구현했다.
+- Claude가 한 것: `UserMedicineServiceTest`의 등록·수정 호출부를 새 시그니처에 맞추고, 스텁을 설계대로 바꿨다(등록은 주인 `users` 행을 `findByIdForUpdate`, 작성자는 `findById`. 수정·중단은 `user_medicine` 행을 `findByIdForUpdate`). 다음 단위 테스트를 추가하거나 보강했다: 보호자 등록(주인 환자·작성자 보호자), 보호자 수정(닫고 새로 만들기·같은 날 덮어쓰기), 닫히는 일정의 작성자 유지, 잠금 순서(등록은 잠금 → 중복 검사, 수정은 잠금 → 현재 일정 조회), 중단은 `users` 조회 없음.
+- 리뷰에서 짚은 것과 고친 것:
+  - `createUserMedicine`: 처음에는 주인을 `findById`로 읽어 잠그지 않아서, 동시 등록 3회 반복에서 같은 약이 3~5개 등록됐다(8개 실패, 1236개 중 1228개 통과). 개발자가 `findByIdForUpdate`로 바꿨다 (5.4, C6)
+  - 맞지 않는 주석 3개는 개발자 요청으로 Claude가 고쳤다. 클래스 위 "복용 일정 이력테이블" → 서비스 역할·두 테이블 분리 이유·`userId`/`writerId` 뜻·잠금 설명. 수정의 "약의 주인이 요청한 사람이다" → 저장한 사람을 작성자로 남기고 닫히는 일정은 바꾸지 않는다. "(현재 일정 유니크)" → 현재 일정 1개는 DB 제약이 아니라 행 잠금으로 지킨다. 등록과 `findMyActiveMedicine`의 잠금에도 이유를 한 줄씩 달았다.
+- 잠금 수정 뒤 `./gradlew test --rerun` 1236개 모두 통과했다. 주석을 고친 뒤 `./gradlew test`를 다시 돌려 통과를 확인했다.
+- 완료 조건('수정 가능'일 때만 등록·수정·중단과 일정 이력, 동시 수정·동시 등록 동시성, `./gradlew test`)을 확인하고 개발자가 리뷰를 마쳐 G14를 `passes: true`로 바꿨다.
+
+**결정한 것**
+- 없음 (G14 뼈대 세션의 결정을 그대로 따랐다)
+
+**다음 할 일**
+- 다음 항목은 G15(보호자 API 전체 권한 통합 테스트)이다.
+- `MedicationLogService.toggleMedicationLog`, `BowelService.editBowelRecord`의 "주인이 요청한 사람" 주석, `GuardianMealService`·`GuardianAccessChecker`의 쓰지 않는 import, 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`은 G13 노트대로 개발자가 정리한다.
