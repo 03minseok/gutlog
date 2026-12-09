@@ -3,6 +3,7 @@ import type { Meal } from '../../api/meal'
 import { Icon } from '../../components/Icon'
 import { useRecordFormLinkState } from '../../components/recordForm'
 import { splitDateTime } from '../../lib/date'
+import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
 import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { AddRecordLink, EmptyWithLink, RecordSection } from '../record/RecordSection'
 import { useDayRecords } from '../record/useDayRecords'
@@ -42,7 +43,10 @@ export function MealCard({ meal, readOnly = false }: { meal: Meal; readOnly?: bo
   const body = (
     <>
       <span className="w-12 flex-none self-start text-body font-semibold tabular-nums">{time}</span>
-      <p className="min-w-0 flex-1 self-start text-body break-keep text-ink">{meal.foods.join(' · ')}</p>
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 self-start">
+        <p className="text-body break-keep text-ink">{meal.foods.join(' · ')}</p>
+        {meal.writtenByGuardian && <GuardianWrittenBadge />}
+      </div>
     </>
   )
   if (readOnly) {
@@ -52,7 +56,7 @@ export function MealCard({ meal, readOnly = false }: { meal: Meal; readOnly?: bo
     <Link
       state={formLinkState}
       to={`/record/meal/${meal.id}/edit`}
-      aria-label={`${time} 식사: ${meal.foods.join(', ')}. 수정하기`}
+      aria-label={`${time} 식사: ${meal.foods.join(', ')}${meal.writtenByGuardian ? ', 보호자 작성' : ''}. 수정하기`}
       className="flex items-center gap-3 rounded-card border border-gray-200 bg-white py-3.5 pr-2 pl-4 hover:border-gray-300"
     >
       {body}

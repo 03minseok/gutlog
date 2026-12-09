@@ -3,6 +3,7 @@ import type { Bowel } from '../../api/bowel'
 import { Icon } from '../../components/Icon'
 import { useRecordFormLinkState } from '../../components/recordForm'
 import { splitDateTime } from '../../lib/date'
+import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
 import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { AddRecordLink, EmptyWithLink, RecordSection } from '../record/RecordSection'
 import { useDayRecords } from '../record/useDayRecords'
@@ -45,7 +46,7 @@ export function BowelCard({ bowel, readOnly = false }: { bowel: Bowel; readOnly?
   const { time } = splitDateTime(bowel.bowelAt)
   const condition = bristolLabel(bowel.bowelCondition)
   const pain = painLevelInfo(bowel.painLevel)
-  const summary = `${time} 배변: ${condition}, 통증 ${bowel.painLevel}${bowel.bleeding ? ', 혈변 있음' : ''}`
+  const summary = `${time} 배변: ${condition}, 통증 ${bowel.painLevel}${bowel.bleeding ? ', 혈변 있음' : ''}${bowel.writtenByGuardian ? ', 보호자 작성' : ''}`
   const className =
     'flex items-center gap-3 rounded-card border pt-2.5 pl-4 ' +
     (readOnly ? 'pr-4 ' : 'pr-2 ') +
@@ -62,6 +63,7 @@ export function BowelCard({ bowel, readOnly = false }: { bowel: Bowel; readOnly?
           <span className={`rounded-full px-2 py-0.5 text-label font-medium ${bowel.bleeding ? 'bg-white' : 'bg-gray-100'} ${pain.color}`}>
             통증 {bowel.painLevel} · {pain.label}
           </span>
+          {bowel.writtenByGuardian && <GuardianWrittenBadge onTint={bowel.bleeding} />}
         </div>
         {bowel.memo && (
           <p className={`text-label text-gray-700 ${readOnly ? 'break-keep whitespace-pre-line' : 'truncate'}`}>{bowel.memo}</p>

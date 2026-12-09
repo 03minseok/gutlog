@@ -5,6 +5,7 @@ import { messageOf } from '../../api/types'
 import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
 import { useRecordFormLinkState } from '../../components/recordForm'
+import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
 import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { formatDose, medicineTitle, MY_MEDICINES_PATH, scheduleSummary } from './constants'
 import { useMedicinesManageLabel } from './useMedicinesManageLabel'
@@ -151,7 +152,7 @@ function MyMedicineCard({ item }: { item: UserMedicine }) {
     <Link
       to={`${MY_MEDICINES_PATH}/${item.id}/edit`}
       state={formLinkState}
-      aria-label={`${medicineTitle(item.medicine)} (${item.medicine.genericName}), ${details}. 수정하기`}
+      aria-label={`${medicineTitle(item.medicine)} (${item.medicine.genericName}), ${details}${item.writtenByGuardian ? ', 보호자 작성' : ''}. 수정하기`}
       className="flex items-center gap-3 rounded-card border border-gray-200 bg-white py-3 pr-2 pl-4 hover:border-gray-300"
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -160,6 +161,11 @@ function MyMedicineCard({ item }: { item: UserMedicine }) {
           <span className="min-w-0 truncate text-caption text-gray-500">{item.medicine.genericName}</span>
         </span>
         <span className="truncate text-label text-gray-500">{details}</span>
+        {item.writtenByGuardian && (
+          <span className="mt-1">
+            <GuardianWrittenBadge />
+          </span>
+        )}
       </span>
       <Icon name="chevron_right" size={20} className="flex-none text-gray-400" />
     </Link>

@@ -7,6 +7,7 @@ import { DateField } from '../../components/RecordFormScreen'
 import { TextInput } from '../../components/TextInput'
 import { useToast } from '../../components/toast/ToastContext'
 import { formatDateWithDay, isFutureDate, isValidDateParam, relativeDayLabel } from '../../lib/date'
+import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
 import { useRecordApi, useRecordOwnerName } from '../guardian/RecordOwnerContext'
 import { checkWeight, formatWeight, sanitizeWeightInput } from './weight'
 
@@ -108,9 +109,12 @@ function WeightValueForm({ date, today, withDateField, onSaved }: WeightValueFor
 
   const dayName = relativeDayLabel(date, today)
   const existingHint = existing && (
-    <FieldHint>
-      {dayName ?? formatDateWithDay(date)} {formatWeight(existing.weight)}kg 기록이 있어요. 저장하면 이 값으로 바뀌어요.
-    </FieldHint>
+    <>
+      {existing.writtenByGuardian && <GuardianWrittenBadge />}
+      <FieldHint>
+        {dayName ?? formatDateWithDay(date)} {formatWeight(existing.weight)}kg 기록이 있어요. 저장하면 이 값으로 바뀌어요.
+      </FieldHint>
+    </>
   )
 
   return (

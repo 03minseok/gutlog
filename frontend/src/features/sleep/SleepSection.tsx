@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
 import { formatDateWithDay, relativeDayLabel, todayParam } from '../../lib/date'
+import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
 import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { useDayRecords } from '../record/useDayRecords'
 import { SleepEntryForm } from './SleepEntryForm'
@@ -69,7 +70,10 @@ function SleepValue({ date, today }: { date: string; today: string }) {
       {state.status === 'loading' ? (
         <span role="status" aria-label="불러오는 중" className="h-4 w-16 animate-pulse rounded-input bg-gray-200" />
       ) : record ? (
-        <span className="text-body font-bold text-ink tabular-nums">{formatSleep(record.sleepMinutes)}</span>
+        <span className="flex items-center gap-2">
+          {record.writtenByGuardian && <GuardianWrittenBadge />}
+          <span className="text-body font-bold text-ink tabular-nums">{formatSleep(record.sleepMinutes)}</span>
+        </span>
       ) : (
         <span className="text-label font-semibold text-gray-500">기록 없음</span>
       )}

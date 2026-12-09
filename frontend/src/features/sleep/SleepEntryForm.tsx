@@ -8,6 +8,7 @@ import { Icon } from '../../components/Icon'
 import { DateField } from '../../components/RecordFormScreen'
 import { useToast } from '../../components/toast/ToastContext'
 import { formatDateWithDay, isFutureDate, isValidDateParam, relativeDayLabel } from '../../lib/date'
+import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
 import { useRecordApi, useRecordOwnerName } from '../guardian/RecordOwnerContext'
 import { SleepDurationPicker } from './SleepDurationPicker'
 import { SLEEP_DATE_HINT, formatSleep } from './sleep'
@@ -153,6 +154,7 @@ function SleepValueForm({ date, today, withDateField, allowDelete, onChanged }: 
               setMinutes(next)
             }}
           />
+          {existing?.writtenByGuardian && <GuardianWrittenBadge />}
           {existing ? (
             <FieldHint>
               {dayText} {formatSleep(existing.sleepMinutes)} 기록이 있어요. 저장하면 이 값으로 바뀌어요.

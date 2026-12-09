@@ -4,6 +4,7 @@ import { messageOf } from '../../api/types'
 import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
 import { daysBetween, formatShortDate } from '../../lib/date'
+import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
 import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { formatDose, medicineTitle, scheduleSummary } from './constants'
 import { canToggleDose, visibleDoses } from './doses'
@@ -44,6 +45,7 @@ export function MedicationDayCard({ item, date, onChanged, plain = false, readOn
     .filter(Boolean)
     .join(' · ')
   const maxDose = item.scheduleType === 'DAILY' ? (item.dailyDoseCount ?? 1) : 1
+  const guardianLabel = guardianWrittenLabel(item, takenDoses)
 
   async function toggle(doseNumber: number) {
     // 응답이 오기 전에는 이 약의 다른 버튼도 막는다. (순서 규칙이 서로 얽혀 있어서)
@@ -133,10 +135,22 @@ export function MedicationDayCard({ item, date, onChanged, plain = false, readOn
           />
         ))}
 
+      {guardianLabel && <GuardianWrittenBadge label={guardianLabel} />}
       {item.stopped && !readOnly && <FieldHint>복용을 중단한 약이라 기록을 바꿀 수 없어요</FieldHint>}
       {error && <FieldHint tone="error">{error}</FieldHint>}
     </article>
   )
+}
+
+/**
+ * 보호자가 체크한 회차가 있으면 배지 문구. 지금 먹은 것으로 체크된 회차만 센다.
+ * 하루 여러 번 먹는 약은 회차를 붙이고("보호자 작성 · 1·2회차"), 한 번뿐이면 "보호자 작성"만.
+ */
+function guardianWrittenLabel(item: DailyMedicationItem, takenDoses: Set<number>): string | null {
+  const doses = item.guardianWrittenDoses.filter((n) => takenDoses.has(n)).sort((a, b) => a - b)
+  if (doses.length === 0) return null
+  if (item.scheduleType !== 'DAILY' || (item.dailyDoseCount ?? 1) <= 1) return '보호자 작성'
+  return `보호자 작성 · ${doses.join('·')}회차`
 }
 
 interface DoseButtonProps {

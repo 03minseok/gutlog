@@ -269,7 +269,7 @@
       "브라우저 확인: 5종 모두 목록과 상세에서 Q13·Q14대로 표시된다",
       "npm run lint, npm run build 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "G25",

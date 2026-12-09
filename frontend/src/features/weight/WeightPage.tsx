@@ -8,6 +8,7 @@ import { SegmentedControl } from '../../components/SegmentedControl'
 import { TrendBody } from '../../components/TrendBody'
 import { useToast } from '../../components/toast/ToastContext'
 import { addDays, formatDateWithDay, relativeDayLabel, todayParam } from '../../lib/date'
+import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
 import { useRecordApi, useRecordOwnerName, useRecordPermission } from '../guardian/RecordOwnerContext'
 import { DEFAULT_WEIGHT_PERIOD, WEIGHT_EMPTY_TEXT, WEIGHT_PERIODS, type WeightPeriod } from './constants'
 import { useWeightRecords } from './useWeightRecords'
@@ -120,9 +121,12 @@ export function WeightPage() {
                 const dayName = relativeDayLabel(record.date, today)
                 return (
                   <li key={record.date} className={`flex min-h-14 items-center gap-1 border-b border-gray-200 pl-4 last:border-b-0 ${canEdit ? 'pr-1' : 'pr-4'}`}>
-                    <span className="flex-1 text-body text-gray-700">
-                      {formatDateWithDay(record.date)}
-                      {dayName && <span className="ml-1.5 text-label text-gray-500">{dayName}</span>}
+                    <span className="flex flex-1 flex-col items-start gap-1 py-2">
+                      <span className="text-body text-gray-700">
+                        {formatDateWithDay(record.date)}
+                        {dayName && <span className="ml-1.5 text-label text-gray-500">{dayName}</span>}
+                      </span>
+                      {record.writtenByGuardian && <GuardianWrittenBadge />}
                     </span>
                     <span className="mr-1 text-body font-semibold text-ink tabular-nums">{formatWeight(record.weight)}kg</span>
                     {canEdit && (
