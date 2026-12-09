@@ -1,7 +1,8 @@
 import { useSearchParams } from 'react-router'
-import { bowelApi, type Bowel, type BristolType } from '../../api/bowel'
+import type { Bowel, BristolType } from '../../api/bowel'
 import { Icon } from '../../components/Icon'
 import { splitDateTime } from '../../lib/date'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { DayGroup, DetailHeaderLink, DetailTop, NoMatch, PeriodCalendar, PeriodHeader, RangeStatus, RecordDot } from '../record/CategoryDetail'
 import { groupByDate, useRangeParams, useRangeRecords, useSetParams, type RangeState } from '../record/detail'
 import { EmptyBox, EmptyWithLink } from '../record/RecordSection'
@@ -55,6 +56,7 @@ export function BowelDetailPage() {
   const [filter, setFilter] = useBowelFilter()
   const filtering = isFilterActive(filter)
 
+  const { bowel: bowelApi } = useRecordApi()
   const { state, loadingMore, reload } = useRangeRecords(bowelApi.listByPeriod, start, end < today ? end : today, '배변 기록을 불러오지 못했어요')
   // 범위를 옮기는 동안 남아 있는 이전 범위 목록은 보여주지 않는다.
   const rangeState: RangeState<Bowel> = loadingMore ? { status: 'loading' } : state

@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { medicationApi, type DailyMedicationItem } from '../../api/medication'
+import type { DailyMedicationItem } from '../../api/medication'
 import { messageOf } from '../../api/types'
 import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
 import { daysBetween, formatShortDate } from '../../lib/date'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { formatDose, medicineTitle, scheduleSummary } from './constants'
 import { canToggleDose, visibleDoses } from './doses'
 
@@ -31,6 +32,7 @@ export function MedicationDayCard({ item, date, onChanged, plain = false }: Medi
   const takenDoses = taken.source === item.takenDoses ? taken.doses : new Set(item.takenDoses)
   const [pendingDose, setPendingDose] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const { medication: medicationApi } = useRecordApi()
 
   const { medicine } = item
   const dose = formatDose(item.doseAmount, medicine.doseUnit)

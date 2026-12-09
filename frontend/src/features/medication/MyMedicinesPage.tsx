@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { medicationApi, type UserMedicine } from '../../api/medication'
+import type { UserMedicine } from '../../api/medication'
 import { messageOf } from '../../api/types'
 import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
 import { useRecordFormLinkState } from '../../components/recordForm'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { formatDose, medicineTitle, MY_MEDICINES_PATH, scheduleSummary } from './constants'
 
 type State = { status: 'loading' } | { status: 'ready'; items: UserMedicine[] } | { status: 'error'; message: string }
@@ -43,6 +44,7 @@ export function MyMedicinesList() {
   const formLinkState = useRecordFormLinkState()
   const [state, setState] = useState<State>({ status: 'loading' })
   const [reloadKey, setReloadKey] = useState(0)
+  const { medication: medicationApi } = useRecordApi()
 
   useEffect(() => {
     let cancelled = false
@@ -53,7 +55,7 @@ export function MyMedicinesList() {
     return () => {
       cancelled = true
     }
-  }, [reloadKey])
+  }, [reloadKey, medicationApi])
 
   function retry() {
     setState({ status: 'loading' })

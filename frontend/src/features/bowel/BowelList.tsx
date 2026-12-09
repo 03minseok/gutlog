@@ -1,8 +1,9 @@
 import { Link } from 'react-router'
-import { bowelApi, type Bowel } from '../../api/bowel'
+import type { Bowel } from '../../api/bowel'
 import { Icon } from '../../components/Icon'
 import { useRecordFormLinkState } from '../../components/recordForm'
 import { splitDateTime } from '../../lib/date'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { AddRecordLink, EmptyWithLink, RecordSection } from '../record/RecordSection'
 import { useDayRecords } from '../record/useDayRecords'
 import { BleedingBadge } from './BleedingBadge'
@@ -10,6 +11,7 @@ import { bristolLabel, painLevelInfo } from './constants'
 
 /** 하루치 배변 목록. 혈변 기록은 옅은 blood 면 + 물방울 배지 + "혈변 있음" 문구로 눈에 띄게 표시한다. */
 export function BowelList({ date }: { date: string }) {
+  const { bowel: bowelApi } = useRecordApi()
   const { state, reload } = useDayRecords(bowelApi.listByPeriod, date, '배변 기록을 불러오지 못했어요')
   const bleedingCount = state.status === 'ready' ? state.items.filter((b) => b.bleeding).length : 0
 

@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { medicationApi, type DailyMedication, type DailyMedicationItem } from '../../api/medication'
+import type { DailyMedication, DailyMedicationItem, MedicationApi } from '../../api/medication'
 import { Icon } from '../../components/Icon'
 import { addDays, formatDateWithDay, isValidDateParam, relativeDayLabel, todayParam } from '../../lib/date'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { DetailTop, PeriodCalendar, ToolBarButton } from '../record/CategoryDetail'
 import { useRangeRecords, weekStartOf } from '../record/detail'
 import { EmptyWithLink, RecordSection } from '../record/RecordSection'
@@ -14,9 +15,8 @@ import { useMyMedicinesSheet } from './useMyMedicinesSheet'
 /**
  * 복약은 기간 조회 API가 없어 날짜별 조회를 하루씩 불러온다. (한 주 = 요청 최대 7번)
  * TODO: 날짜별 조회와 같은 모양의 기간 조회 API가 생기면 이 함수만 바꿔 요청 1번으로 줄인다.
- * 모듈 수준 함수라 렌더마다 새로 만들어지지 않는다.
  */
-function fetchDays(from: string, to: string): Promise<DailyMedication[]> {
+function fetchDays(medicationApi: MedicationApi, from: string, to: string): Promise<DailyMedication[]> {
   const dates: string[] = []
   for (let date = from; date <= to; date = addDays(date, 1)) dates.push(date)
   return Promise.all(dates.map((date) => medicationApi.daily(date)))
@@ -80,7 +80,10 @@ export function MedicationDetailPage() {
   const weekStart = weekStartOf(selected)
   const weekEnd = addDays(weekStart, 6)
   const fetchTo = weekEnd < today ? weekEnd : today
-  const { state, reload } = useRangeRecords(fetchDays, weekStart, fetchTo, '복약 기록을 불러오지 못했어요')
+  const { medication: medicationApi } = useRecordApi()
+  // 대상(나 또는 환자)이 같으면 같은 함수라 렌더마다 다시 요청하지 않는다.
+  const fetchWeek = useCallback((from: string, to: string) => fetchDays(medicationApi, from, to), [medicationApi])
+  const { state, reload } = useRangeRecords(fetchWeek, weekStart, fetchTo, '복약 기록을 불러오지 못했어요')
 
   // 체크를 바꾼 날만 다시 불러와 덮어쓴다. (한 주를 다시 부르지 않게)
   const [overrides, setOverrides] = useState<Record<string, DailyMedication>>({})

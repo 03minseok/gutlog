@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { messageOf } from '../../api/types'
-import { weightApi, type WeightRecord } from '../../api/weight'
+import type { WeightRecord } from '../../api/weight'
 import { Button } from '../../components/Button'
 import { FieldHint } from '../../components/FieldHint'
 import { DateField } from '../../components/RecordFormScreen'
 import { TextInput } from '../../components/TextInput'
 import { useToast } from '../../components/toast/ToastContext'
 import { formatDateWithDay, isFutureDate, isValidDateParam, relativeDayLabel } from '../../lib/date'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { checkWeight, formatWeight, sanitizeWeightInput } from './weight'
 
 interface WeightEntryFormProps {
@@ -42,6 +43,7 @@ interface WeightValueFormProps {
 }
 
 function WeightValueForm({ date, today, withDateField, onSaved }: WeightValueFormProps) {
+  const { weight: weightApi } = useRecordApi()
   const { showToast } = useToast()
   const [text, setText] = useState('')
   const [touched, setTouched] = useState(false)
@@ -67,7 +69,7 @@ function WeightValueForm({ date, today, withDateField, onSaved }: WeightValueFor
     return () => {
       cancelled = true
     }
-  }, [date, today])
+  }, [date, today, weightApi])
 
   const check = checkWeight(text)
   const dateInvalid = !isValidDateParam(date) || isFutureDate(date, today)

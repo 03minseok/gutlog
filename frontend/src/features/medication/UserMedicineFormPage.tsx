@@ -24,6 +24,7 @@ import {
   MY_MEDICINES_PATH,
   SCHEDULE_OPTIONS,
 } from './constants'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { MedicinePicker } from './MedicinePicker'
 
 interface FormValues {
@@ -83,6 +84,8 @@ function missingLabel(values: FormValues): string | null {
 
 /** 복용 약 등록(/record/medication/medicines/new)·수정(/:id/edit). 수정할 때는 약을 바꿀 수 없다. */
 export function UserMedicineFormPage() {
+  // 약 검색(medicationApi.searchMedicines)은 누구든 같고, 복용 약은 지금 대상(나 또는 환자)의 것이다.
+  const { medication } = useRecordApi()
   const params = useParams()
   const userMedicineId = params.id ? Number(params.id) : null
   const isEdit = userMedicineId !== null
@@ -106,7 +109,7 @@ export function UserMedicineFormPage() {
     let cancelled = false
     // 수정: 단건 조회 API가 없어서 내 약 목록에서 찾는다. (끊은 약·남의 약은 목록에 없으므로 "찾을 수 없음")
     // 등록: 활성 약 전체와, 이미 복용 중인 약(다시 고를 수 없게)을 함께 받는다.
-    Promise.all([isEdit ? Promise.resolve([] as Medicine[]) : medicationApi.searchMedicines(), medicationApi.listMyMedicines()])
+    Promise.all([isEdit ? Promise.resolve([] as Medicine[]) : medicationApi.searchMedicines(), medication.listMyMedicines()])
       .then(([medicines, mine]) => {
         if (cancelled) return
         if (isEdit) {
@@ -123,7 +126,7 @@ export function UserMedicineFormPage() {
     return () => {
       cancelled = true
     }
-  }, [isEdit, userMedicineId, invalidId])
+  }, [isEdit, userMedicineId, invalidId, medication])
 
   const update = (patch: Partial<FormValues>) => setValues((v) => ({ ...v, ...patch }))
   const location = useLocation()
@@ -160,8 +163,8 @@ export function UserMedicineFormPage() {
       doseMemo: memo === '' ? null : memo,
     }
     try {
-      if (userMedicineId !== null) await medicationApi.updateMyMedicine(userMedicineId, body)
-      else await medicationApi.createMyMedicine({ ...body, medicineId: values.medicine.id })
+      if (userMedicineId !== null) await medication.updateMyMedicine(userMedicineId, body)
+      else await medication.createMyMedicine({ ...body, medicineId: values.medicine.id })
       showToast('약을 저장했어요')
       goToList()
     } catch (err) {
@@ -175,7 +178,7 @@ export function UserMedicineFormPage() {
     if (userMedicineId === null) return
     setDeleting(true)
     try {
-      await medicationApi.removeMyMedicine(userMedicineId)
+      await medication.removeMyMedicine(userMedicineId)
       showToast('복용을 중단했어요')
       goToList()
     } catch (err) {

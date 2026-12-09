@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { sleepApi, type SleepRecord } from '../../api/sleep'
+import type { SleepRecord } from '../../api/sleep'
 import { messageOf } from '../../api/types'
 import { Button } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -8,6 +8,7 @@ import { Icon } from '../../components/Icon'
 import { DateField } from '../../components/RecordFormScreen'
 import { useToast } from '../../components/toast/ToastContext'
 import { formatDateWithDay, isFutureDate, isValidDateParam, relativeDayLabel } from '../../lib/date'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { SleepDurationPicker } from './SleepDurationPicker'
 import { SLEEP_DATE_HINT, formatSleep } from './sleep'
 
@@ -55,6 +56,7 @@ interface SleepValueFormProps {
 }
 
 function SleepValueForm({ date, today, withDateField, allowDelete, onChanged }: SleepValueFormProps) {
+  const { sleep: sleepApi } = useRecordApi()
   const { showToast } = useToast()
   const [minutes, setMinutes] = useState<number | null>(null)
   const [existing, setExisting] = useState<SleepRecord | null>(null)
@@ -81,7 +83,7 @@ function SleepValueForm({ date, today, withDateField, allowDelete, onChanged }: 
     return () => {
       cancelled = true
     }
-  }, [date, today])
+  }, [date, today, sleepApi])
 
   const dateInvalid = !isValidDateParam(date) || isFutureDate(date, today)
   const unchanged = existing !== null && minutes === existing.sleepMinutes

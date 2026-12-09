@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { setUnauthorizedHandler } from '../api/client'
 import { userApi, type User } from '../api/user'
+import { currentPatientStorage } from '../features/guardian/currentPatientStorage'
 import { AuthContext, type AuthContextValue } from './AuthContext'
 import { tokenStorage } from './tokenStorage'
 
@@ -10,6 +11,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const clearSession = useCallback(() => {
     tokenStorage.clear()
+    // 보호자가 보던 환자도 잊는다. (같은 기기에서 다른 계정으로 로그인할 때 남지 않게)
+    currentPatientStorage.clear()
     setToken(null)
     setUser(null)
   }, [])

@@ -1,0 +1,38 @@
+import { createContext, useContext } from 'react'
+import type { GuardianPatient } from '../../api/guardian'
+import type { RecordApi } from '../../api/record'
+
+/** 보호자의 연결된 환자 목록 상태 */
+export type PatientsState =
+  | { status: 'loading' }
+  | { status: 'ready'; patients: GuardianPatient[] }
+  | { status: 'error'; message: string }
+
+export interface RecordOwnerContextValue {
+  /** 보호자일 때 연결된 환자 목록. 보호자가 아니면(또는 내 정보를 받기 전에는) null */
+  patients: PatientsState | null
+  /**
+   * 지금 보고 있는 환자. 내 기록을 볼 때는 null이다.
+   * 보호자가 고른 환자가 목록에 없으면(해제된 경우) 첫 번째 환자다.
+   */
+  currentPatient: GuardianPatient | null
+  /** 볼 환자를 바꾼다. 화면이 새로 그려지고 모든 데이터를 그 환자 것으로 다시 받는다. */
+  selectPatient: (patientId: number) => void
+  /** 환자 목록을 다시 받는다. (연결·해제 뒤) 받는 동안에는 이전 목록을 그대로 둔다. */
+  reloadPatients: () => void
+  /** 지금 대상(나 또는 보고 있는 환자)의 기록 API. 대상이 같으면 같은 객체다. */
+  api: RecordApi
+}
+
+export const RecordOwnerContext = createContext<RecordOwnerContextValue | null>(null)
+
+export function useRecordOwner(): RecordOwnerContextValue {
+  const value = useContext(RecordOwnerContext)
+  if (!value) throw new Error('useRecordOwner는 RecordOwnerProvider 안에서만 사용할 수 있어요.')
+  return value
+}
+
+/** 기록 화면이 쓰는 API. 내 기록과 환자 기록을 같은 모양으로 부른다. */
+export function useRecordApi(): RecordApi {
+  return useRecordOwner().api
+}

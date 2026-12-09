@@ -185,7 +185,7 @@
       "환자 계정으로 기존 홈·기록·마이페이지가 그대로 동작하는 것을 브라우저에서 확인한다",
       "npm run lint, npm run build 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "G17",

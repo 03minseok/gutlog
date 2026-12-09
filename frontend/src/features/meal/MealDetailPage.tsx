@@ -1,5 +1,6 @@
-import { mealApi, type Meal } from '../../api/meal'
+import type { Meal } from '../../api/meal'
 import { splitDateTime } from '../../lib/date'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { DayGroup, DetailHeaderLink, DetailTop, NoMatch, PeriodCalendar, PeriodHeader, RangeStatus, RecordDot, SearchBox } from '../record/CategoryDetail'
 import { groupByDate, matchesQuery, useQueryParam, useRangeParams, useRangeRecords, type RangeState } from '../record/detail'
 import { EmptyBox, EmptyWithLink } from '../record/RecordSection'
@@ -21,6 +22,7 @@ export function MealDetailPage() {
   const { query, setQuery } = useQueryParam()
   const searching = query.trim() !== ''
 
+  const { meal: mealApi } = useRecordApi()
   const { state, loadingMore, reload } = useRangeRecords(mealApi.listByPeriod, start, end < today ? end : today, '식사 기록을 불러오지 못했어요')
   // 범위를 옮기는 동안 남아 있는 이전 범위 목록은 보여주지 않는다.
   const rangeState: RangeState<Meal> = loadingMore ? { status: 'loading' } : state

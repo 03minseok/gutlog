@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router'
 import { messageOf } from '../../api/types'
-import { weightApi, type WeightRecord } from '../../api/weight'
+import type { WeightRecord } from '../../api/weight'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon } from '../../components/Icon'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { TrendBody } from '../../components/TrendBody'
 import { useToast } from '../../components/toast/ToastContext'
 import { addDays, formatDateWithDay, relativeDayLabel, todayParam } from '../../lib/date'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { DEFAULT_WEIGHT_PERIOD, WEIGHT_EMPTY_TEXT, WEIGHT_PERIODS, type WeightPeriod } from './constants'
 import { useWeightRecords } from './useWeightRecords'
 import { formatWeight } from './weight'
@@ -22,6 +23,7 @@ const isPeriod = (value: string | null): value is WeightPeriod => WEIGHT_PERIODS
  * 기간은 주소 ?period= 에 둔다.
  */
 export function WeightPage() {
+  const { weight: weightApi } = useRecordApi()
   const navigate = useNavigate()
   const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()

@@ -747,3 +747,36 @@
 **다음 할 일**
 - 다음 항목은 G16(프론트: 보호자 API 모듈·타입과 '현재 보고 있는 환자' 상태)이다.
 - `MedicationLogService.toggleMedicationLog`, `BowelService.editBowelRecord`의 "주인이 요청한 사람" 주석, `GuardianMealService`·`GuardianAccessChecker`의 쓰지 않는 import, 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`은 G13 노트대로 개발자가 정리한다.
+
+### 2026-12-09 · G16 프론트: 보호자 API 모듈·타입과 '현재 보고 있는 환자' 상태
+
+**한 일**
+- 시작 전 `npm run lint`, `npm run build` 통과를 확인했다.
+- 프론트는 Claude 담당이라 TODO 뼈대 없이 계획을 개발자에게 확인받고 바로 구현했다.
+- `api/guardian.ts`: 공개 범위·보호자·초대 코드·연결된 환자 타입, 환자 쪽 `myGuardianApi`(3.1), 보호자 쪽 `guardianApi`(3.2)를 만들었다.
+- 기존 응답 타입에 `writtenByGuardian`(식사·배변·체중·수면·내 약), `guardianWrittenDoses`(날짜별 복약)를 추가했다(3.4). 화면 표시는 G24에서 한다.
+- `api/recordPaths.ts`, `api/record.ts`: 기록 API를 경로 앞부분(`RecordPaths`)을 받는 팩토리(`createMealApi` 등)로 바꿨다. 내 기록은 `/record`·`/my-medicines`, 환자 기록은 `/guardian/patients/{id}/record`·`/guardian/patients/{id}/medicines`다. 기존 `mealApi` 등은 내 기록용 인스턴스로 남겼고, 약 검색은 `medicationApi.searchMedicines` 그대로다.
+- `features/guardian/RecordOwnerProvider`: 보호자면 연결된 환자 목록을 받아 고른 환자(localStorage `gutlog.currentPatientId`, 목록에 없으면 첫 번째)의 API를, 아니면 내 기록 API를 `useRecordApi()`로 준다. 대상이 바뀌면 아래 화면을 key로 새로 그려 이전 사람의 데이터가 섞이지 않게 했다. 로그아웃하면 저장한 환자 id를 지운다.
+- 홈 요약, 기록 탭, 식사·배변·복약·수면 목록·상세·입력, 내 약, 체중의 기록 API 호출을 모두 `useRecordApi()`로 바꿨다.
+- `npm run lint`, `npm run build` 통과했다.
+- 브라우저 확인 (새로 만든 환자 계정 `g16patient`, 각 단계에서 보낸 요청 경로도 확인):
+  - 로그인 → 홈: 식사 0회·배변 0회·약 없음·수면 기록 없음. 요청은 `/api/record/**`만 있고 `/api/guardian/**`은 없다.
+  - 기록 탭 식사 추가: 날짜·시각 기본값, 음식 "죽, 두부" 칩 입력, 저장 → 목록에 "죽 · 두부"(`POST /api/record/meal`). 음식 목록은 한 번만 요청했다.
+  - 식사를 눌러 수정 화면 → "바나나" 추가 저장 → "죽 · 두부 · 바나나"(`PUT /api/record/meal/2`). 다시 들어가 삭제 → 확인창 → 목록에서 사라짐(`DELETE`).
+  - 배변 추가: 4형·혈변 없음·통증 2 저장 → 목록 표시. 통증 3으로 수정 → "통증 3 · 보통". 삭제 확인창 → "이 날의 배변 기록이 없어요".
+  - "먹는 약 등록하기" → 펜타사 정제·매일·하루 2회 저장 → 기록 탭 복약에 0 / 2와 회차 버튼. 1회차를 누르면 체크되고 1 / 2(`POST /api/record/medication/2/2026-12-09/1/toggle`).
+  - 기록 탭 수면 7시간 30분 저장(`PUT /api/record/sleep/2026-12-09`) → 홈에 복약 1 / 2, 수면 7시간 30분.
+  - 식사·배변·복약·수면 상세와 내 약 관리 화면을 열어 오류 문구 없이 표시되는 것을 봤다. 내 약을 눌러 하루 3회로 수정 → "하루 3회". 다시 들어가 삭제 → "복용을 중단할까요?" 확인창 → 0개.
+  - 마이페이지: 프로필, 오늘 체중 58.4 저장 → "오늘 58.4kg 기록이 있어요"와 그래프. 체중 기록 관리에서 삭제 확인창 → "이 기간 체중 기록이 없어요". 수면 상세에서 수면 삭제 확인창 → 삭제됨.
+  - 로그아웃 → 로그인 화면, localStorage의 토큰과 `gutlog.currentPatientId`가 모두 지워졌다.
+- 완료 조건 밖 확인: 보호자 계정 `g16guardian`을 `g16patient`와 연결하고(식사·배변·복약·수면 VIEW, 체중 PRIVATE) 로그인하면, 환자 목록을 받은 뒤 홈이 `/api/guardian/patients/3/record/**`로 다시 불러와 환자의 식사 1회를 보여줬다. 목록을 받기 전에는 내 기록 경로를 한 번 불러 404가 나고, 마이페이지 체중은 비공개라 "기록을 찾을 수 없습니다."가 보인다. 이 둘은 G19·G20에서 처리한다.
+- 완료 조건을 모두 확인해 G16을 `passes: true`로 바꿨다.
+
+**결정한 것**
+- 보던 환자는 localStorage에 두고 로그아웃하면 지운다. 저장한 환자가 목록에 없으면 첫 번째 환자를 본다. (개발자 확인)
+- 보호자가 환자를 고르기 전(목록을 받는 중, 연결 없음)에는 내 기록 API를 그대로 둔다. 이 화면을 막는 것은 G19가 맡는다.
+
+**다음 할 일**
+- 다음 항목은 G17(환자 마이페이지 '보호자' 탭)이다. Q16(페이지 안 탭인지 별도 화면인지)을 먼저 개발자에게 묻는다.
+- 개발 DB에 확인용 계정 `g16patient`(환자, 비밀번호 `Test1234!`)와 `g16guardian`(보호자, 같은 비밀번호)이 연결된 채 남아 있다. 남은 기록은 식사 1개(흰죽), 중단한 펜타사 정제와 그 복용 체크 1회다. G17 이후 확인에 다시 쓸 수 있다.
+- `MedicationLogService.toggleMedicationLog`, `BowelService.editBowelRecord`의 "주인이 요청한 사람" 주석, `GuardianMealService`·`GuardianAccessChecker`의 쓰지 않는 import, 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`은 G13 노트대로 개발자가 정리한다.

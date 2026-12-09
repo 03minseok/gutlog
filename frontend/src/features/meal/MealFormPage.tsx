@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useParams, useSearchParams } from 'react-router'
-import { mealApi } from '../../api/meal'
 import { isNotFound, messageOf } from '../../api/types'
 import { Button } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -10,6 +9,7 @@ import { NotFoundView } from '../../components/NotFoundView'
 import { DateTimeFields, DeleteAction, FormLoadStatus, RecordFormScreen } from '../../components/RecordFormScreen'
 import { useToast } from '../../components/toast/ToastContext'
 import { isFutureDate, isValidDateParam, splitDateTime, toDateTimeParam, toTimeValue, todayParam } from '../../lib/date'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { FoodChipInput } from './FoodChipInput'
 import { addFoods, filterFoodSuggestions } from './foods'
 import { useMyFoods } from './useMyFoods'
@@ -36,6 +36,7 @@ type LoadState =
 
 /** 식사 등록(/record/meal/new)·수정(/record/meal/:id/edit) 공용 화면. 하단 탭 없음. */
 export function MealFormPage() {
+  const { meal: mealApi } = useRecordApi()
   const params = useParams()
   const mealId = params.id ? Number(params.id) : null
   const isEdit = mealId !== null
@@ -83,7 +84,7 @@ export function MealFormPage() {
     return () => {
       cancelled = true
     }
-  }, [mealId, invalidId])
+  }, [mealId, invalidId, mealApi])
 
   // 닫기: 보던 화면으로 돌아간다. 주소로 바로 들어왔으면 기록 탭(목록 날짜)으로. (components/recordForm.ts)
   const closeForm = useCloseRecordForm(listDate)

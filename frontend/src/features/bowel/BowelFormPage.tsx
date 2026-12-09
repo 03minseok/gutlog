@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { useParams, useSearchParams } from 'react-router'
-import { bowelApi, type BristolType } from '../../api/bowel'
+import type { BristolType } from '../../api/bowel'
 import { isNotFound, messageOf } from '../../api/types'
 import { Button } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -10,6 +10,7 @@ import { NotFoundView } from '../../components/NotFoundView'
 import { DateTimeFields, DeleteAction, FormLoadStatus, RecordFormScreen } from '../../components/RecordFormScreen'
 import { useToast } from '../../components/toast/ToastContext'
 import { isFutureDate, isValidDateParam, splitDateTime, toDateTimeParam, toTimeValue, todayParam } from '../../lib/date'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { BleedingChoice } from './BleedingChoice'
 import { BristolSelect } from './BristolSelect'
 import { MEMO_MAX_LENGTH, PAIN_DEFAULT } from './constants'
@@ -41,6 +42,7 @@ function missingLabel(values: FormValues): string | null {
 
 /** 배변 등록(/record/bowel/new)·수정(/record/bowel/:id/edit) 공용 화면. 하단 탭 없음. */
 export function BowelFormPage() {
+  const { bowel: bowelApi } = useRecordApi()
   const params = useParams()
   const bowelId = params.id ? Number(params.id) : null
   const isEdit = bowelId !== null
@@ -93,7 +95,7 @@ export function BowelFormPage() {
     return () => {
       cancelled = true
     }
-  }, [bowelId, invalidId])
+  }, [bowelId, invalidId, bowelApi])
 
   // 닫기: 보던 화면으로 돌아간다. 주소로 바로 들어왔으면 기록 탭(목록 날짜)으로. (components/recordForm.ts)
   const closeForm = useCloseRecordForm(listDate)

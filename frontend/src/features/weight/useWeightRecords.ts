@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { messageOf } from '../../api/types'
-import { weightApi, type WeightRecord } from '../../api/weight'
+import type { WeightRecord } from '../../api/weight'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 
 type Result = { key: string; records: WeightRecord[]; error: string | null }
 
@@ -12,6 +13,7 @@ export function useWeightRecords(from: string, to: string) {
   const [version, setVersion] = useState(0)
   const [result, setResult] = useState<Result | null>(null)
   const key = `${from}|${to}|${version}`
+  const { weight: weightApi } = useRecordApi()
 
   useEffect(() => {
     let cancelled = false
@@ -25,7 +27,7 @@ export function useWeightRecords(from: string, to: string) {
     return () => {
       cancelled = true
     }
-  }, [from, to, key])
+  }, [from, to, key, weightApi])
 
   const reload = useCallback(() => setVersion((v) => v + 1), [])
   const records = result && result.error === null ? result.records : []

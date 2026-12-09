@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { medicationApi, type DailyMedication } from '../../api/medication'
+import type { DailyMedication } from '../../api/medication'
 import { messageOf } from '../../api/types'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 
 type Result = { status: 'ready'; data: DailyMedication } | { status: 'error'; message: string }
 export type DailyMedicationState = { status: 'loading' } | Result
@@ -14,6 +15,7 @@ export function useDailyMedication(date: string) {
   // 어떤 날짜의 결과인지 함께 저장해서, 날짜가 바뀌면 이전 날짜 결과 대신 로딩을 보여준다.
   const [result, setResult] = useState<{ date: string; value: Result } | null>(null)
   const state: DailyMedicationState = result?.date === date ? result.value : { status: 'loading' }
+  const { medication: medicationApi } = useRecordApi()
 
   useEffect(() => {
     let cancelled = false
@@ -25,7 +27,7 @@ export function useDailyMedication(date: string) {
     return () => {
       cancelled = true
     }
-  }, [date, reloadKey])
+  }, [date, reloadKey, medicationApi])
 
   return { state, refresh: () => setReloadKey((k) => k + 1) }
 }

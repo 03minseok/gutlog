@@ -1,13 +1,15 @@
 import { Link } from 'react-router'
-import { mealApi, type Meal } from '../../api/meal'
+import type { Meal } from '../../api/meal'
 import { Icon } from '../../components/Icon'
 import { useRecordFormLinkState } from '../../components/recordForm'
 import { splitDateTime } from '../../lib/date'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { AddRecordLink, EmptyWithLink, RecordSection } from '../record/RecordSection'
 import { useDayRecords } from '../record/useDayRecords'
 
 /** 하루치 식사 목록. 날짜가 바뀌면 다시 불러온다. */
 export function MealList({ date }: { date: string }) {
+  const { meal: mealApi } = useRecordApi()
   const { state, reload } = useDayRecords(mealApi.listByPeriod, date, '식사 기록을 불러오지 못했어요')
 
   return (

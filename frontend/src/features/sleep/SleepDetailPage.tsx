@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
-import { sleepApi, type SleepRecord } from '../../api/sleep'
+import type { SleepRecord } from '../../api/sleep'
 import { messageOf } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon } from '../../components/Icon'
@@ -8,6 +8,7 @@ import { SegmentedControl } from '../../components/SegmentedControl'
 import { TrendBody } from '../../components/TrendBody'
 import { useToast } from '../../components/toast/ToastContext'
 import { addDays, formatDateWithDay, relativeDayLabel, todayParam } from '../../lib/date'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { useRangeRecords } from '../record/detail'
 import { SleepChart } from './SleepChart'
 import { SleepEntryForm } from './SleepEntryForm'
@@ -35,6 +36,7 @@ export function SleepDetailPage() {
   const requested = searchParams.get('period')
   const period: SleepPeriod = isPeriod(requested) ? requested : DEFAULT_SLEEP_PERIOD
   const from = addDays(today, -(Number(period) - 1))
+  const { sleep: sleepApi } = useRecordApi()
   const { state, reload } = useRangeRecords(sleepApi.listByPeriod, from, today, SLEEP_LOAD_ERROR)
   const records = state.status === 'ready' ? state.items : []
   const newestFirst = [...records].reverse()

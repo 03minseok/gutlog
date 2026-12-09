@@ -1,12 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { bowelApi } from '../../api/bowel'
-import { mealApi } from '../../api/meal'
-import { medicationApi } from '../../api/medication'
-import { sleepApi } from '../../api/sleep'
 import { Icon } from '../../components/Icon'
 import { useRecordFormLinkState } from '../../components/recordForm'
 import { splitDateTime } from '../../lib/date'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { SLEEP_PATH, formatSleep } from '../sleep/sleep'
 
 /** 요청 하나의 상태. 로딩·실패·결과를 화면에서 구분해 보여준다. */
@@ -39,6 +36,7 @@ export function TodaySummaryCard({ today }: { today: string }) {
   const [bowel, setBowel] = useState<Load<BowelSummary>>(LOADING)
   /** 오늘 수면 시간(분). 기록이 없으면 null */
   const [sleep, setSleep] = useState<Load<number | null>>(LOADING)
+  const { meal: mealApi, bowel: bowelApi, medication: medicationApi, sleep: sleepApi } = useRecordApi()
 
   useEffect(() => {
     let cancelled = false
@@ -74,7 +72,7 @@ export function TodaySummaryCard({ today }: { today: string }) {
     return () => {
       cancelled = true
     }
-  }, [today])
+  }, [today, mealApi, bowelApi, medicationApi, sleepApi])
 
   return (
     <section className="flex flex-col gap-3.5 rounded-card border border-gray-200 bg-white px-4 pt-3 pb-4" aria-labelledby="today-summary">
