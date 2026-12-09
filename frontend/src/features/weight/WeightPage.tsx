@@ -18,7 +18,7 @@ import { WeightEntryForm } from './WeightEntryForm'
 const isPeriod = (value: string | null): value is WeightPeriod => WEIGHT_PERIODS.some((p) => p.value === value)
 
 /**
- * 체중 기록 관리 (/mypage/weight). 하단 탭 있음, gray-50 바탕.
+ * 체중 기록 관리 (/weight, 홈 체중 카드의 "기록 관리"). 하단 탭 있음, gray-50 바탕.
  * 날짜를 지정해 등록·수정(날짜당 한 줄, 있으면 바뀜) → 기간별(7·30·90일) 추이 그래프 → 날짜별 목록(수정·삭제).
  * 기간은 주소 ?period= 에 둔다.
  */
@@ -70,8 +70,8 @@ export function WeightPage() {
       <header className="flex h-13 items-center gap-1 px-1.5">
         <button
           type="button"
-          onClick={() => navigate('/mypage')}
-          aria-label="마이페이지로 돌아가기"
+          onClick={() => navigate('/')}
+          aria-label="홈으로 돌아가기"
           className="flex h-11 w-11 items-center justify-center rounded-input text-ink hover:bg-gray-100"
         >
           <Icon name="arrow_back_ios_new" size={20} />

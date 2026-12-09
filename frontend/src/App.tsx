@@ -23,6 +23,7 @@ import { SleepDetailPage } from './features/sleep/SleepDetailPage'
 import { StatsPage } from './features/stats/StatsPage'
 import { LoginPage } from './features/user/LoginPage'
 import { SignupPage } from './features/user/SignupPage'
+import { WEIGHT_PATH } from './features/weight/constants'
 import { WeightPage } from './features/weight/WeightPage'
 import { FullScreenLayout, RecordFormLayout, TabLayout } from './layouts/TabLayout'
 
@@ -58,7 +59,7 @@ export default function App() {
                     <Route path="/record" element={<RecordPage />} />
                     <Route path="/stats" element={<StatsPage />} />
                     <Route path="/mypage" element={<MyPage />} />
-                    <Route path="/mypage/weight" element={<WeightPage />} />
+                    <Route path={WEIGHT_PATH} element={<WeightPage />} />
                     <Route path={MY_GUARDIAN_PATH} element={<MyGuardianPage />} />
                     {/* 기록 종류별 상세 */}
                     <Route path="/record/meal" element={<MealDetailPage />} />

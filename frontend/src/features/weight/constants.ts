@@ -1,4 +1,5 @@
-export const WEIGHT_PATH = '/mypage/weight'
+/** 체중 기록 관리 화면. 체중 카드가 홈에 있어 마이페이지 아래가 아니다. */
+export const WEIGHT_PATH = '/weight'
 
 /** 추이 기간 (오늘 포함 n일) */
 export const WEIGHT_PERIODS = [

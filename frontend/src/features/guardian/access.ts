@@ -8,7 +8,7 @@ export const ACCESS_LEVEL_OPTIONS: readonly { value: AccessLevel; label: string;
 ]
 
 /**
- * 공개 범위를 정하는 기록 종류. 순서는 기록 탭과 같고(식사·배변·복약·수면) 체중은 마이페이지에 있어 수면 앞에 둔다.
+ * 공개 범위를 정하는 기록 종류. 순서는 기록 탭과 같고(식사·배변·복약·수면) 체중은 기록 탭에 없어 수면 앞에 둔다.
  * 아이콘 박스: 카테고리 색이 있는 종류는 *-bg 면, 없는 종류(체중·수면)는 gray-100 면.
  */
 export const ACCESS_RECORD_TYPES: readonly { type: GuardianRecordType; label: string; icon: string; box: string }[] = [
@@ -22,4 +22,21 @@ export const ACCESS_RECORD_TYPES: readonly { type: GuardianRecordType; label: st
 /** 두 공개 범위가 하나라도 다른지 */
 export function isAccessChanged(a: GuardianAccess, b: GuardianAccess): boolean {
   return ACCESS_RECORD_TYPES.some(({ type }) => a[type] !== b[type])
+}
+
+/** 기록 한 종류에 대해 지금 대상(나 또는 보고 있는 환자)으로 할 수 있는 것 */
+export interface RecordPermission {
+  /** 조회 (보기만·수정 가능) */
+  canView: boolean
+  /** 등록·수정·삭제·복용 체크 (수정 가능) */
+  canEdit: boolean
+}
+
+const FULL: RecordPermission = { canView: true, canEdit: true }
+
+/** access가 null이면 내 기록이라 모두 할 수 있다. */
+export function permissionOf(access: GuardianAccess | null, type: GuardianRecordType): RecordPermission {
+  if (access === null) return FULL
+  const level = access[type]
+  return { canView: level !== 'PRIVATE', canEdit: level === 'EDIT' }
 }

@@ -13,7 +13,7 @@ import { checkWeight, formatWeight, sanitizeWeightInput } from './weight'
 interface WeightEntryFormProps {
   date: string
   today: string
-  /** 주면 날짜 칸이 생겨 날짜를 고를 수 있다. 없으면 date로 고정(마이페이지: 오늘). */
+  /** 주면 날짜 칸이 생겨 날짜를 고를 수 있다. 없으면 date로 고정(홈 체중 카드: 오늘). */
   onDateChange?: (date: string) => void
   /** 저장이 끝나면 (목록·그래프 다시 받기) */
   onSaved: (record: WeightRecord) => void

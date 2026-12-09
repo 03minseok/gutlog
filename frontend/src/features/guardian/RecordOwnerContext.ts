@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react'
-import type { GuardianPatient } from '../../api/guardian'
+import type { GuardianPatient, GuardianRecordType } from '../../api/guardian'
 import type { RecordApi } from '../../api/record'
+import { permissionOf, type RecordPermission } from './access'
 
 /** 보호자의 연결된 환자 목록 상태 */
 export type PatientsState =
@@ -37,4 +38,13 @@ export function useRecordOwner(): RecordOwnerContextValue {
 /** 기록 화면이 쓰는 API. 내 기록과 환자 기록을 같은 모양으로 부른다. */
 export function useRecordApi(): RecordApi {
   return useRecordOwner().api
+}
+
+/**
+ * 기록 종류별로 지금 할 수 있는 것. 내 기록이면 모두 되고, 보호자는 보고 있는 환자의 공개 범위를 따른다.
+ * 화면 흐름용이며 실제 검사는 백엔드가 404로 한다.
+ */
+export function useRecordPermission(): (type: GuardianRecordType) => RecordPermission {
+  const access = useRecordOwner().currentPatient?.access ?? null
+  return (type) => permissionOf(access, type)
 }
