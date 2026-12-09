@@ -10,7 +10,7 @@ import { NotFoundView } from '../../components/NotFoundView'
 import { DateTimeFields, DeleteAction, FormLoadStatus, RecordFormScreen } from '../../components/RecordFormScreen'
 import { useToast } from '../../components/toast/ToastContext'
 import { isFutureDate, isValidDateParam, splitDateTime, toDateTimeParam, toTimeValue, todayParam } from '../../lib/date'
-import { useRecordApi } from '../guardian/RecordOwnerContext'
+import { useRecordApi, useRecordOwner } from '../guardian/RecordOwnerContext'
 import { BleedingChoice } from './BleedingChoice'
 import { BristolSelect } from './BristolSelect'
 import { MEMO_MAX_LENGTH, PAIN_DEFAULT } from './constants'
@@ -43,6 +43,9 @@ function missingLabel(values: FormValues): string | null {
 /** 배변 등록(/record/bowel/new)·수정(/record/bowel/:id/edit) 공용 화면. 하단 탭 없음. */
 export function BowelFormPage() {
   const { bowel: bowelApi } = useRecordApi()
+  // 보호자가 환자 대신 기록하면 환자 닉네임 (헤더 아래 띠·토스트에 쓴다). 내 기록이면 null
+  const ownerName = useRecordOwner().currentPatient?.nickname ?? null
+  const ownerPrefix = ownerName ? `${ownerName}님의 ` : ''
   const params = useParams()
   const bowelId = params.id ? Number(params.id) : null
   const isEdit = bowelId !== null
@@ -117,7 +120,7 @@ export function BowelFormPage() {
     try {
       if (bowelId !== null) await bowelApi.update(bowelId, body)
       else await bowelApi.create(body)
-      showToast('배변 기록을 저장했어요')
+      showToast(`${ownerPrefix}배변 기록을 저장했어요`)
       closeForm(values.date)
     } catch (err) {
       if (isNotFound(err)) {
@@ -134,7 +137,7 @@ export function BowelFormPage() {
     setDeleting(true)
     try {
       await bowelApi.remove(bowelId)
-      showToast('배변 기록을 삭제했어요')
+      showToast(`${ownerPrefix}배변 기록을 삭제했어요`)
       closeForm(listDate)
     } catch (err) {
       setConfirmOpen(false)
@@ -149,7 +152,7 @@ export function BowelFormPage() {
 
   if (load.status === 'notFound') {
     return (
-      <RecordFormScreen category="bowel" title={title} onClose={close}>
+      <RecordFormScreen category="bowel" title={title} onClose={close} ownerName={ownerName}>
         <NotFoundView title="배변 기록을 찾을 수 없어요" onBack={close} />
       </RecordFormScreen>
     )
@@ -157,7 +160,7 @@ export function BowelFormPage() {
 
   if (load.status === 'loading' || load.status === 'error') {
     return (
-      <RecordFormScreen category="bowel" title={title} onClose={close}>
+      <RecordFormScreen category="bowel" title={title} onClose={close} ownerName={ownerName}>
         <FormLoadStatus error={load.status === 'error' ? load.message : null} />
       </RecordFormScreen>
     )
@@ -168,6 +171,7 @@ export function BowelFormPage() {
       category="bowel"
       title={title}
       onClose={close}
+      ownerName={ownerName}
       action={isEdit && <DeleteAction onClick={() => setConfirmOpen(true)} disabled={submitting || deleting} />}
     >
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">

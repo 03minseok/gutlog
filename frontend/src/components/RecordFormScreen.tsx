@@ -19,6 +19,8 @@ interface RecordFormScreenProps {
   onClose: () => void
   /** 헤더 오른쪽 (예: 수정 화면의 삭제 버튼) */
   action?: ReactNode
+  /** 보호자가 환자 대신 기록할 때 환자 닉네임. 주면 헤더 아래에 "{환자}님의 기록으로 저장돼요" 띠를 둔다. */
+  ownerName?: string | null
   children: ReactNode
 }
 
@@ -27,7 +29,7 @@ interface RecordFormScreenProps {
  * 헤더 52px(border-b gray-200): 닫기 + 카테고리 아이콘 + 제목, 수정 화면이면 오른쪽에 삭제.
  * 닫기는 보던 화면으로 돌아간다. (components/recordForm.ts)
  */
-export function RecordFormScreen({ category, title, onClose, action, children }: RecordFormScreenProps) {
+export function RecordFormScreen({ category, title, onClose, action, ownerName, children }: RecordFormScreenProps) {
   const { icon, color } = CATEGORY[category]
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-white">
@@ -44,6 +46,14 @@ export function RecordFormScreen({ category, title, onClose, action, children }:
         <h1 className="ml-1 text-section font-bold">{title}</h1>
         {action}
       </header>
+      {ownerName && (
+        <p className="flex flex-none items-center gap-1.5 bg-sky-100 px-4 py-2 text-label text-sky-800">
+          <Icon name="person" size={18} className="flex-none" />
+          <span className="min-w-0 truncate">
+            <span className="font-bold">{ownerName}</span>님의 기록으로 저장돼요
+          </span>
+        </p>
+      )}
       {children}
     </div>
   )
