@@ -8,6 +8,9 @@ import { tokenStorage } from './tokenStorage'
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(() => tokenStorage.get())
   const [user, setUser] = useState<User | null>(null)
+  // /me 요청 번호와, 실패한 요청 번호. 같으면 지금 실패한 상태다. retryUser()로 번호를 올려 다시 요청한다.
+  const [meRequest, setMeRequest] = useState(0)
+  const [failedMeRequest, setFailedMeRequest] = useState<number | null>(null)
 
   const clearSession = useCallback(() => {
     tokenStorage.clear()
@@ -34,12 +37,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!cancelled) setUser(me)
       })
       .catch(() => {
-        // 401은 인터셉터가 처리한다. 네트워크 오류 등은 토큰을 유지하고 다음 기회에 다시 시도한다.
+        // 401은 인터셉터가 처리한다. 네트워크 오류 등은 토큰을 유지하고, 화면이 "다시 시도"(retryUser)를 보여준다.
+        if (!cancelled) setFailedMeRequest(meRequest)
       })
     return () => {
       cancelled = true
     }
-  }, [token, user])
+  }, [token, user, meRequest])
+
+  const retryUser = useCallback(() => setMeRequest((n) => n + 1), [])
+  const userLoadFailed = token !== null && user === null && failedMeRequest === meRequest
 
   const login = useCallback(async (username: string, password: string) => {
     const { accessToken, user: me } = await userApi.login({ username, password })
@@ -49,8 +56,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AuthContextValue>(
-    () => ({ isLoggedIn: token !== null, user, login, logout: clearSession }),
-    [token, user, login, clearSession],
+    () => ({ isLoggedIn: token !== null, user, userLoadFailed, retryUser, login, logout: clearSession }),
+    [token, user, userLoadFailed, retryUser, login, clearSession],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

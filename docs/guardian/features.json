@@ -218,7 +218,7 @@
       "브라우저 확인: 코드를 3번 틀리면 \"1분 뒤 다시 시도\" 안내가 보인다",
       "npm run lint, npm run build 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "G20",

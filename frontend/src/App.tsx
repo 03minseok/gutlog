@@ -6,9 +6,11 @@ import { AdminMedicineFormPage } from './features/admin/AdminMedicineFormPage'
 import { AdminMedicinesPage } from './features/admin/AdminMedicinesPage'
 import { BowelDetailPage } from './features/bowel/BowelDetailPage'
 import { BowelFormPage } from './features/bowel/BowelFormPage'
-import { MY_GUARDIAN_PATH } from './features/guardian/inviteCode'
+import { GUARDIAN_CONNECT_PATH, MY_GUARDIAN_PATH } from './features/guardian/paths'
+import { GuardianConnectPage } from './features/guardian/GuardianConnectPage'
 import { MyGuardianPage } from './features/guardian/MyGuardianPage'
 import { RecordOwnerProvider } from './features/guardian/RecordOwnerProvider'
+import { RequireGuardianLink } from './features/guardian/RequireGuardianLink'
 import { HomePage } from './features/home/HomePage'
 import { MealDetailPage } from './features/meal/MealDetailPage'
 import { MealFormPage } from './features/meal/MealFormPage'
@@ -44,35 +46,43 @@ export default function App() {
                   </RecordOwnerProvider>
                 }
               >
-                <Route element={<TabLayout />}>
-                  <Route index element={<HomePage />} />
-                  <Route path="/record" element={<RecordPage />} />
-                  <Route path="/stats" element={<StatsPage />} />
-                  <Route path="/mypage" element={<MyPage />} />
-                  <Route path="/mypage/weight" element={<WeightPage />} />
-                  <Route path={MY_GUARDIAN_PATH} element={<MyGuardianPage />} />
-                  {/* 기록 종류별 상세 */}
-                  <Route path="/record/meal" element={<MealDetailPage />} />
-                  <Route path="/record/bowel" element={<BowelDetailPage />} />
-                  <Route path="/record/medication" element={<MedicationDetailPage />} />
-                  <Route path="/record/medication/medicines" element={<MyMedicinesPage />} />
-                  <Route path="/record/sleep" element={<SleepDetailPage />} />
-                </Route>
-                {/* 기록·약 입력 화면: 전체 화면이지만 하단 탭은 보인다. */}
-                <Route element={<RecordFormLayout />}>
-                  <Route path="/record/meal/new" element={<MealFormPage />} />
-                  <Route path="/record/meal/:id/edit" element={<MealFormPage />} />
-                  <Route path="/record/bowel/new" element={<BowelFormPage />} />
-                  <Route path="/record/bowel/:id/edit" element={<BowelFormPage />} />
-                  <Route path="/record/medication/medicines/new" element={<UserMedicineFormPage />} />
-                  <Route path="/record/medication/medicines/:id/edit" element={<UserMedicineFormPage />} />
+                {/* 보호자의 초대 코드 입력: 연결 전에도 들어올 수 있어야 해서 아래 가드 밖에 둔다. */}
+                <Route element={<FullScreenLayout />}>
+                  <Route path={GUARDIAN_CONNECT_PATH} element={<GuardianConnectPage />} />
                 </Route>
 
-                <Route element={<RequireAdmin />}>
-                  <Route element={<FullScreenLayout />}>
-                    <Route path="/admin/medicines" element={<AdminMedicinesPage />} />
-                    <Route path="/admin/medicines/new" element={<AdminMedicineFormPage />} />
-                    <Route path="/admin/medicines/:id/edit" element={<AdminMedicineFormPage />} />
+                {/* 연결된 환자가 없는 보호자는 어디로 가든 코드 입력 화면으로 보낸다. */}
+                <Route element={<RequireGuardianLink />}>
+                  <Route element={<TabLayout />}>
+                    <Route index element={<HomePage />} />
+                    <Route path="/record" element={<RecordPage />} />
+                    <Route path="/stats" element={<StatsPage />} />
+                    <Route path="/mypage" element={<MyPage />} />
+                    <Route path="/mypage/weight" element={<WeightPage />} />
+                    <Route path={MY_GUARDIAN_PATH} element={<MyGuardianPage />} />
+                    {/* 기록 종류별 상세 */}
+                    <Route path="/record/meal" element={<MealDetailPage />} />
+                    <Route path="/record/bowel" element={<BowelDetailPage />} />
+                    <Route path="/record/medication" element={<MedicationDetailPage />} />
+                    <Route path="/record/medication/medicines" element={<MyMedicinesPage />} />
+                    <Route path="/record/sleep" element={<SleepDetailPage />} />
+                  </Route>
+                  {/* 기록·약 입력 화면: 전체 화면이지만 하단 탭은 보인다. */}
+                  <Route element={<RecordFormLayout />}>
+                    <Route path="/record/meal/new" element={<MealFormPage />} />
+                    <Route path="/record/meal/:id/edit" element={<MealFormPage />} />
+                    <Route path="/record/bowel/new" element={<BowelFormPage />} />
+                    <Route path="/record/bowel/:id/edit" element={<BowelFormPage />} />
+                    <Route path="/record/medication/medicines/new" element={<UserMedicineFormPage />} />
+                    <Route path="/record/medication/medicines/:id/edit" element={<UserMedicineFormPage />} />
+                  </Route>
+
+                  <Route element={<RequireAdmin />}>
+                    <Route element={<FullScreenLayout />}>
+                      <Route path="/admin/medicines" element={<AdminMedicinesPage />} />
+                      <Route path="/admin/medicines/new" element={<AdminMedicineFormPage />} />
+                      <Route path="/admin/medicines/:id/edit" element={<AdminMedicineFormPage />} />
+                    </Route>
                   </Route>
                 </Route>
               </Route>

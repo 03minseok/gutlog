@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { guardianApi } from '../../api/guardian'
+import { guardianApi, type GuardianPatient } from '../../api/guardian'
 import { createRecordApi, MY_RECORD_API } from '../../api/record'
 import { patientRecordPaths } from '../../api/recordPaths'
 import { messageOf } from '../../api/types'
@@ -16,7 +16,7 @@ const LOADING: PatientsState = { status: 'loading' }
  * - 환자·기타 계정: 내 기록 (/api/record/**, /api/my-medicines)
  * - 보호자 계정: 연결된 환자 중 고른 환자의 기록 (/api/guardian/patients/{id}/**)
  * 보호자가 환자를 고르기 전(목록을 받는 중, 연결 없음)에는 내 기록 API를 그대로 둔다.
- * 보호자의 자기 기록 API는 404이므로, 그 화면은 보호자 온보딩(G19)에서 막는다.
+ * 보호자의 자기 기록 API는 404이므로, 그동안 기록 화면은 RequireGuardianLink가 막는다.
  */
 export function RecordOwnerProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
@@ -66,9 +66,22 @@ export function RecordOwnerProvider({ children }: { children: ReactNode }) {
 
   const reloadPatients = useCallback(() => setReloadKey((k) => k + 1), [])
 
+  const addConnectedPatient = useCallback(
+    (patient: GuardianPatient) => {
+      if (userId === null) return
+      setResult((prev) => {
+        const before = prev?.userId === userId && prev.value.status === 'ready' ? prev.value.patients : []
+        const patients = [...before.filter((p) => p.patientId !== patient.patientId), patient]
+        return { userId, value: { status: 'ready', patients } }
+      })
+      selectPatient(patient.patientId)
+    },
+    [userId, selectPatient],
+  )
+
   const value = useMemo<RecordOwnerContextValue>(
-    () => ({ patients, currentPatient, selectPatient, reloadPatients, api }),
-    [patients, currentPatient, selectPatient, reloadPatients, api],
+    () => ({ patients, currentPatient, selectPatient, reloadPatients, addConnectedPatient, api }),
+    [patients, currentPatient, selectPatient, reloadPatients, addConnectedPatient, api],
   )
 
   return (

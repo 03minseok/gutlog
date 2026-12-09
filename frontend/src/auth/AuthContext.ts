@@ -6,6 +6,9 @@ export interface AuthContextValue {
   isLoggedIn: boolean
   /** 내 정보. 로그인 직후나 /me 응답 전에는 null일 수 있다. */
   user: User | null
+  /** 새로고침 뒤 내 정보(/me)를 받지 못했다(401 제외, 네트워크 오류 등). retryUser()로 다시 받는다. */
+  userLoadFailed: boolean
+  retryUser: () => void
   login: (username: string, password: string) => Promise<void>
   logout: () => void
 }

@@ -1,8 +1,5 @@
 import { useEffect, useState } from 'react'
 
-/** 환자의 보호자 연결 화면 (마이페이지 메뉴로 들어간다. Q16) */
-export const MY_GUARDIAN_PATH = '/mypage/guardian'
-
 /**
  * 서버 시각 'yyyy-MM-ddTHH:mm:ss(.SSS…)'을 기기 시간대의 Date로 읽는다. (서버는 시간대 없이 한국 시간으로 준다)
  * 소수 초 자릿수가 브라우저마다 다르게 해석되지 않도록 직접 나눠 읽고, 소수 초는 버린다.

@@ -844,3 +844,38 @@
 - `g16patient`는 지금 보호자와 연결되지 않은 상태다.
 - 저장 중에도 "연결 해제" 버튼은 막지 않는다. 필요하면 G25 전체 확인 때 다시 본다.
 - `MedicationLogService.toggleMedicationLog`, `BowelService.editBowelRecord`의 "주인이 요청한 사람" 주석, `GuardianMealService`·`GuardianAccessChecker`의 쓰지 않는 import, 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`은 G13 노트대로 개발자가 정리한다.
+
+### 2026-12-09 · G19 프론트: 보호자 온보딩 (초대 코드 입력, 연결 전 접근 막기)
+
+**한 일**
+- 시작 전 `npm run lint`, `npm run build` 통과를 확인했다. (G18 커밋 직후)
+- 계획을 확인받고 구현했다.
+- `features/guardian/GuardianConnectPage.tsx` (`/guardian/connect`, 보호자만, 하단 탭 없음): 초대 코드 입력(영문 대문자·숫자 6자리로 자동 정리), "연결하기"(6자리 전에는 "코드 6자리를 입력하세요"로 비활성), 서버 오류 문구 그대로 표시, 로그아웃. 연결하면 그 환자를 보고 있는 환자로 정하고 홈으로 간다. 환자·기타는 홈으로 보낸다. 이미 환자가 있는 보호자가 오면 "홈으로 돌아가기"를 보여준다.
+- `features/guardian/RequireGuardianLink.tsx`: 로그인한 화면(코드 입력 화면 제외) 앞의 가드. 내 정보를 받기 전에는 "불러오는 중", 보호자는 환자 목록을 받는 동안 "불러오는 중", 0명이면 코드 입력 화면으로 보낸다. 화면을 이동할 때와 앱으로 돌아올 때(`visibilitychange`) 목록을 다시 받는다. 환자·기타는 그대로 보여준다.
+- `RecordOwnerProvider`에 `addConnectedPatient`를 추가했다. 연결 직후 목록을 다시 받기 전에 홈으로 가도 가드에 막히지 않게 한다.
+- `AuthProvider`에 `/me` 실패 상태(`userLoadFailed`)와 `retryUser`를 추가했다. 가드가 내 정보를 기다리는데 네트워크 오류로 영영 로딩에 머무는 것을 막는다.
+- `components/FullScreenStatus.tsx`(전체 화면 "불러오는 중…"·오류+다시 시도), `features/guardian/paths.ts`(화면 주소 모음)를 만들었다.
+- 디자인 README에 "보호자 초대 코드 입력" 화면 규칙을 추가했다.
+- `npm run lint`, `npm run build` 통과했다.
+- 브라우저 확인 (개발자가 켠 서버, 미연결 `g16guardian`):
+  - 로그인 → `/guardian/connect`. 로그인 뒤 요청은 `/api/guardian/patients`뿐이고 `/api/record/**`는 없었다(G16 노트의 "목록 받기 전 404" 해결).
+  - `/`, `/record`, `/stats`, `/mypage`, `/mypage/weight`, `/mypage/guardian`, `/record/meal`, `/record/medication/medicines`, `/record/bowel/new`, `/admin/medicines`, 없는 주소를 직접 열면 11개 모두 `/guardian/connect`로 갔다. `/record`에서 새로고침해도 요청은 `/me`와 환자 목록뿐이었다.
+  - "zz zz-99"를 입력하면 칸에 "ZZZZ99"로 들어가고, 연결하기 → "초대 코드가 올바르지 않거나 만료되었습니다.". ZZZZ98 → 같은 문구. ZZZZ97(3번째) → "1분 뒤 다시 시도해 주세요.".
+  - 막힌 동안 `g16patient`가 발급한 진짜 코드 81Z7Z2를 넣어도 "1분 뒤 다시 시도해 주세요.". 1분이 지난 뒤 소문자 "81z7z2"로 넣자 "지십육님과 연결됐어요" 토스트와 함께 홈이 열렸고, 요청은 모두 `/api/guardian/patients/3/record/**`였다. (공개 범위가 전부 비공개라 요약 칸은 "불러오지 못함"이다. 공개된 종류만 보여주는 것은 G20이다)
+  - 환자 쪽 API로 해제한 뒤 하단 탭 "기록"을 누르자 `/guardian/connect`로 갔다.
+  - 다시 연결(VHRBTX)해 홈이 열린 뒤 환자 쪽에서 해제하고 `visibilitychange`를 보내자(다른 탭에서 돌아온 경우) `/guardian/connect`로 갔다.
+  - 코드 입력 화면의 "로그아웃" → 로그인 화면, localStorage가 비었다.
+  - `g16patient`로 로그인하면 홈·기록·마이페이지·보호자 연결 화면이 오류 없이 열리고 `/api/guardian/**` 요청은 없었다. `/guardian/connect`로 직접 가면 홈으로 돌아갔다.
+  - `/me` 요청을 막고 새로고침하자 "내 정보를 불러오지 못했어요…"와 "다시 시도"가 보였고, 막기를 풀고 다시 시도하자 기록 탭이 열렸다.
+  - 가입 직후 흐름은 브라우저로 따로 확인하지 않았다. 회원가입은 기존대로 로그인 API 호출 뒤 `/`로 가므로, 위 로그인 → `/guardian/connect` 확인과 같은 경로다.
+- 완료 조건을 모두 확인해 G19를 `passes: true`로 바꿨다.
+
+**결정한 것**
+- 연결이 해제됐는지는 화면을 이동할 때와 앱으로 돌아올 때 환자 목록을 다시 받아 알아챈다. 보던 중 요청이 404가 났을 때의 안내는 G21에서 한다. (개발자 확인)
+- 새로고침 직후 내 정보(`/me`)를 받기 전에는 모든 계정에 "불러오는 중"을 잠깐 보여준다. 관리자 화면과 같은 방식이다. (개발자 확인)
+
+**다음 할 일**
+- 다음 항목은 G20(보호자 홈과 환자 전환)이다. Q17(보호자의 하단 탭 구성, 통계 탭, 체중 위치)을 먼저 개발자에게 묻는다.
+- 2번째 환자 추가 진입점은 G20에서 만든다. 지금은 `/guardian/connect`로 직접 가야 한다.
+- `g16patient`와 `g16guardian`은 지금 연결되지 않은 상태다.
+- `MedicationLogService.toggleMedicationLog`, `BowelService.editBowelRecord`의 "주인이 요청한 사람" 주석, `GuardianMealService`·`GuardianAccessChecker`의 쓰지 않는 import, 개발 DB 백업 `backend/data/gutlog.mv.db.bak-g08`은 G13 노트대로 개발자가 정리한다.
