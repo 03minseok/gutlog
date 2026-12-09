@@ -1,0 +1,25 @@
+import type { AccessLevel, GuardianAccess, GuardianRecordType } from '../../api/guardian'
+
+/** 공개 범위 단계. 표시 순서 = 넓어지는 순서 */
+export const ACCESS_LEVEL_OPTIONS: readonly { value: AccessLevel; label: string; description: string }[] = [
+  { value: 'PRIVATE', label: '비공개', description: '보호자에게 보이지 않아요' },
+  { value: 'VIEW', label: '보기만', description: '볼 수만 있어요' },
+  { value: 'EDIT', label: '수정 가능', description: '대신 기록하고 고칠 수 있어요' },
+]
+
+/**
+ * 공개 범위를 정하는 기록 종류. 순서는 기록 탭과 같고(식사·배변·복약·수면) 체중은 마이페이지에 있어 수면 앞에 둔다.
+ * 아이콘 박스: 카테고리 색이 있는 종류는 *-bg 면, 없는 종류(체중·수면)는 gray-100 면.
+ */
+export const ACCESS_RECORD_TYPES: readonly { type: GuardianRecordType; label: string; icon: string; box: string }[] = [
+  { type: 'meal', label: '식사', icon: 'restaurant', box: 'bg-meal-bg text-meal' },
+  { type: 'bowel', label: '배변', icon: 'waves', box: 'bg-bowel-bg text-bowel' },
+  { type: 'medication', label: '복약', icon: 'medication', box: 'bg-med-bg text-med' },
+  { type: 'weight', label: '체중', icon: 'monitor_weight', box: 'bg-gray-100 text-gray-700' },
+  { type: 'sleep', label: '수면', icon: 'bedtime', box: 'bg-gray-100 text-gray-700' },
+]
+
+/** 두 공개 범위가 하나라도 다른지 */
+export function isAccessChanged(a: GuardianAccess, b: GuardianAccess): boolean {
+  return ACCESS_RECORD_TYPES.some(({ type }) => a[type] !== b[type])
+}

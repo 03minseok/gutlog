@@ -14,7 +14,7 @@ interface ConnectedGuardianSectionProps {
   onDisconnected: () => void
 }
 
-/** 보호자가 연결돼 있을 때: 보호자 닉네임 · 연결한 날 · 연결 해제(확인창). 공개 범위 설정은 G18에서 이 아래에 둔다. */
+/** 보호자가 연결돼 있을 때: 보호자 닉네임 · 연결한 날 · 연결 해제(확인창). 공개 범위는 아래 GuardianAccessSection이 맡는다. */
 export function ConnectedGuardianSection({ guardian, onDisconnected }: ConnectedGuardianSectionProps) {
   const { showToast } = useToast()
   const [confirming, setConfirming] = useState(false)

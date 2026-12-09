@@ -7,6 +7,7 @@ import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/toast/ToastContext'
 import { ConnectedGuardianSection } from './ConnectedGuardianSection'
+import { GuardianAccessSection } from './GuardianAccessSection'
 import { InviteCodeSection } from './InviteCodeSection'
 import { useRemainingSeconds } from './inviteCode'
 
@@ -22,7 +23,7 @@ const POLL_INTERVAL_MS = 5000
  * 보호자 연결 (/mypage/guardian, 환자만). 하단 탭 있음, gray-50 바탕.
  * - 보호자가 없으면 초대 코드를 받아 보여주고, 코드가 살아 있는 동안 5초마다 연결됐는지 확인한다.
  *   화면이 가려져 있으면(다른 탭) 확인하지 않는다. 연결되면 바로 "연결된 보호자"로 바뀐다.
- * - 보호자가 있으면 닉네임·연결한 날·연결 해제.
+ * - 보호자가 있으면 닉네임·연결한 날·연결 해제, 그 아래 기록 종류별 공개 범위(저장 버튼으로 반영).
  */
 export function MyGuardianPage() {
   const { user } = useAuth()
@@ -114,7 +115,14 @@ export function MyGuardianPage() {
 
         {state.status === 'ready' &&
           (state.guardian ? (
-            <ConnectedGuardianSection guardian={state.guardian} onDisconnected={reload} />
+            <>
+              <ConnectedGuardianSection guardian={state.guardian} onDisconnected={reload} />
+              <GuardianAccessSection
+                access={state.guardian.access}
+                onSaved={(access) => setState((prev) => (prev.status === 'ready' && prev.guardian ? { ...prev, guardian: { ...prev.guardian, access } } : prev))}
+                onLinkGone={reload}
+              />
+            </>
           ) : (
             <InviteCodeSection
               inviteCode={state.inviteCode}
