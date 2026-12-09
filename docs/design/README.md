@@ -98,6 +98,7 @@ Google **Material Symbols Rounded** (weight 500). 기본 20~22px, 활성·선택
 | 삭제 | `delete` |
 | 탭 | `home` · `edit_note` · `bar_chart` · `person` |
 | 기타 | `close`, `arrow_back_ios_new`, `chevron_left/right`, `calendar_today`, `schedule`, `add`, `refresh`, `history`, `search`, `visibility(_off)`, `radio_button_unchecked`, `check` |
+| 보호자 연결 | 보호자 `supervisor_account` · 연결 해제 `link_off` · 복사 `content_copy` |
 
 ## 공통 컴포넌트 (`frontend/src/components/`)
 
@@ -219,6 +220,14 @@ Google **Material Symbols Rounded** (weight 500). 기본 20~22px, 활성·선택
   - "혈변 N일" 배지는 BleedingBadge.
   - **음식–혈변 관련도는 빨강을 쓰지 않는다**(빨강은 혈변 기록 자체에만). 관련 높음 = ink 막대 + "관련 높음" 배지(ink 글자, gray-100 면, 700), 관련 있음 = gray-500 막대 + 배지, 뚜렷한 관련 없음 = gray-300 막대. 막대 위 % 숫자와 배지 문구로 구분한다.
   - 기록 부족 진행 바: 채움 sky-700, 빈칸 gray-200. 버튼은 primary.
+
+### 보호자 연결 (`/mypage/guardian`, 환자만)
+- 마이페이지 메뉴 "보호자 연결"로 들어가는 화면이다. 헤더는 체중 기록과 같다(뒤로 + 16/700 제목). gray-50 바탕에 흰 카드.
+- **보호자가 없을 때**: "초대 코드" 카드. 안내(15 gray-700) → 코드 상자(rounded-tile, gray-100 면, 가운데 정렬) → 버튼 → 안내(FieldHint).
+  - 코드: `text-num` 700 ink, `tracking-widest`, tabular-nums. 아래 줄에 `schedule` 16 + "9:41 남음"(13/600 gray-700). 남은 시간이 줄어도 색을 바꾸지 않는다(불안을 키우지 않는다).
+  - 만료: 코드를 gray-400 + 취소선으로 두고 "만료됐어요. 새 코드를 받아 주세요."(13/600 gray-500).
+  - 코드가 살아 있으면 "코드 복사"(primary + `content_copy`)가 주 버튼이고 "새 코드 받기"는 outline. 코드가 없거나 만료됐으면 "초대 코드 받기" / "새 코드 받기"가 primary.
+- **보호자가 있을 때**: "연결된 보호자" 카드. 40px 원(sky-100 면 + sky-700 `supervisor_account`) + 닉네임 15/700 + "10월 8일 목요일에 연결" 13 gray-500 → "연결 해제" outline + `link_off` → 확인창(확인 버튼도 `link_off`).
 
 ## 파일
 - `frontend/src/index.css` — 토큰(`@theme`)

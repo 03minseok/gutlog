@@ -4,11 +4,12 @@ import { Button } from '../../components/Button'
 import { Icon } from '../../components/Icon'
 import { TabHeader } from '../../layouts/TabLayout'
 import { ADMIN_MEDICINES_PATH } from '../admin/constants'
+import { MY_GUARDIAN_PATH } from '../guardian/inviteCode'
 import { useMyMedicinesSheet } from '../medication/useMyMedicinesSheet'
 import { IBD_TYPE_OPTIONS, ROLE_OPTIONS } from '../user/constants'
 import { WeightCard } from '../weight/WeightCard'
 
-/** 마이페이지. 내 정보(/me), 체중(오늘 입력 + 최근 30일 추이), 내 약 관리(아래에서 올라오는 시트), (관리자만) 약 관리, 로그아웃. */
+/** 마이페이지. 내 정보(/me), 체중(오늘 입력 + 최근 30일 추이), 내 약 관리(아래에서 올라오는 시트), (환자만) 보호자 연결, (관리자만) 약 관리, 로그아웃. */
 export function MyPage() {
   const { user, logout } = useAuth()
   const { openSheet, sheet } = useMyMedicinesSheet()
@@ -39,6 +40,7 @@ export function MyPage() {
           <span className="flex-1 text-body font-semibold">내 약 관리</span>
           <Icon name="chevron_right" className="text-gray-400" />
         </button>
+        {user?.role === 'PATIENT' && <MenuLink to={MY_GUARDIAN_PATH} icon="supervisor_account" label="보호자 연결" />}
         {user?.authority === 'ADMIN' && <MenuLink to={ADMIN_MEDICINES_PATH} icon="admin_panel_settings" label="약 관리 (관리자)" />}
         <Button variant="outline" onClick={logout} className="w-full">
           로그아웃

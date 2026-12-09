@@ -6,6 +6,8 @@ import { AdminMedicineFormPage } from './features/admin/AdminMedicineFormPage'
 import { AdminMedicinesPage } from './features/admin/AdminMedicinesPage'
 import { BowelDetailPage } from './features/bowel/BowelDetailPage'
 import { BowelFormPage } from './features/bowel/BowelFormPage'
+import { MY_GUARDIAN_PATH } from './features/guardian/inviteCode'
+import { MyGuardianPage } from './features/guardian/MyGuardianPage'
 import { RecordOwnerProvider } from './features/guardian/RecordOwnerProvider'
 import { HomePage } from './features/home/HomePage'
 import { MealDetailPage } from './features/meal/MealDetailPage'
@@ -48,6 +50,7 @@ export default function App() {
                   <Route path="/stats" element={<StatsPage />} />
                   <Route path="/mypage" element={<MyPage />} />
                   <Route path="/mypage/weight" element={<WeightPage />} />
+                  <Route path={MY_GUARDIAN_PATH} element={<MyGuardianPage />} />
                   {/* 기록 종류별 상세 */}
                   <Route path="/record/meal" element={<MealDetailPage />} />
                   <Route path="/record/bowel" element={<BowelDetailPage />} />
