@@ -8,7 +8,7 @@ import { SegmentedControl } from '../../components/SegmentedControl'
 import { TrendBody } from '../../components/TrendBody'
 import { useToast } from '../../components/toast/ToastContext'
 import { addDays, formatDateWithDay, relativeDayLabel, todayParam } from '../../lib/date'
-import { useRecordApi } from '../guardian/RecordOwnerContext'
+import { useRecordApi, useRecordPermission } from '../guardian/RecordOwnerContext'
 import { DEFAULT_WEIGHT_PERIOD, WEIGHT_EMPTY_TEXT, WEIGHT_PERIODS, type WeightPeriod } from './constants'
 import { useWeightRecords } from './useWeightRecords'
 import { formatWeight } from './weight'
@@ -24,6 +24,8 @@ const isPeriod = (value: string | null): value is WeightPeriod => WEIGHT_PERIODS
  */
 export function WeightPage() {
   const { weight: weightApi } = useRecordApi()
+  // 보호자가 '보기만'이면 입력칸과 날짜별 수정·삭제 버튼 없이 추이와 목록만 보여준다.
+  const { canEdit } = useRecordPermission()('weight')
   const navigate = useNavigate()
   const { showToast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -80,18 +82,14 @@ export function WeightPage() {
       </header>
 
       <div className="flex flex-col gap-4 px-4 pt-1 pb-6">
-        <section ref={formRef} aria-labelledby="weight-form-title" className="flex scroll-mt-3 flex-col gap-3 rounded-card border border-gray-200 bg-white p-4">
-          <h2 id="weight-form-title" className="text-section font-bold">
-            날짜를 지정해 기록
-          </h2>
-          <WeightEntryForm
-            date={date}
-            today={today}
-            onDateChange={setDate}
-            onSaved={trend.reload}
-            refreshKey={formRefresh}
-          />
-        </section>
+        {canEdit && (
+          <section ref={formRef} aria-labelledby="weight-form-title" className="flex scroll-mt-3 flex-col gap-3 rounded-card border border-gray-200 bg-white p-4">
+            <h2 id="weight-form-title" className="text-section font-bold">
+              날짜를 지정해 기록
+            </h2>
+            <WeightEntryForm date={date} today={today} onDateChange={setDate} onSaved={trend.reload} refreshKey={formRefresh} />
+          </section>
+        )}
 
         <section aria-labelledby="weight-trend-title" className="flex flex-col gap-3 rounded-card border border-gray-200 bg-white p-4">
           <h2 id="weight-trend-title" className="text-section font-bold">
@@ -119,28 +117,32 @@ export function WeightPage() {
               {newestFirst.map((record) => {
                 const dayName = relativeDayLabel(record.date, today)
                 return (
-                  <li key={record.date} className="flex min-h-14 items-center gap-1 border-b border-gray-200 pr-1 pl-4 last:border-b-0">
+                  <li key={record.date} className={`flex min-h-14 items-center gap-1 border-b border-gray-200 pl-4 last:border-b-0 ${canEdit ? 'pr-1' : 'pr-4'}`}>
                     <span className="flex-1 text-body text-gray-700">
                       {formatDateWithDay(record.date)}
                       {dayName && <span className="ml-1.5 text-label text-gray-500">{dayName}</span>}
                     </span>
                     <span className="mr-1 text-body font-semibold text-ink tabular-nums">{formatWeight(record.weight)}kg</span>
-                    <button
-                      type="button"
-                      onClick={() => editRecord(record)}
-                      aria-label={`${formatDateWithDay(record.date)} 체중 수정`}
-                      className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100"
-                    >
-                      <Icon name="edit" size={20} />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPendingDelete(record)}
-                      aria-label={`${formatDateWithDay(record.date)} 체중 삭제`}
-                      className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100"
-                    >
-                      <Icon name="delete" size={20} />
-                    </button>
+                    {canEdit && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => editRecord(record)}
+                          aria-label={`${formatDateWithDay(record.date)} 체중 수정`}
+                          className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100"
+                        >
+                          <Icon name="edit" size={20} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDelete(record)}
+                          aria-label={`${formatDateWithDay(record.date)} 체중 삭제`}
+                          className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100"
+                        >
+                          <Icon name="delete" size={20} />
+                        </button>
+                      </>
+                    )}
                   </li>
                 )
               })}

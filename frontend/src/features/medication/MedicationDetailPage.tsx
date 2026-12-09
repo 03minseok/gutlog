@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 import type { DailyMedication, DailyMedicationItem, MedicationApi } from '../../api/medication'
 import { Icon } from '../../components/Icon'
 import { addDays, formatDateWithDay, isValidDateParam, relativeDayLabel, todayParam } from '../../lib/date'
-import { useRecordApi } from '../guardian/RecordOwnerContext'
+import { useRecordApi, useRecordPermission } from '../guardian/RecordOwnerContext'
 import { DetailTop, PeriodCalendar, ToolBarButton } from '../record/CategoryDetail'
 import { useRangeRecords, weekStartOf } from '../record/detail'
 import { EmptyWithLink, RecordSection } from '../record/RecordSection'
@@ -55,6 +55,7 @@ const MARK_LABEL: Record<Mark, string> = { full: '다 먹음', half: '일부 먹
  * 고른 날은 주소(?date=)에 둔다: 홈에서는 오늘, 기록 탭에서는 보던 날짜로 들어온다. 미래는 고를 수 없다.
  * 체크하면 그날만 다시 불러와 주간 표시와 요약을 바로 바꾼다.
  * "내 약 관리"는 새 화면이 아니라 아래에서 올라오는 시트로 연다. (useMyMedicinesSheet)
+ * 보호자가 '보기만'이면 "내 약 관리"·빈 상태 링크가 없고, 체크 대신 먹었는지만 보여준다.
  */
 export function MedicationDetailPage() {
   const [today] = useState(todayParam)
@@ -81,6 +82,7 @@ export function MedicationDetailPage() {
   const weekEnd = addDays(weekStart, 6)
   const fetchTo = weekEnd < today ? weekEnd : today
   const { medication: medicationApi } = useRecordApi()
+  const { canEdit } = useRecordPermission()('medication')
   // 대상(나 또는 환자)이 같으면 같은 함수라 렌더마다 다시 요청하지 않는다.
   const fetchWeek = useCallback((from: string, to: string) => fetchDays(medicationApi, from, to), [medicationApi])
   const { state, reload } = useRangeRecords(fetchWeek, weekStart, fetchTo, '복약 기록을 불러오지 못했어요')
@@ -129,7 +131,7 @@ export function MedicationDetailPage() {
             </>
           }
         />
-        <ToolBarButton icon="medication" label="내 약 관리" onClick={openSheet} haspopup="dialog" />
+        {canEdit && <ToolBarButton icon="medication" label="내 약 관리" onClick={openSheet} haspopup="dialog" />}
 
         <div className="-mb-1 flex min-h-7 items-center gap-2 px-1">
           <h2 className="flex-1 text-body font-bold tabular-nums">
@@ -162,12 +164,12 @@ export function MedicationDetailPage() {
           state={sectionState}
           onRetry={reload}
           countLabel={day ? `${day.medicines.length}개` : ''}
-          emptyMessage={<EmptyWithLink message="이 날 복용 중이던 약이 없어요" to={`${MY_MEDICINES_PATH}/new`} label="먹는 약 등록하기" />}
+          emptyMessage={<EmptyWithLink message="이 날 복용 중이던 약이 없어요" to={canEdit ? `${MY_MEDICINES_PATH}/new` : null} label="먹는 약 등록하기" />}
           getKey={(item) => item.userMedicineId}
-          renderItem={(item) => <MedicationDayCard item={item} date={selected} onChanged={() => refreshDay(selected)} />}
+          renderItem={(item) => <MedicationDayCard item={item} date={selected} onChanged={() => refreshDay(selected)} readOnly={!canEdit} />}
         />
       </div>
-      {sheet}
+      {canEdit && sheet}
     </div>
   )
 }

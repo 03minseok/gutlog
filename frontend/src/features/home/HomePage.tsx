@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useAuth } from '../../auth/AuthContext'
-import { Icon } from '../../components/Icon'
 import { toDateParam } from '../../lib/date'
 import { ACCESS_RECORD_TYPES } from '../guardian/access'
+import { NothingSharedCard } from '../guardian/NothingSharedCard'
 import { useRecordOwner, useRecordPermission } from '../guardian/RecordOwnerContext'
 import { WeightCard } from '../weight/WeightCard'
 import { ProfileSheet } from './ProfileSheet'
@@ -74,13 +74,7 @@ export function HomePage() {
 
       {showSummary && <TodaySummaryCard today={toDateParam(now)} />}
       {weight.canView && <WeightCard canEdit={weight.canEdit} />}
-      {currentPatient && nothingVisible && (
-        <section className="flex flex-col items-center gap-2 rounded-card border border-gray-200 bg-white px-4 py-8 text-center">
-          <Icon name="lock" size={28} className="text-gray-400" />
-          <p className="text-body font-semibold">{currentPatient.nickname}님이 공개한 기록이 없어요</p>
-          <p className="text-label text-gray-500">환자가 공개 범위를 바꾸면 여기에 보여요.</p>
-        </section>
-      )}
+      {currentPatient && nothingVisible && <NothingSharedCard nickname={currentPatient.nickname} />}
 
       {sheetOpen && <ProfileSheet onClose={closeSheet} />}
     </div>

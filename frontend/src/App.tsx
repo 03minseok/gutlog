@@ -11,6 +11,7 @@ import { GuardianConnectPage } from './features/guardian/GuardianConnectPage'
 import { MyGuardianPage } from './features/guardian/MyGuardianPage'
 import { RecordOwnerProvider } from './features/guardian/RecordOwnerProvider'
 import { RequireGuardianLink } from './features/guardian/RequireGuardianLink'
+import { RequireRecordPermission } from './features/guardian/RequireRecordPermission'
 import { HomePage } from './features/home/HomePage'
 import { MealDetailPage } from './features/meal/MealDetailPage'
 import { MealFormPage } from './features/meal/MealFormPage'
@@ -59,23 +60,41 @@ export default function App() {
                     <Route path="/record" element={<RecordPage />} />
                     <Route path="/stats" element={<StatsPage />} />
                     <Route path="/mypage" element={<MyPage />} />
-                    <Route path={WEIGHT_PATH} element={<WeightPage />} />
                     <Route path={MY_GUARDIAN_PATH} element={<MyGuardianPage />} />
-                    {/* 기록 종류별 상세 */}
-                    <Route path="/record/meal" element={<MealDetailPage />} />
-                    <Route path="/record/bowel" element={<BowelDetailPage />} />
-                    <Route path="/record/medication" element={<MedicationDetailPage />} />
-                    <Route path="/record/medication/medicines" element={<MyMedicinesPage />} />
-                    <Route path="/record/sleep" element={<SleepDetailPage />} />
+                    {/* 기록 종류별 상세. 보호자는 그 종류가 공개(보기만 이상)일 때만 들어온다. */}
+                    <Route element={<RequireRecordPermission type="weight" need="view" />}>
+                      <Route path={WEIGHT_PATH} element={<WeightPage />} />
+                    </Route>
+                    <Route element={<RequireRecordPermission type="meal" need="view" />}>
+                      <Route path="/record/meal" element={<MealDetailPage />} />
+                    </Route>
+                    <Route element={<RequireRecordPermission type="bowel" need="view" />}>
+                      <Route path="/record/bowel" element={<BowelDetailPage />} />
+                    </Route>
+                    <Route element={<RequireRecordPermission type="medication" need="view" />}>
+                      <Route path="/record/medication" element={<MedicationDetailPage />} />
+                    </Route>
+                    <Route element={<RequireRecordPermission type="medication" need="edit" fallback="/record/medication" />}>
+                      <Route path="/record/medication/medicines" element={<MyMedicinesPage />} />
+                    </Route>
+                    <Route element={<RequireRecordPermission type="sleep" need="view" />}>
+                      <Route path="/record/sleep" element={<SleepDetailPage />} />
+                    </Route>
                   </Route>
-                  {/* 기록·약 입력 화면: 전체 화면이지만 하단 탭은 보인다. */}
+                  {/* 기록·약 입력 화면: 전체 화면이지만 하단 탭은 보인다. 보호자는 '수정 가능'일 때만 들어온다. */}
                   <Route element={<RecordFormLayout />}>
-                    <Route path="/record/meal/new" element={<MealFormPage />} />
-                    <Route path="/record/meal/:id/edit" element={<MealFormPage />} />
-                    <Route path="/record/bowel/new" element={<BowelFormPage />} />
-                    <Route path="/record/bowel/:id/edit" element={<BowelFormPage />} />
-                    <Route path="/record/medication/medicines/new" element={<UserMedicineFormPage />} />
-                    <Route path="/record/medication/medicines/:id/edit" element={<UserMedicineFormPage />} />
+                    <Route element={<RequireRecordPermission type="meal" need="edit" fallback="/record/meal" />}>
+                      <Route path="/record/meal/new" element={<MealFormPage />} />
+                      <Route path="/record/meal/:id/edit" element={<MealFormPage />} />
+                    </Route>
+                    <Route element={<RequireRecordPermission type="bowel" need="edit" fallback="/record/bowel" />}>
+                      <Route path="/record/bowel/new" element={<BowelFormPage />} />
+                      <Route path="/record/bowel/:id/edit" element={<BowelFormPage />} />
+                    </Route>
+                    <Route element={<RequireRecordPermission type="medication" need="edit" fallback="/record/medication" />}>
+                      <Route path="/record/medication/medicines/new" element={<UserMedicineFormPage />} />
+                      <Route path="/record/medication/medicines/:id/edit" element={<UserMedicineFormPage />} />
+                    </Route>
                   </Route>
 
                   <Route element={<RequireAdmin />}>

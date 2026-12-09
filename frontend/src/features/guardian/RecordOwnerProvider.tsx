@@ -1,9 +1,13 @@
-import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router'
+import { setPatientRecordNotFoundHandler } from '../../api/client'
 import { guardianApi, type GuardianPatient } from '../../api/guardian'
 import { createRecordApi, MY_RECORD_API } from '../../api/record'
 import { patientRecordPaths } from '../../api/recordPaths'
 import { messageOf } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
+import { useToast } from '../../components/toast/ToastContext'
+import { narrowedAccessMessage } from './access'
 import { currentPatientStorage } from './currentPatientStorage'
 import { RecordOwnerContext, type PatientsState, type RecordOwnerContextValue } from './RecordOwnerContext'
 
@@ -79,6 +83,15 @@ export function RecordOwnerProvider({ children }: { children: ReactNode }) {
     [userId, selectPatient],
   )
 
+  // 보던 중 환자 기록 API가 404면 공개 범위가 줄었거나 해제됐을 수 있어 목록을 다시 받는다.
+  useEffect(() => {
+    if (!isGuardian) return
+    setPatientRecordNotFoundHandler(reloadPatients)
+    return () => setPatientRecordNotFoundHandler(null)
+  }, [isGuardian, reloadPatients])
+
+  useAccessChangeNotice(userId, patients, currentPatient)
+
   const value = useMemo<RecordOwnerContextValue>(
     () => ({ patients, currentPatient, selectPatient, reloadPatients, addConnectedPatient, api }),
     [patients, currentPatient, selectPatient, reloadPatients, addConnectedPatient, api],
@@ -90,4 +103,38 @@ export function RecordOwnerProvider({ children }: { children: ReactNode }) {
       <Fragment key={currentPatientId === null ? 'me' : `patient-${currentPatientId}`}>{children}</Fragment>
     </RecordOwnerContext.Provider>
   )
+}
+
+/**
+ * 다시 받은 환자 목록을 보고, 보던 환자가 바뀐 것을 한 곳에서 알린다. (G21)
+ * - 보던 환자가 목록에서 빠짐(연결 해제): 안내 후 홈으로. 남은 환자가 없으면 RequireGuardianLink가 코드 입력 화면으로 보낸다.
+ *   이미 홈이면 이동하지 않는다. (환자 선택 시트가 열려 있으면 그대로 둔다)
+ * - 같은 환자의 공개 범위가 줄어듦: 안내만 한다. 볼 수 없게 된 화면에서 나가는 것은 RequireRecordPermission이 한다.
+ * 보호자가 직접 다른 환자를 고른 경우와 범위가 넓어진 경우는 알리지 않는다.
+ */
+function useAccessChangeNotice(userId: number | null, patients: PatientsState | null, currentPatient: GuardianPatient | null) {
+  const { showToast } = useToast()
+  const navigate = useNavigate()
+  const lastSeen = useRef<{ userId: number; patient: GuardianPatient } | null>(null)
+
+  useEffect(() => {
+    if (patients === null || userId === null) {
+      lastSeen.current = null
+      return
+    }
+    if (patients.status !== 'ready') return
+    const prev = lastSeen.current?.userId === userId ? lastSeen.current.patient : null
+    lastSeen.current = currentPatient ? { userId, patient: currentPatient } : null
+    if (!prev) return
+
+    const now = patients.patients.find((p) => p.patientId === prev.patientId)
+    if (!now) {
+      showToast(`${prev.nickname}님과의 연결이 해제됐어요`)
+      if (window.location.pathname !== '/') navigate('/', { replace: true })
+      return
+    }
+    if (now.patientId !== currentPatient?.patientId) return
+    const message = narrowedAccessMessage(now.nickname, prev.access, now.access)
+    if (message) showToast(message)
+  }, [userId, patients, currentPatient, showToast, navigate])
 }

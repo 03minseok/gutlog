@@ -24,6 +24,21 @@ export function isAccessChanged(a: GuardianAccess, b: GuardianAccess): boolean {
   return ACCESS_RECORD_TYPES.some(({ type }) => a[type] !== b[type])
 }
 
+const LEVEL_RANK: Record<AccessLevel, number> = { PRIVATE: 0, VIEW: 1, EDIT: 2 }
+
+/**
+ * 보고 있는 환자의 공개 범위가 줄었을 때 보호자에게 보여줄 안내. 줄어든 종류가 없으면 null.
+ * 한 종류만 줄었으면 "{환자}님이 식사 기록을 비공개로 바꿨어요", 여러 종류면 "{환자}님이 기록 공개 범위를 바꿨어요".
+ */
+export function narrowedAccessMessage(nickname: string, before: GuardianAccess, after: GuardianAccess): string | null {
+  const narrowed = ACCESS_RECORD_TYPES.filter(({ type }) => LEVEL_RANK[after[type]] < LEVEL_RANK[before[type]])
+  if (narrowed.length === 0) return null
+  if (narrowed.length > 1) return `${nickname}님이 기록 공개 범위를 바꿨어요`
+  const { type, label } = narrowed[0]
+  const levelLabel = ACCESS_LEVEL_OPTIONS.find((o) => o.value === after[type])?.label
+  return `${nickname}님이 ${label} 기록을 ${levelLabel}${after[type] === 'PRIVATE' ? '로' : '으로'} 바꿨어요`
+}
+
 /** 기록 한 종류에 대해 지금 대상(나 또는 보고 있는 환자)으로 할 수 있는 것 */
 export interface RecordPermission {
   /** 조회 (보기만·수정 가능) */

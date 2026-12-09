@@ -30,6 +30,23 @@ function isLoginRequest(config?: InternalAxiosRequestConfig) {
   return config?.url === LOGIN_URL
 }
 
+/**
+ * 보호자가 보는 환자 기록 API(/guardian/patients/{id}/record|medicines)가 404를 받았을 때 실행할 동작.
+ * 공개 범위가 줄었거나 연결이 해제됐을 수 있어서, RecordOwnerProvider가 등록해 환자 목록을 다시 받는다.
+ * (없는 기록이어도 404라 구분할 수 없다. 다시 받아 바뀐 게 없으면 아무 일도 없다)
+ */
+let patientRecordNotFoundHandler: (() => void) | null = null
+
+export function setPatientRecordNotFoundHandler(handler: (() => void) | null) {
+  patientRecordNotFoundHandler = handler
+}
+
+const PATIENT_RECORD_URL = /^\/guardian\/patients\/\d+\/(record|medicines)(\/|$)/
+
+function isPatientRecordRequest(config?: InternalAxiosRequestConfig) {
+  return PATIENT_RECORD_URL.test(config?.url ?? '')
+}
+
 // 요청 인터셉터: 저장된 토큰을 Authorization 헤더에 붙인다.
 api.interceptors.request.use((config) => {
   const token = tokenStorage.get()
@@ -52,6 +69,10 @@ api.interceptors.response.use(
       } else {
         window.location.assign('/login')
       }
+    }
+
+    if (status === 404 && isPatientRecordRequest(error.config)) {
+      patientRecordNotFoundHandler?.()
     }
 
     return Promise.reject(toApiError(status, error.response?.data))
