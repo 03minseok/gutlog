@@ -24,7 +24,7 @@ import {
   MY_MEDICINES_PATH,
   SCHEDULE_OPTIONS,
 } from './constants'
-import { useRecordApi } from '../guardian/RecordOwnerContext'
+import { useRecordApi, useRecordOwnerName } from '../guardian/RecordOwnerContext'
 import { MedicinePicker } from './MedicinePicker'
 
 interface FormValues {
@@ -86,6 +86,8 @@ function missingLabel(values: FormValues): string | null {
 export function UserMedicineFormPage() {
   // 약 검색(medicationApi.searchMedicines)은 누구든 같고, 복용 약은 지금 대상(나 또는 환자)의 것이다.
   const { medication } = useRecordApi()
+  // 보호자가 환자 대신 기록하면 환자 닉네임 (헤더 아래 띠·토스트에 쓴다)
+  const { name: ownerName, prefix: ownerPrefix } = useRecordOwnerName()
   const params = useParams()
   const userMedicineId = params.id ? Number(params.id) : null
   const isEdit = userMedicineId !== null
@@ -165,7 +167,7 @@ export function UserMedicineFormPage() {
     try {
       if (userMedicineId !== null) await medication.updateMyMedicine(userMedicineId, body)
       else await medication.createMyMedicine({ ...body, medicineId: values.medicine.id })
-      showToast('약을 저장했어요')
+      showToast(`${ownerPrefix}약을 저장했어요`)
       goToList()
     } catch (err) {
       if (isNotFound(err) && isEdit) setLoad({ status: 'notFound' })
@@ -179,7 +181,7 @@ export function UserMedicineFormPage() {
     setDeleting(true)
     try {
       await medication.removeMyMedicine(userMedicineId)
-      showToast('복용을 중단했어요')
+      showToast(ownerName ? `${ownerName}님의 약 복용을 중단했어요` : '복용을 중단했어요')
       goToList()
     } catch (err) {
       setConfirmOpen(false)
@@ -193,14 +195,14 @@ export function UserMedicineFormPage() {
 
   if (load.status === 'notFound') {
     return (
-      <RecordFormScreen category="medication" title={title} onClose={goToList}>
+      <RecordFormScreen category="medication" title={title} onClose={goToList} ownerName={ownerName}>
         <NotFoundView title="복용 약을 찾을 수 없어요" onBack={goToList} />
       </RecordFormScreen>
     )
   }
   if (load.status !== 'ready') {
     return (
-      <RecordFormScreen category="medication" title={title} onClose={goToList}>
+      <RecordFormScreen category="medication" title={title} onClose={goToList} ownerName={ownerName}>
         <FormLoadStatus error={load.status === 'error' ? load.message : null} />
       </RecordFormScreen>
     )
@@ -218,6 +220,7 @@ export function UserMedicineFormPage() {
       category="medication"
       title={title}
       onClose={goToList}
+      ownerName={ownerName}
       action={isEdit && <DeleteAction onClick={() => setConfirmOpen(true)} disabled={submitting || deleting} />}
     >
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
@@ -385,7 +388,7 @@ export function UserMedicineFormPage() {
       <ConfirmDialog
         open={confirmOpen}
         title="이 약 복용을 중단할까요?"
-        description="오늘부터 내 약 목록과 기록 탭에서 빠져요. 오늘까지의 복용 기록은 그대로 남아요. 다시 먹게 되면 새로 등록하면 돼요."
+        description={`오늘부터 ${ownerName ? `${ownerName}님의` : '내'} 약 목록과 기록 탭에서 빠져요. 오늘까지의 복용 기록은 그대로 남아요. 다시 먹게 되면 새로 등록하면 돼요.`}
         confirmLabel="복용 중단"
         pending={deleting}
         onConfirm={handleDelete}

@@ -8,7 +8,7 @@ import { Icon } from '../../components/Icon'
 import { DateField } from '../../components/RecordFormScreen'
 import { useToast } from '../../components/toast/ToastContext'
 import { formatDateWithDay, isFutureDate, isValidDateParam, relativeDayLabel } from '../../lib/date'
-import { useRecordApi } from '../guardian/RecordOwnerContext'
+import { useRecordApi, useRecordOwnerName } from '../guardian/RecordOwnerContext'
 import { SleepDurationPicker } from './SleepDurationPicker'
 import { SLEEP_DATE_HINT, formatSleep } from './sleep'
 
@@ -57,6 +57,8 @@ interface SleepValueFormProps {
 
 function SleepValueForm({ date, today, withDateField, allowDelete, onChanged }: SleepValueFormProps) {
   const { sleep: sleepApi } = useRecordApi()
+  // 보호자가 환자 대신 기록하면 토스트 앞에 "{환자}님의 "를 붙인다
+  const { prefix: ownerPrefix } = useRecordOwnerName()
   const { showToast } = useToast()
   const [minutes, setMinutes] = useState<number | null>(null)
   const [existing, setExisting] = useState<SleepRecord | null>(null)
@@ -107,7 +109,7 @@ function SleepValueForm({ date, today, withDateField, allowDelete, onChanged }: 
       setExisting(saved)
       setMinutes(saved.sleepMinutes)
       editedRef.current = false
-      showToast('수면 시간을 저장했어요')
+      showToast(`${ownerPrefix}수면 시간을 저장했어요`)
       onChanged()
     } catch (err) {
       setSubmitError(messageOf(err, '저장하지 못했어요. 다시 시도해 주세요.'))
@@ -124,7 +126,7 @@ function SleepValueForm({ date, today, withDateField, allowDelete, onChanged }: 
       setExisting(null)
       setMinutes(null)
       editedRef.current = false
-      showToast('수면 기록을 삭제했어요')
+      showToast(`${ownerPrefix}수면 기록을 삭제했어요`)
       onChanged()
     } catch (err) {
       showToast(messageOf(err, '삭제하지 못했어요. 다시 시도해 주세요.'))

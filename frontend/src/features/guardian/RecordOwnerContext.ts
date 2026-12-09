@@ -43,6 +43,16 @@ export function useRecordApi(): RecordApi {
 }
 
 /**
+ * 보호자가 환자 대신 기록할 때 누구의 기록인지 보여주는 데 쓴다. (입력 화면 띠, 저장·삭제 토스트)
+ * - name: 보고 있는 환자의 닉네임. 내 기록이면 null
+ * - prefix: 토스트 앞에 붙일 "{환자}님의 ". 내 기록이면 빈 문자열
+ */
+export function useRecordOwnerName(): { name: string | null; prefix: string } {
+  const name = useRecordOwner().currentPatient?.nickname ?? null
+  return { name, prefix: name ? `${name}님의 ` : '' }
+}
+
+/**
  * 기록 종류별로 지금 할 수 있는 것. 내 기록이면 모두 되고, 보호자는 보고 있는 환자의 공개 범위를 따른다.
  * 화면 흐름용이며 실제 검사는 백엔드가 404로 한다.
  */

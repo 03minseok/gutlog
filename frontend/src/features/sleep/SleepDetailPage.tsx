@@ -8,7 +8,7 @@ import { SegmentedControl } from '../../components/SegmentedControl'
 import { TrendBody } from '../../components/TrendBody'
 import { useToast } from '../../components/toast/ToastContext'
 import { addDays, formatDateWithDay, relativeDayLabel, todayParam } from '../../lib/date'
-import { useRecordApi, useRecordPermission } from '../guardian/RecordOwnerContext'
+import { useRecordApi, useRecordOwnerName, useRecordPermission } from '../guardian/RecordOwnerContext'
 import { useRangeRecords } from '../record/detail'
 import { SleepChart } from './SleepChart'
 import { SleepEntryForm } from './SleepEntryForm'
@@ -37,6 +37,8 @@ export function SleepDetailPage() {
   const period: SleepPeriod = isPeriod(requested) ? requested : DEFAULT_SLEEP_PERIOD
   const from = addDays(today, -(Number(period) - 1))
   const { sleep: sleepApi } = useRecordApi()
+  // 보호자가 환자 대신 기록하면 토스트 앞에 "{환자}님의 "를 붙인다
+  const { prefix: ownerPrefix } = useRecordOwnerName()
   // 보호자가 '보기만'이면 입력칸과 날짜별 수정·삭제 버튼 없이 추이와 목록만 보여준다.
   const { canEdit } = useRecordPermission()('sleep')
   const { state, reload } = useRangeRecords(sleepApi.listByPeriod, from, today, SLEEP_LOAD_ERROR)
@@ -60,7 +62,7 @@ export function SleepDetailPage() {
     setDeleting(true)
     try {
       await sleepApi.remove(pendingDelete.date)
-      showToast('수면 기록을 삭제했어요')
+      showToast(`${ownerPrefix}수면 기록을 삭제했어요`)
     } catch (err) {
       showToast(messageOf(err, '삭제하지 못했어요. 다시 시도해 주세요.'))
     } finally {

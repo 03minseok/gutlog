@@ -7,6 +7,7 @@ import { Icon } from '../../components/Icon'
 import { useRecordFormLinkState } from '../../components/recordForm'
 import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { formatDose, medicineTitle, MY_MEDICINES_PATH, scheduleSummary } from './constants'
+import { useMedicinesManageLabel } from './useMedicinesManageLabel'
 
 type State = { status: 'loading' } | { status: 'ready'; items: UserMedicine[] } | { status: 'error'; message: string }
 
@@ -16,6 +17,7 @@ type State = { status: 'loading' } | { status: 'ready'; items: UserMedicine[] } 
  */
 export function MyMedicinesPage() {
   const navigate = useNavigate()
+  const title = useMedicinesManageLabel()
   return (
     <div className="flex flex-col">
       <header className="flex h-13 items-center gap-1 px-1.5">
@@ -27,7 +29,7 @@ export function MyMedicinesPage() {
         >
           <Icon name="arrow_back_ios_new" size={20} />
         </button>
-        <h1 className="text-section font-bold">내 약 관리</h1>
+        <h1 className="text-section font-bold">{title}</h1>
       </header>
       <div className="px-4 pt-1 pb-6">
         <MyMedicinesList />

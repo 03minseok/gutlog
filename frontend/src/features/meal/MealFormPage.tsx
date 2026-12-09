@@ -9,7 +9,7 @@ import { NotFoundView } from '../../components/NotFoundView'
 import { DateTimeFields, DeleteAction, FormLoadStatus, RecordFormScreen } from '../../components/RecordFormScreen'
 import { useToast } from '../../components/toast/ToastContext'
 import { isFutureDate, isValidDateParam, splitDateTime, toDateTimeParam, toTimeValue, todayParam } from '../../lib/date'
-import { useRecordApi, useRecordOwner } from '../guardian/RecordOwnerContext'
+import { useRecordApi, useRecordOwnerName } from '../guardian/RecordOwnerContext'
 import { FoodChipInput } from './FoodChipInput'
 import { addFoods, filterFoodSuggestions } from './foods'
 import { useMyFoods } from './useMyFoods'
@@ -37,9 +37,8 @@ type LoadState =
 /** 식사 등록(/record/meal/new)·수정(/record/meal/:id/edit) 공용 화면. 하단 탭 없음. */
 export function MealFormPage() {
   const { meal: mealApi } = useRecordApi()
-  // 보호자가 환자 대신 기록하면 환자 닉네임 (헤더 아래 띠·토스트에 쓴다). 내 기록이면 null
-  const ownerName = useRecordOwner().currentPatient?.nickname ?? null
-  const ownerPrefix = ownerName ? `${ownerName}님의 ` : ''
+  // 보호자가 환자 대신 기록하면 환자 닉네임 (헤더 아래 띠·토스트에 쓴다)
+  const { name: ownerName, prefix: ownerPrefix } = useRecordOwnerName()
   const params = useParams()
   const mealId = params.id ? Number(params.id) : null
   const isEdit = mealId !== null

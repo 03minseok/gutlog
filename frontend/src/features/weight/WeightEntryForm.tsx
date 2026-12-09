@@ -7,7 +7,7 @@ import { DateField } from '../../components/RecordFormScreen'
 import { TextInput } from '../../components/TextInput'
 import { useToast } from '../../components/toast/ToastContext'
 import { formatDateWithDay, isFutureDate, isValidDateParam, relativeDayLabel } from '../../lib/date'
-import { useRecordApi } from '../guardian/RecordOwnerContext'
+import { useRecordApi, useRecordOwnerName } from '../guardian/RecordOwnerContext'
 import { checkWeight, formatWeight, sanitizeWeightInput } from './weight'
 
 interface WeightEntryFormProps {
@@ -44,6 +44,8 @@ interface WeightValueFormProps {
 
 function WeightValueForm({ date, today, withDateField, onSaved }: WeightValueFormProps) {
   const { weight: weightApi } = useRecordApi()
+  // 보호자가 환자 대신 기록하면 토스트 앞에 "{환자}님의 "를 붙인다
+  const { prefix: ownerPrefix } = useRecordOwnerName()
   const { showToast } = useToast()
   const [text, setText] = useState('')
   const [touched, setTouched] = useState(false)
@@ -95,7 +97,7 @@ function WeightValueForm({ date, today, withDateField, onSaved }: WeightValueFor
       setExisting(saved)
       setText(formatWeight(saved.weight))
       editedRef.current = false
-      showToast('체중을 저장했어요')
+      showToast(`${ownerPrefix}체중을 저장했어요`)
       onSaved(saved)
     } catch (err) {
       setSubmitError(messageOf(err, '저장하지 못했어요. 다시 시도해 주세요.'))

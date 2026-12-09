@@ -4,6 +4,7 @@ import type { DayRecordsState } from '../record/useDayRecords'
 import { MY_MEDICINES_PATH } from './constants'
 import { MedicationDayCard } from './MedicationDayCard'
 import { useDailyMedication } from './useDailyMedication'
+import { useMedicinesManageLabel } from './useMedicinesManageLabel'
 import { useMyMedicinesSheet } from './useMyMedicinesSheet'
 
 /**
@@ -15,6 +16,7 @@ import { useMyMedicinesSheet } from './useMyMedicinesSheet'
 export function MedicationSection({ date, canEdit = true }: { date: string; canEdit?: boolean }) {
   const { state, refresh } = useDailyMedication(date)
   const { openSheet, sheet } = useMyMedicinesSheet()
+  const manageLabel = useMedicinesManageLabel()
   const sectionState: DayRecordsState<DailyMedicationItem> = state.status === 'ready' ? { status: 'ready', items: state.data.medicines } : state
   const countLabel = state.status === 'ready' && state.data.dailyTotalCount > 0 ? `${state.data.dailyTakenCount} / ${state.data.dailyTotalCount}` : ''
 
@@ -37,7 +39,7 @@ export function MedicationSection({ date, canEdit = true }: { date: string; canE
               aria-haspopup="dialog"
               className="-mr-1 flex h-11 items-center rounded-input px-2 text-label font-semibold text-sky-700"
             >
-              내 약 관리
+              {manageLabel}
             </button>
           )
         }

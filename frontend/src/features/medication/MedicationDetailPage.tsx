@@ -10,6 +10,7 @@ import { EmptyWithLink, RecordSection } from '../record/RecordSection'
 import type { DayRecordsState } from '../record/useDayRecords'
 import { MY_MEDICINES_PATH } from './constants'
 import { MedicationDayCard } from './MedicationDayCard'
+import { useMedicinesManageLabel } from './useMedicinesManageLabel'
 import { useMyMedicinesSheet } from './useMyMedicinesSheet'
 
 /**
@@ -83,6 +84,7 @@ export function MedicationDetailPage() {
   const fetchTo = weekEnd < today ? weekEnd : today
   const { medication: medicationApi } = useRecordApi()
   const { canEdit } = useRecordPermission()('medication')
+  const manageLabel = useMedicinesManageLabel()
   // 대상(나 또는 환자)이 같으면 같은 함수라 렌더마다 다시 요청하지 않는다.
   const fetchWeek = useCallback((from: string, to: string) => fetchDays(medicationApi, from, to), [medicationApi])
   const { state, reload } = useRangeRecords(fetchWeek, weekStart, fetchTo, '복약 기록을 불러오지 못했어요')
@@ -131,7 +133,7 @@ export function MedicationDetailPage() {
             </>
           }
         />
-        {canEdit && <ToolBarButton icon="medication" label="내 약 관리" onClick={openSheet} haspopup="dialog" />}
+        {canEdit && <ToolBarButton icon="medication" label={manageLabel} onClick={openSheet} haspopup="dialog" />}
 
         <div className="-mb-1 flex min-h-7 items-center gap-2 px-1">
           <h2 className="flex-1 text-body font-bold tabular-nums">

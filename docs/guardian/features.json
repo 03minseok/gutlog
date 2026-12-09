@@ -260,7 +260,7 @@
       "Q11이 '내 약 관리 포함'이면 약 등록·수정·중단도 확인한다",
       "npm run lint, npm run build 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "G24",
