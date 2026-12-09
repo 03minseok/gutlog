@@ -23,6 +23,8 @@ export interface RecordOwnerContextValue {
   reloadPatients: () => void
   /** 코드 입력으로 방금 연결한 환자를 목록에 넣고 그 환자를 본다. (목록을 다시 받기 전에 홈으로 가도 막히지 않게) */
   addConnectedPatient: (patient: GuardianPatient) => void
+  /** 보호자가 직접 해제한 환자를 목록에서 바로 뺀다. (안내창 없이) */
+  removePatient: (patientId: number) => void
   /** 지금 대상(나 또는 보고 있는 환자)의 기록 API. 대상이 같으면 같은 객체다. */
   api: RecordApi
 }

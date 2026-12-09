@@ -1,4 +1,4 @@
-import type { AccessLevel, GuardianAccess, GuardianRecordType } from '../../api/guardian'
+import type { AccessLevel, GuardianAccess, GuardianPatient, GuardianRecordType } from '../../api/guardian'
 
 /** 공개 범위 단계. 표시 순서 = 넓어지는 순서 */
 export const ACCESS_LEVEL_OPTIONS: readonly { value: AccessLevel; label: string; description: string }[] = [
@@ -26,17 +26,38 @@ export function isAccessChanged(a: GuardianAccess, b: GuardianAccess): boolean {
 
 const LEVEL_RANK: Record<AccessLevel, number> = { PRIVATE: 0, VIEW: 1, EDIT: 2 }
 
+/** 보던 환자의 연결이 해제됐거나 공개 범위가 줄었을 때 보호자에게 띄우는 안내창 내용 */
+export interface AccessChangeNotice {
+  /** unlinked: 확인하면 홈으로 / narrowed: 확인하면 지금 화면을 새로고침 */
+  kind: 'unlinked' | 'narrowed'
+  title: string
+  description: string
+}
+
 /**
- * 보고 있는 환자의 공개 범위가 줄었을 때 보호자에게 보여줄 안내. 줄어든 종류가 없으면 null.
- * 한 종류만 줄었으면 "{환자}님이 식사 기록을 비공개로 바꿨어요", 여러 종류면 "{환자}님이 기록 공개 범위를 바꿨어요".
+ * 보던 환자(before)와 다시 받은 같은 환자(after, 목록에 없으면 undefined)를 비교한다. 줄어든 게 없으면 null.
+ * 넓어진 경우는 알리지 않는다(다음에 화면을 그릴 때 그냥 보인다).
  */
-export function narrowedAccessMessage(nickname: string, before: GuardianAccess, after: GuardianAccess): string | null {
-  const narrowed = ACCESS_RECORD_TYPES.filter(({ type }) => LEVEL_RANK[after[type]] < LEVEL_RANK[before[type]])
+export function accessChangeNotice(before: GuardianPatient, after: GuardianPatient | undefined): AccessChangeNotice | null {
+  if (!after) {
+    return { kind: 'unlinked', title: `${before.nickname}님과의 연결이 해제됐어요`, description: '확인을 누르면 홈으로 돌아가요.' }
+  }
+  const narrowed = ACCESS_RECORD_TYPES.filter(({ type }) => LEVEL_RANK[after.access[type]] < LEVEL_RANK[before.access[type]])
   if (narrowed.length === 0) return null
-  if (narrowed.length > 1) return `${nickname}님이 기록 공개 범위를 바꿨어요`
-  const { type, label } = narrowed[0]
-  const levelLabel = ACCESS_LEVEL_OPTIONS.find((o) => o.value === after[type])?.label
-  return `${nickname}님이 ${label} 기록을 ${levelLabel}${after[type] === 'PRIVATE' ? '로' : '으로'} 바꿨어요`
+  const what =
+    narrowed.length > 1
+      ? '기록 공개 범위가 줄었어요.'
+      : (() => {
+          const { type, label } = narrowed[0]
+          const level = after.access[type]
+          const levelLabel = ACCESS_LEVEL_OPTIONS.find((o) => o.value === level)?.label
+          return `${label} 기록을 ${levelLabel}${level === 'PRIVATE' ? '로' : '으로'} 바꿨어요.`
+        })()
+  return {
+    kind: 'narrowed',
+    title: `${after.nickname}님이 공개 범위를 바꿨어요`,
+    description: `${what} 확인을 누르면 바뀐 범위로 새로고침해요.`,
+  }
 }
 
 /** 기록 한 종류에 대해 지금 대상(나 또는 보고 있는 환자)으로 할 수 있는 것 */

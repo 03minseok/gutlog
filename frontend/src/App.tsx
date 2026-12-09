@@ -6,8 +6,9 @@ import { AdminMedicineFormPage } from './features/admin/AdminMedicineFormPage'
 import { AdminMedicinesPage } from './features/admin/AdminMedicinesPage'
 import { BowelDetailPage } from './features/bowel/BowelDetailPage'
 import { BowelFormPage } from './features/bowel/BowelFormPage'
-import { GUARDIAN_CONNECT_PATH, MY_GUARDIAN_PATH } from './features/guardian/paths'
+import { GUARDIAN_CONNECT_PATH, GUARDIAN_PATIENTS_PATH, MY_GUARDIAN_PATH } from './features/guardian/paths'
 import { GuardianConnectPage } from './features/guardian/GuardianConnectPage'
+import { GuardianPatientsPage } from './features/guardian/GuardianPatientsPage'
 import { MyGuardianPage } from './features/guardian/MyGuardianPage'
 import { RecordOwnerProvider } from './features/guardian/RecordOwnerProvider'
 import { RequireGuardianLink } from './features/guardian/RequireGuardianLink'
@@ -61,6 +62,7 @@ export default function App() {
                     <Route path="/stats" element={<StatsPage />} />
                     <Route path="/mypage" element={<MyPage />} />
                     <Route path={MY_GUARDIAN_PATH} element={<MyGuardianPage />} />
+                    <Route path={GUARDIAN_PATIENTS_PATH} element={<GuardianPatientsPage />} />
                     {/* 기록 종류별 상세. 보호자는 그 종류가 공개(보기만 이상)일 때만 들어온다. */}
                     <Route element={<RequireRecordPermission type="weight" need="view" />}>
                       <Route path={WEIGHT_PATH} element={<WeightPage />} />

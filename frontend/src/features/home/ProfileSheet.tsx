@@ -4,12 +4,9 @@ import { myGuardianApi, type MyGuardian } from '../../api/guardian'
 import { useAuth } from '../../auth/AuthContext'
 import { BottomSheet } from '../../components/BottomSheet'
 import { Icon } from '../../components/Icon'
-import { GUARDIAN_CONNECT_PATH, MY_GUARDIAN_PATH } from '../guardian/paths'
+import { GUARDIAN_CONNECT_PATH, MAX_PATIENTS, MY_GUARDIAN_PATH } from '../guardian/paths'
 import { useRecordOwner } from '../guardian/RecordOwnerContext'
 import { IBD_TYPE_OPTIONS, ROLE_OPTIONS } from '../user/constants'
-
-/** 보호자당 연결할 수 있는 환자 수 */
-const MAX_PATIENTS = 2
 
 /** 홈 왼쪽 위 프로필 네모를 누르면 여는 시트. 보호자는 환자 선택, 그 외는 내 정보. */
 export function ProfileSheet({ onClose }: { onClose: () => void }) {
