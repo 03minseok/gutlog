@@ -4,10 +4,13 @@ import com.gutlog.domain.guardian.dto.request.UpdateGuardianAccessRequest;
 import com.gutlog.domain.guardian.entity.AccessMode;
 import com.gutlog.domain.guardian.entity.GuardianAccess;
 import com.gutlog.domain.guardian.entity.GuardianRecordType;
+import com.gutlog.domain.guardian.entity.GuardianShareConsent;
+import com.gutlog.domain.guardian.dto.request.GuardianConsentRequest;
 import com.gutlog.domain.guardian.repository.GuardianCodeAttemptRepository;
 import com.gutlog.domain.guardian.repository.GuardianInviteCodeRepository;
 import com.gutlog.domain.guardian.repository.GuardianLinkHistoryRepository;
 import com.gutlog.domain.guardian.repository.GuardianLinkRepository;
+import com.gutlog.domain.guardian.repository.GuardianShareConsentRepository;
 import com.gutlog.domain.user.entity.IbdType;
 import com.gutlog.domain.user.entity.Role;
 import com.gutlog.domain.user.entity.User;
@@ -49,11 +52,13 @@ class GuardianAccessCheckerTest {
 	@Autowired GuardianInviteCodeService inviteCodeService;
 	@Autowired GuardianConnectService connectService;
 	@Autowired GuardianLinkService linkService;
+	@Autowired GuardianConsentService consentService;
 
 	@Autowired UserRepository userRepository;
 	@Autowired GuardianInviteCodeRepository inviteCodeRepository;
 	@Autowired GuardianLinkRepository linkRepository;
 	@Autowired GuardianLinkHistoryRepository historyRepository;
+	@Autowired GuardianShareConsentRepository consentRepository;
 	@Autowired GuardianCodeAttemptRepository attemptRepository;
 
 	private Long patient1;
@@ -77,6 +82,7 @@ class GuardianAccessCheckerTest {
 	void cleanUp() {
 		inviteCodeRepository.deleteAllInBatch();
 		linkRepository.deleteAllInBatch();
+		consentRepository.deleteAllInBatch();
 		historyRepository.deleteAllInBatch();
 		attemptRepository.deleteAllInBatch();
 		userRepository.deleteAllInBatch();
@@ -89,10 +95,14 @@ class GuardianAccessCheckerTest {
 		return userRepository.save(User.create(username, "ENCODED", nickname, role, ibdType)).getId();
 	}
 
-	/** 환자가 실제 서비스로 코드를 발급받고, 보호자가 그 코드로 연결한다. 공개 범위는 전부 PRIVATE로 시작한다. */
+	/**
+	 * 환자가 실제 서비스로 코드를 발급받고, 보호자가 그 코드로 연결한다. 공개 범위는 전부 PRIVATE로 시작한다.
+	 * 공개 범위를 열 수 있도록 환자가 건강정보 공개에 동의한다. (G26, design.md 8장)
+	 */
 	private void link(Long patientId, Long guardianId) {
 		String code = inviteCodeService.issueInviteCode(patientId).code();
 		connectService.connect(guardianId, code);
+		consentService.agree(patientId, new GuardianConsentRequest(GuardianShareConsent.CURRENT_DOCUMENT_VERSION));
 	}
 
 	/** 환자가 실제 서비스로 공개 범위 5개를 바꾼다. */

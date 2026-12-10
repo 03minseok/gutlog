@@ -1,10 +1,12 @@
 package com.gutlog.domain.guardian.controller;
 
 import com.gutlog.domain.guardian.entity.GuardianLink;
+import com.gutlog.domain.guardian.entity.GuardianShareConsent;
 import com.gutlog.domain.guardian.repository.GuardianCodeAttemptRepository;
 import com.gutlog.domain.guardian.repository.GuardianInviteCodeRepository;
 import com.gutlog.domain.guardian.repository.GuardianLinkHistoryRepository;
 import com.gutlog.domain.guardian.repository.GuardianLinkRepository;
+import com.gutlog.domain.guardian.repository.GuardianShareConsentRepository;
 import com.gutlog.domain.user.repository.UserRepository;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterEach;
@@ -68,6 +70,7 @@ class GuardianAccessTest {
 	@Autowired GuardianInviteCodeRepository inviteCodeRepository;
 	@Autowired GuardianLinkRepository linkRepository;
 	@Autowired GuardianLinkHistoryRepository historyRepository;
+	@Autowired GuardianShareConsentRepository consentRepository;
 	@Autowired GuardianCodeAttemptRepository attemptRepository;
 
 	private String patient1Token;
@@ -89,6 +92,7 @@ class GuardianAccessTest {
 	void cleanUp() {
 		inviteCodeRepository.deleteAllInBatch();
 		linkRepository.deleteAllInBatch();
+		consentRepository.deleteAllInBatch();
 		historyRepository.deleteAllInBatch();
 		attemptRepository.deleteAllInBatch();
 		userRepository.deleteAllInBatch();
@@ -124,6 +128,14 @@ class GuardianAccessTest {
 						.content("""
 								{"code": "%s"}
 								""".formatted(code)))
+				.andExpect(status().isOk());
+		// 공개 범위를 열 수 있도록 환자가 건강정보 공개에 동의한다 (G26, design.md 8장)
+		mockMvc.perform(post("/api/my-guardian/consent")
+						.header("Authorization", patientToken)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"documentVersion": "%s"}
+								""".formatted(GuardianShareConsent.CURRENT_DOCUMENT_VERSION)))
 				.andExpect(status().isOk());
 	}
 

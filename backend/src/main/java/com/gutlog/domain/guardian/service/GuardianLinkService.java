@@ -4,8 +4,10 @@ import com.gutlog.domain.guardian.dto.request.UpdateGuardianAccessRequest;
 import com.gutlog.domain.guardian.dto.response.GuardianAccessResponse;
 import com.gutlog.domain.guardian.dto.response.GuardianPatientResponse;
 import com.gutlog.domain.guardian.dto.response.MyGuardianResponse;
+import com.gutlog.domain.guardian.entity.GuardianAccess;
 import com.gutlog.domain.guardian.entity.GuardianLink;
 import com.gutlog.domain.guardian.entity.GuardianLinkHistory;
+import com.gutlog.domain.guardian.entity.GuardianShareConsent;
 import com.gutlog.domain.guardian.repository.GuardianLinkHistoryRepository;
 import com.gutlog.domain.guardian.repository.GuardianLinkRepository;
 import com.gutlog.domain.user.entity.Role;
@@ -57,7 +59,7 @@ public class GuardianLinkService {
 		linkRepository.delete(link);
 	}
 
-	// design.md 3.1, Q8, G06 결정(연결 행 잠금)
+	// design.md 3.1, Q8, G06 결정(연결 행 잠금), 8.4(동의 검사)
 	@Transactional
 	public GuardianAccessResponse updateAccess(Long userId, UpdateGuardianAccessRequest request) {
 		User patient = userRepository.findById(userId)
@@ -67,8 +69,21 @@ public class GuardianLinkService {
 		}
 		GuardianLink link = linkRepository.findByPatientIdForUpdate(userId)
 				.orElseThrow(()->new BusinessException(ErrorCode.GUARDIAN_LINK_NOT_FOUND));
+		checkConsent(link, request);
 		link.updateAccess(request.meal(), request.bowel(), request.medication(), request.weight(), request.sleep());
 		return GuardianAccessResponse.fromEntity(link);
+	}
+
+	// design.md 8.4, Q18-1
+	private void checkConsent(GuardianLink link, UpdateGuardianAccessRequest request) {
+		boolean opens = request.meal() != GuardianAccess.PRIVATE
+				|| request.bowel() != GuardianAccess.PRIVATE
+				|| request.medication() != GuardianAccess.PRIVATE
+				|| request.weight() != GuardianAccess.PRIVATE
+				|| request.sleep() != GuardianAccess.PRIVATE;
+		if (opens && link.getConsent() == null) {
+			throw new BusinessException(ErrorCode.GUARDIAN_CONSENT_REQUIRED);
+		}
 	}
 
 	// design.md 3.2, Q15

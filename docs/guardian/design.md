@@ -292,3 +292,62 @@ Q4와 Q11의 결정에 따라 개발자 승인을 받아 아래 완료 조건을
 | G04 | 테스트: 코드를 3번 틀리면 429로 1분 막히고, 1분 뒤 다시 입력할 수 있다 |
 | G14 | 동시성 테스트: 같은 약을 동시에 수정해도 현재 일정은 1개이고, 동시에 등록해도 활성 약은 1개다 |
 | G19 | 브라우저 확인: 코드를 3번 틀리면 "1분 뒤 다시 시도" 안내가 보인다 |
+
+## 8. 건강정보 공개 동의 (G26)
+
+Q18 결정(2026-12-10): 환자 동의는 연결 후 **처음 공개할 때 한 번** 받고, 해제 후 재연결하면 다시 받는다. 보호자에게는 받지 않는다. 동의 내역은 서버에 저장하고, 서버가 동의 없는 공개를 막는다. 동의 없이 열려고 하면 409다(개발자 결정).
+
+### 8.1 데이터
+
+```mermaid
+erDiagram
+    users ||--o{ guardian_share_consent : "patient_id, guardian_id"
+    guardian_share_consent |o--o| guardian_link : "consent_id"
+
+    guardian_share_consent {
+        bigint id PK
+        bigint patient_id FK
+        bigint guardian_id FK
+        varchar document_version
+        timestamp consented_at
+    }
+    guardian_link {
+        bigint consent_id FK "추가, NULL 허용"
+    }
+```
+
+| 테이블·컬럼 | 규칙 |
+|---|---|
+| `guardian_share_consent` | 동의 내역. 지우지 않는다. 연결을 해제해 `guardian_link` 행이 지워져도 남는다. 보호자는 동의할 때 연결돼 있던 보호자다 |
+| `guardian_link.consent_id` | 이번 연결의 동의. NULL이면 아직 동의하지 않았다. 새 연결(재연결 포함)은 NULL로 시작한다. 기존 행도 NULL이다 |
+
+- 문서 버전은 `GuardianShareConsent.CURRENT_DOCUMENT_VERSION`(현재 `2026-12-10`)이다. 문서 원문은 [consent.md](consent.md)이고 프론트가 같은 글과 버전을 보여준다.
+
+### 8.2 API
+
+| 메서드 | 경로 | 요청 | 응답 `data` | 실패 |
+|---|---|---|---|---|
+| POST | `/api/my-guardian/consent` | `{ documentVersion }` | `{ documentVersion, consentedAt }` | 버전 누락·빈 값 400, 연결 없음 404(G001), 버전 다름 400(G009) |
+| GET | `/api/my-guardian` | | 기존 응답에 `consent: { documentVersion, consentedAt }` 추가. 동의 전이면 `null` | |
+| PUT | `/api/my-guardian/access` | 기존과 같음 | 기존과 같음 | 기존 실패 + 동의 없이 공개 409(G008) |
+
+| ErrorCode | 상태 | 문구 |
+|---|---|---|
+| `GUARDIAN_CONSENT_REQUIRED` (G008) | 409 | 건강정보 공개에 동의한 뒤 기록을 공개할 수 있습니다. |
+| `CONSENT_DOCUMENT_OUTDATED` (G009) | 400 | 동의 문서가 바뀌었습니다. 새 문서를 확인해 주세요. |
+
+### 8.3 동의 기록 순서
+
+1. 역할 확인: `PATIENT`가 아니면 404(G001)
+2. 연결 행 잠금(`findByPatientIdForUpdate`): 없으면 404(G001). 잠그는 이유는 두 가지다. ① 동의를 동시에 두 번 보내도 내역이 한 줄만 생긴다. ② 동의와 연결 해제가 겹쳐도, 해제가 지운 연결 행을 동의가 고치다 500이 나는 일이 없다(해제가 먼저면 404, 동의가 먼저면 해제가 기다렸다가 지운다)
+3. 버전 확인: `CURRENT_DOCUMENT_VERSION`과 다르면 400(G009)
+4. 이번 연결에 같은 버전의 동의가 이미 있으면 새 줄을 만들지 않고 그 동의를 돌려준다
+5. 없으면 동의 행을 만들고(`consented_at`은 `Clock` 기준 지금) `link.recordConsent`로 연결에 건다
+
+### 8.4 공개 범위 변경 시 검사
+
+- 연결 행을 잠근 뒤, 요청의 5개 중 하나라도 `PRIVATE`가 아닌데 연결에 동의가 없으면 409(G008)이고 아무것도 바꾸지 않는다.
+- 5개 모두 `PRIVATE`인 요청은 동의 없이도 된다.
+- 동의는 해제할 때까지 유지한다. 전부 비공개로 되돌렸다가 다시 열어도 다시 받지 않는다.
+- 동의한 문서 버전이 현재 버전과 달라도 이번 연결의 동의로 인정한다. (문서가 바뀌었을 때 다시 받을지는 출시 전에 정한다)
+- 보호자의 기록 접근 판단(4.3)은 바꾸지 않는다. 동의 없이는 공개 범위가 열리지 않으므로 따로 검사하지 않는다.

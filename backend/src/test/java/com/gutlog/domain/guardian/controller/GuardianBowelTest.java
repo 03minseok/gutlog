@@ -1,9 +1,11 @@
 package com.gutlog.domain.guardian.controller;
 
+import com.gutlog.domain.guardian.entity.GuardianShareConsent;
 import com.gutlog.domain.guardian.repository.GuardianCodeAttemptRepository;
 import com.gutlog.domain.guardian.repository.GuardianInviteCodeRepository;
 import com.gutlog.domain.guardian.repository.GuardianLinkHistoryRepository;
 import com.gutlog.domain.guardian.repository.GuardianLinkRepository;
+import com.gutlog.domain.guardian.repository.GuardianShareConsentRepository;
 import com.gutlog.domain.record.bowel.repository.BowelRecordRepository;
 import com.gutlog.domain.user.repository.UserRepository;
 import com.jayway.jsonpath.JsonPath;
@@ -71,6 +73,7 @@ class GuardianBowelTest {
 	@Autowired GuardianInviteCodeRepository inviteCodeRepository;
 	@Autowired GuardianLinkRepository linkRepository;
 	@Autowired GuardianLinkHistoryRepository historyRepository;
+	@Autowired GuardianShareConsentRepository consentRepository;
 	@Autowired GuardianCodeAttemptRepository attemptRepository;
 	@Autowired BowelRecordRepository bowelRecordRepository;
 
@@ -143,6 +146,7 @@ class GuardianBowelTest {
 		bowelRecordRepository.deleteAllInBatch();
 		inviteCodeRepository.deleteAllInBatch();
 		linkRepository.deleteAllInBatch();
+		consentRepository.deleteAllInBatch();
 		historyRepository.deleteAllInBatch();
 		attemptRepository.deleteAllInBatch();
 		userRepository.deleteAllInBatch();
@@ -170,6 +174,10 @@ class GuardianBowelTest {
 		String code = JsonPath.read(body, "$.data.code");
 		perform(post("/api/guardian/patients").contentType(MediaType.APPLICATION_JSON)
 				.content("{\"code\": \"%s\"}".formatted(code)), guardianToken)
+				.andExpect(status().isOk());
+		// 공개 범위를 열 수 있도록 환자가 건강정보 공개에 동의한다 (G26, design.md 8장)
+		perform(post("/api/my-guardian/consent").contentType(MediaType.APPLICATION_JSON)
+				.content("{\"documentVersion\": \"%s\"}".formatted(GuardianShareConsent.CURRENT_DOCUMENT_VERSION)), patientToken)
 				.andExpect(status().isOk());
 	}
 

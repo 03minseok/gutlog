@@ -1086,3 +1086,72 @@
 **다음 할 일**
 - G26: 동의 문서 초안, 백엔드 뼈대·테스트(개발자 구현 대기), 프론트 동의창.
 - 확인용 계정 상태: `g16guardian`에 이십(모두 비공개)과 지십육(방금 재연결, 모두 비공개)이 연결돼 있다. 비밀번호는 모두 `Test1234!`.
+
+### 2026-12-10 · G26 건강정보 공개 동의 (뼈대)
+
+**한 일**
+- G24 커밋 직후 이어서 진행했다. 시작 전 `./gradlew test --rerun` 통과를 확인했다.
+- Q18 답(G24 기록의 "결정한 것")과 계획을 개발자에게 확인받고 뼈대를 만들었다. 설계는 [design.md](design.md) 8장에 적었다.
+  - 엔티티 `GuardianShareConsent`(`guardian_share_consent`: 환자·보호자·문서 버전·동의 시각, 지우지 않음), 현재 문서 버전 상수 `CURRENT_DOCUMENT_VERSION = "2026-12-10"`
+  - `GuardianLink.consent`(`consent_id`, LAZY, NULL 허용)와 값만 넣는 `recordConsent(consent)`
+  - `GuardianShareConsentRepository`, `GuardianConsentRequest`(`@NotBlank documentVersion`), `GuardianConsentResponse`(null이면 null)
+  - `MyGuardianResponse`에 `consent` 추가
+  - ErrorCode `GUARDIAN_CONSENT_REQUIRED`(409, G008), `CONSENT_DOCUMENT_OUTDATED`(400, G009)
+  - `MyGuardianController`에 `POST /api/my-guardian/consent`
+  - `GuardianConsentService.agree(userId, request)` (본문은 TODO)
+  - `GuardianLinkService.updateAccess`가 연결 행을 잠근 뒤 `checkConsent(link, request)`를 부르도록 호출부만 연결했다. (이 private 메서드의 본문은 TODO)
+- 동의 문서 초안 [consent.md](consent.md)를 썼다. 화면 문구(제목·표·체크 항목·버튼)와 개발자에게 확인받을 점 3가지가 있다.
+- 테스트
+  - `GuardianConsentTest`(52, 시계 바꿔 끼움): 동의 기록(연결 직후 null, 내역 한 줄·연결이 가리킴·시각, GET에 보임, 같은 버전 두 번이면 처음 동의 그대로, 다른 버전 400·G009, 버전 누락·빈 값 400, 깨진 JSON 400, 연결 없음·해제 후·보호자·기타 404·G001, 연결 없으면 버전이 틀려도 404, 토큰 없음 401, 두 환자 동의 독립), 공개 범위 검사(5종 × 보기만·수정 가능을 동의 없이 열면 409·G008이고 그대로 비공개, 동의 없이 전부 비공개는 200, 409 뒤 보호자에게도 비공개·기록 API 404, 동의 후 열기, 전부 닫았다 다시 열어도 동의 유지, 다른 환자의 동의로는 못 엶, 동의 없이 열려 있던 기존 연결은 비공개가 아닌 값으로 못 바꾸고 전부 비공개로는 됨, 형식 오류 400, 연결 없음 404), 해제·재연결(내역 유지, 환자·보호자 해제 후 재연결하면 동의 없음·다시 동의하면 두 줄, 다른 보호자와 재연결하면 새 보호자로 기록), 동시 요청(동의 5번 동시 → 모두 200·한 줄, 동의와 열기 동시 → 열기는 200 또는 409이고 409면 비공개 그대로)
+  - 공개 범위를 여는 기존 테스트 9개 파일(`GuardianAccessTest`, `GuardianBowelTest`, `GuardianMealTest`, `GuardianMedicationTest`, `GuardianPermissionMatrixTest`, `GuardianSleepTest`, `GuardianUserMedicineTest`, `GuardianWeightTest`, `GuardianAccessCheckerTest`)의 연결 도우미 `link()` 끝에 환자 동의를 넣고, 정리(`@AfterEach`)에서 연결 다음에 동의 내역을 지운다(동의 행이 `users`를 가리키므로).
+- 테스트 검증: 저장소 밖 임시 복사본에 임시 구현을 넣어 `./gradlew test --rerun` 1509개가 모두 통과하는 것을 확인하고 복사본을 지웠다. (실제 `src/main`의 TODO는 그대로다) 처음에는 서비스를 직접 부르는 `GuardianAccessCheckerTest` 55개가 동의 없이 열다가 막혀, 이 파일의 도우미에도 동의를 넣었다.
+- 실제 저장소 `./gradlew test --rerun` 결과: 1509개 중 755개 통과, 754개 실패. 실패는 모두 TODO 때문이다(예상대로). 동의 API가 TODO라 위 9개 파일의 `link()`가 준비 단계에서 실패하고, `updateAccess`가 TODO인 `checkConsent`를 부르기 때문이다. (`GuardianConsentTest` 43, `GuardianPermissionMatrixTest` 221, `GuardianMealTest` 76, `GuardianUserMedicineTest` 73, `GuardianBowelTest` 63, `GuardianAccessTest` 59, `GuardianMedicationTest` 59, `GuardianAccessCheckerTest` 56, `GuardianSleepTest` 52, `GuardianWeightTest` 52)
+- 커밋하지 않았다(뼈대 단계).
+
+**결정한 것**
+- 동의 없이 공개 범위를 열면 409(G008)다. (개발자 결정)
+- 동의 기록 순서: 역할 → 연결 행 잠금 → 버전 확인 → 같은 버전 동의가 있으면 그대로 → 없으면 새로 만들어 연결에 건다. (design.md 8.3)
+- 동의는 해제할 때까지 유지한다. 전부 비공개로 되돌려도 다시 받지 않는다. 동의한 문서 버전이 바뀌어도 이번 연결의 동의로 인정한다. (design.md 8.4)
+- 프론트(동의창)와 브라우저 확인은 백엔드 구현 뒤 리뷰 단계에서 한다.
+
+**개발자 구현 대기**
+- `GuardianConsentService.agree(userId, request)` — design.md 8.2, 8.3, Q18-1, Q18-3
+- `GuardianLinkService.checkConsent(link, request)` — design.md 8.4, Q18-1
+- [consent.md](consent.md) 문구 확인 (G26 완료 조건)
+
+**다음 할 일**
+- 개발자가 위 메서드를 구현하면 리뷰 단계를 진행한다. (테스트 실행 → design.md 8장 기준 리뷰 → 프론트 동의창 구현 → 브라우저 확인 → G26 `passes: true`, 커밋)
+- 그 뒤 G25(전체 시나리오 확인과 docs/STATUS.md 갱신)를 진행한다. 시나리오에 동의 단계를 넣는다.
+- 개발 DB: 서버를 다시 띄우면 `guardian_link.consent_id` 컬럼과 `guardian_share_consent` 테이블이 생긴다. 기존 연결은 동의가 없으므로 공개 범위를 다시 열려면 동의해야 한다.
+
+### 2026-12-11 · G26 건강정보 공개 동의 (리뷰·프론트·완료)
+
+**한 일**
+- 개발자가 `GuardianConsentService.agree`와 `GuardianLinkService.checkConsent`를 구현했다. 리뷰한 것:
+  - `agree` 첫 구현: 동의를 연결에 걸지 않음(`recordConsent` 없음), 버전 비교 없음, 연결 행 잠금 없음, 버리는 객체 반환. → 개발자가 잠금·버전 확인·`recordConsent`를 고쳤다. 같은 버전 재동의에서 새 객체를 만들어 돌려주는 점과 거꾸로 읽히는 주석은 동작에 문제가 없어 피드백만 했다.
+  - `checkConsent` 첫 구현: 동의가 없을 때 `link.getConsent().getDocumentVersion()`에서 NPE → 409 대신 500(공개 범위 검사·재연결 22개 중 16개 실패). 현재 버전과 비교해 design.md 8.4와도 달랐다. → 개발자가 "하나라도 열고 동의가 없으면 409"로 고쳤다.
+- 잠금 이유를 design.md 8.3에 두 가지로 고쳐 적었다(동시 동의 시 내역 한 줄, 해제와 겹쳐도 500 없음).
+- 테스트 추가: `GuardianConsentTest`의 동시 요청에 "동의와 환자 쪽 해제", "동의와 보호자 쪽 해제"(각 5회). 해제는 200, 동의는 200 또는 404, 연결 행 없음, 동의가 먼저면 내역 한 줄. `GuardianConsentTest` 62개 통과.
+- 개발자가 [consent.md](consent.md) 문구와 확인받을 점 3가지를 지금대로 확정했다.
+- 프론트
+  - `api/guardian.ts`: `MyGuardian.consent`, `GuardianConsent`, `CONSENT_DOCUMENT_VERSION = '2026-12-10'`, `myGuardianApi.agreeConsent()`
+  - `GuardianConsentSheet`(새 파일): consent.md 문구 그대로의 BottomSheet. [필수] 체크해야 "동의하고 저장"
+  - `GuardianAccessSection`: 하나라도 열고 동의가 없으면 저장 대신 시트 → 동의 기록 → 공개 범위 저장. 동의 실패는 시트 안에, 저장만 실패하면 시트를 닫고 카드 아래에 오류. 화면엔 동의가 있는데 409면 동의를 null로 바꾸고 시트를 다시 띄운다. 404는 기존처럼 연결 해제 안내 후 다시 불러온다.
+  - `MyGuardianPage`: 보호자 닉네임·동의를 넘기고, 동의를 기록하면 화면 상태에 반영
+  - design README에 동의 시트 규칙을 추가했다.
+- 브라우저 확인 (g16patient / Test1234!, 보호자 보호십육과 연결, 전부 비공개·동의 없음에서 시작)
+  1. 마이페이지 > 보호자 연결 화면에서 식사를 '보기만'으로 바꾸고 "저장" → 시트 "건강정보를 보호십육님에게 보여줄까요?"가 뜨고 X에 포커스. 체크 전 "동의하고 저장"은 비활성이다.
+  2. "취소" → 시트가 닫히고 서버는 전부 PRIVATE, `consent: null` 그대로다.
+  3. 다시 "저장" → 체크 → "동의하고 저장" → 시트가 닫히고 버튼이 "바꾼 내용이 없어요". 서버에 식사 VIEW, 동의(문서 2026-12-10, 시각)가 저장됐다.
+  4. 배변을 '수정 가능'으로 바꾸고 "저장" → 시트 없이 바로 저장되고 "공개 범위를 저장했어요" 토스트. 동의 시각은 그대로다.
+  5. 화면을 연 채로 API로 연결 해제 → 새 초대 코드 → g16guardian이 다시 연결(서버: 전부 PRIVATE, 동의 없음). 화면에서 수면을 '보기만'으로 바꾸고 "저장" → 409를 받아 시트가 다시 뜨고 서버는 그대로 비공개다. 체크 → "동의하고 저장" → 식사 VIEW·배변 EDIT·수면 VIEW와 새 동의가 저장됐다.
+- `npm run lint`, `npm run build` 통과. `./gradlew test --rerun` 1519개 통과.
+- G26을 `passes: true`로 바꿨다.
+
+**결정한 것**
+- consent.md 문구를 확정했다. 동의 내역은 지우지 않고(보관 기간은 출시 전 회원 탈퇴 처리와 함께 정한다), 문서가 바뀌어도 이미 동의한 연결에는 다시 받지 않는다. (개발자 결정, 2026-12-11)
+- 동의창은 가운데 확인창이 아니라 BottomSheet로 띄운다. 항목 표와 목록이 길어 안에서 스크롤해야 하기 때문이다.
+
+**다음 할 일**
+- G25(전체 시나리오 확인과 docs/STATUS.md 갱신). 시나리오에 동의 단계를 넣는다.
+- 테스트 계정 상태: g16patient(지십육)는 g16guardian과 2026-12-11에 다시 연결됐고, 식사 VIEW·배변 EDIT·수면 VIEW, 동의 있음. g16guardian의 다른 환자 이십은 그대로다.

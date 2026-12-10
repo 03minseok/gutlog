@@ -1,9 +1,12 @@
 package com.gutlog.domain.guardian.controller;
 
+import com.gutlog.domain.guardian.dto.request.GuardianConsentRequest;
 import com.gutlog.domain.guardian.dto.request.UpdateGuardianAccessRequest;
 import com.gutlog.domain.guardian.dto.response.GuardianAccessResponse;
+import com.gutlog.domain.guardian.dto.response.GuardianConsentResponse;
 import com.gutlog.domain.guardian.dto.response.InviteCodeResponse;
 import com.gutlog.domain.guardian.dto.response.MyGuardianResponse;
+import com.gutlog.domain.guardian.service.GuardianConsentService;
 import com.gutlog.domain.guardian.service.GuardianInviteCodeService;
 import com.gutlog.domain.guardian.service.GuardianLinkService;
 import com.gutlog.global.response.ApiResponse;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.*;
 public class MyGuardianController {
 	private final GuardianInviteCodeService inviteCodeService;
 	private final GuardianLinkService linkService;
+	private final GuardianConsentService consentService;
 
 	//연결된 보호자 (연결이 없으면 null)
 	@GetMapping
@@ -40,6 +44,13 @@ public class MyGuardianController {
 	public ApiResponse<GuardianAccessResponse> updateAccess(@AuthenticationPrincipal Long userId,
 			@Valid @RequestBody UpdateGuardianAccessRequest request) {
 		return ApiResponse.success(linkService.updateAccess(userId, request));
+	}
+
+	//건강정보 공개 동의 (현재 연결, design.md 8장)
+	@PostMapping("/consent")
+	public ApiResponse<GuardianConsentResponse> agreeConsent(@AuthenticationPrincipal Long userId,
+			@Valid @RequestBody GuardianConsentRequest request) {
+		return ApiResponse.success(consentService.agree(userId, request));
 	}
 
 	//현재 초대 코드 (유효한 코드가 없으면 null)

@@ -24,6 +24,7 @@ const POLL_INTERVAL_MS = 5000
  * - 보호자가 없으면 초대 코드를 받아 보여주고, 코드가 살아 있는 동안 5초마다 연결됐는지 확인한다.
  *   화면이 가려져 있으면(다른 탭) 확인하지 않는다. 연결되면 바로 "연결된 보호자"로 바뀐다.
  * - 보호자가 있으면 닉네임·연결한 날·연결 해제, 그 아래 기록 종류별 공개 범위(저장 버튼으로 반영).
+ *   이번 연결에서 처음 공개할 때는 건강정보 공개 동의 시트를 먼저 띄운다.
  */
 export function MyGuardianPage() {
   const { user } = useAuth()
@@ -41,6 +42,11 @@ export function MyGuardianPage() {
       cancelled = true
     }
   }, [reloadKey])
+
+  /** 연결된 보호자 정보 일부만 바꾼다 (공개 범위 저장, 동의 기록) */
+  function patchGuardian(patch: Partial<MyGuardian>) {
+    setState((prev) => (prev.status === 'ready' && prev.guardian ? { ...prev, guardian: { ...prev.guardian, ...patch } } : prev))
+  }
 
   function reload() {
     setState({ status: 'loading' })
@@ -119,7 +125,10 @@ export function MyGuardianPage() {
               <ConnectedGuardianSection guardian={state.guardian} onDisconnected={reload} />
               <GuardianAccessSection
                 access={state.guardian.access}
-                onSaved={(access) => setState((prev) => (prev.status === 'ready' && prev.guardian ? { ...prev, guardian: { ...prev.guardian, access } } : prev))}
+                guardianNickname={state.guardian.guardianNickname}
+                consent={state.guardian.consent}
+                onSaved={(access) => patchGuardian({ access })}
+                onConsentChange={(consent) => patchGuardian({ consent })}
                 onLinkGone={reload}
               />
             </>

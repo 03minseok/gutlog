@@ -22,6 +22,21 @@ export interface MyGuardian {
   /** 'yyyy-MM-ddTHH:mm:ss' */
   connectedAt: string
   access: GuardianAccess
+  /** 이번 연결에서 한 건강정보 공개 동의. 아직 없으면 null (재연결하면 다시 null) */
+  consent: GuardianConsent | null
+}
+
+/**
+ * 건강정보 공개 동의 문서 버전. 서버 GuardianShareConsent.CURRENT_DOCUMENT_VERSION, docs/guardian/consent.md와 같아야 한다.
+ * 문구를 바꾸면 세 곳을 함께 바꾼다.
+ */
+export const CONSENT_DOCUMENT_VERSION = '2026-12-10'
+
+/** 환자가 동의한 문서 버전과 시각 */
+export interface GuardianConsent {
+  documentVersion: string
+  /** 'yyyy-MM-ddTHH:mm:ss' */
+  consentedAt: string
 }
 
 /** 초대 코드. 영문 대문자와 숫자 6자리, 10분 유효, 1회용 */
@@ -54,7 +69,14 @@ export const myGuardianApi = {
   /** 발급·재발급 (재발급하면 이전 코드는 못 쓴다). 이미 보호자가 연결돼 있으면 409 */
   issueInviteCode: () => unwrap(api.post<ApiResponse<InviteCode>>('/my-guardian/invite-code')),
 
-  /** 공개 범위 변경. 5종 모두 보내는 전체 교체. 연결이 없으면 404 */
+  /**
+   * 건강정보 공개 동의. 이번 연결에 같은 버전 동의가 있으면 새로 만들지 않고 그것을 돌려준다.
+   * 문서 버전이 서버와 다르면 400, 연결이 없으면 404
+   */
+  agreeConsent: () =>
+    unwrap(api.post<ApiResponse<GuardianConsent>>('/my-guardian/consent', { documentVersion: CONSENT_DOCUMENT_VERSION })),
+
+  /** 공개 범위 변경. 5종 모두 보내는 전체 교체. 연결이 없으면 404, 하나라도 여는데 동의가 없으면 409 */
   updateAccess: (access: GuardianAccess) => unwrap(api.put<ApiResponse<GuardianAccess>>('/my-guardian/access', access)),
 }
 
