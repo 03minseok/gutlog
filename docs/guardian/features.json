@@ -279,7 +279,7 @@
       "./gradlew test --rerun, npm run lint, npm run build 통과",
       "docs/STATUS.md에 보호자 연결 완료가 적혀 있다"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "G26",
