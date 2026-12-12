@@ -34,6 +34,6 @@ public class MedicationLogController {
 	@PostMapping("/{userMedicineId}/{takenDate}/{doseNumber}/toggle")
 	public ApiResponse<MedicationToggleResponse> toggleMedicationLog(@AuthenticationPrincipal Long userId, @PathVariable Long userMedicineId,
 																	 @PathVariable LocalDate takenDate, @PathVariable int doseNumber) {
-		return ApiResponse.success(medicationLogService.toggleMedicationLog(userId, userMedicineId, takenDate, doseNumber));
+		return ApiResponse.success(medicationLogService.toggleMedicationLog(userId, userId, userMedicineId, takenDate, doseNumber));
 	}
 }

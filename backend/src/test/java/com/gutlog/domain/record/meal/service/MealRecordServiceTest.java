@@ -92,7 +92,7 @@ class MealRecordServiceTest {
             given(foodRepository.save(any(Food.class))).willAnswer(inv -> inv.getArgument(0));
 
             MealResponse response = mealRecordService.uploadMealRecord(
-                    USER_ID, new MealCreateRequest(EATEN_AT, List.of("밥", "김치")));
+                    USER_ID, USER_ID, new MealCreateRequest(EATEN_AT, List.of("밥", "김치")));
 
             // 새 음식은 "김치" 하나만 저장
             ArgumentCaptor<Food> foodCaptor = ArgumentCaptor.forClass(Food.class);
@@ -117,7 +117,7 @@ class MealRecordServiceTest {
             given(userRepository.findById(USER_ID)).willReturn(Optional.empty());
 
             assertThatThrownBy(() -> mealRecordService.uploadMealRecord(
-                    USER_ID, new MealCreateRequest(EATEN_AT, List.of("밥"))))
+                    USER_ID, USER_ID, new MealCreateRequest(EATEN_AT, List.of("밥"))))
                     .isInstanceOf(BusinessException.class)
                     .extracting(MealRecordServiceTest::errorCodeOf)
                     .isEqualTo(ErrorCode.USER_NOT_FOUND);
@@ -290,11 +290,12 @@ class MealRecordServiceTest {
             MealRecord meal = meal(10L, user, EATEN_AT);
             LocalDateTime newTime = EATEN_AT.plusHours(1);
             given(mealRecordRepository.findById(10L)).willReturn(Optional.of(meal));
+            given(userRepository.findById(USER_ID)).willReturn(Optional.of(user));
             given(foodRepository.findByUserIdAndName(USER_ID, "죽")).willReturn(Optional.empty());
             given(foodRepository.save(any(Food.class))).willAnswer(inv -> inv.getArgument(0));
 
             MealResponse response = mealRecordService.editMealRecord(
-                    USER_ID, 10L, new MealCreateRequest(newTime, List.of("죽")));
+                    USER_ID, USER_ID, 10L, new MealCreateRequest(newTime, List.of("죽")));
 
             assertThat(meal.getEatenAt()).isEqualTo(newTime);
             var order = inOrder(mealFoodRepository);
@@ -311,7 +312,7 @@ class MealRecordServiceTest {
             given(mealRecordRepository.findById(10L)).willReturn(Optional.of(meal));
 
             assertThatThrownBy(() -> mealRecordService.editMealRecord(
-                    USER_ID, 10L, new MealCreateRequest(EATEN_AT.plusHours(1), List.of("죽"))))
+                    USER_ID, USER_ID, 10L, new MealCreateRequest(EATEN_AT.plusHours(1), List.of("죽"))))
                     .extracting(MealRecordServiceTest::errorCodeOf)
                     .isEqualTo(ErrorCode.MEAL_RECORD_NOT_FOUND);
 

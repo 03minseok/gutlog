@@ -13,7 +13,8 @@ public record UserMedicineResponse(
 		Integer dailyDoseCount,
 		Integer intervalDays,
 		BigDecimal doseAmount,
-		String doseMemo
+		String doseMemo,
+		boolean writtenByGuardian
 ) {
 	public static UserMedicineResponse fromEntity(MedicationSchedule schedule) {
 		UserMedicine userMedicine = schedule.getUserMedicine();
@@ -24,7 +25,8 @@ public record UserMedicineResponse(
 				schedule.getDailyDoseCount(),
 				schedule.getIntervalDays(),
 				schedule.getDoseAmount(),
-				schedule.getDoseMemo()
+				schedule.getDoseMemo(),
+				schedule.isWrittenByGuardian()
 		);
 	}
 }

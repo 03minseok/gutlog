@@ -1,7 +1,8 @@
 import { useSearchParams } from 'react-router'
-import { bowelApi, type Bowel, type BristolType } from '../../api/bowel'
+import type { Bowel, BristolType } from '../../api/bowel'
 import { Icon } from '../../components/Icon'
 import { splitDateTime } from '../../lib/date'
+import { useRecordApi, useRecordPermission } from '../guardian/RecordOwnerContext'
 import { DayGroup, DetailHeaderLink, DetailTop, NoMatch, PeriodCalendar, PeriodHeader, RangeStatus, RecordDot } from '../record/CategoryDetail'
 import { groupByDate, useRangeParams, useRangeRecords, useSetParams, type RangeState } from '../record/detail'
 import { EmptyBox, EmptyWithLink } from '../record/RecordSection'
@@ -48,6 +49,7 @@ function BowelMark({ bleeding }: { bleeding: boolean }) {
  * - 달력 제목을 누르면 주 → 월 → 년으로 범위를 넓힌다.
  * - 필터(혈변 · 통증 n 이상 · 형태)는 달력에 잡힌 범위(고른 날이 있으면 그날) 안에서 거른다. 필터 중에는 달력 표시도 맞는 기록만.
  * 기록 자체에 대한 정보만 둔다. 해석한 값(평균, 혈변 일수 등)은 분석 탭에서 보여준다.
+ * 보호자가 '보기만'이면 "＋ 추가"·빈 상태 링크가 없고 카드도 누를 수 없다(메모는 전부 보인다).
  * 혈변은 빨강 + 물방울 + 문구로 알린다. (달력은 물방울, 기간 줄·날짜 묶음은 혈변 배지)
  */
 export function BowelDetailPage() {
@@ -55,6 +57,8 @@ export function BowelDetailPage() {
   const [filter, setFilter] = useBowelFilter()
   const filtering = isFilterActive(filter)
 
+  const { bowel: bowelApi } = useRecordApi()
+  const { canEdit } = useRecordPermission()('bowel')
   const { state, loadingMore, reload } = useRangeRecords(bowelApi.listByPeriod, start, end < today ? end : today, '배변 기록을 불러오지 못했어요')
   // 범위를 옮기는 동안 남아 있는 이전 범위 목록은 보여주지 않는다.
   const rangeState: RangeState<Bowel> = loadingMore ? { status: 'loading' } : state
@@ -79,7 +83,7 @@ export function BowelDetailPage() {
 
   return (
     <div className="flex flex-col">
-      <DetailTop category="bowel" action={<DetailHeaderLink to="/record/bowel/new" label="추가" icon="add" ariaLabel="배변 추가" />} />
+      <DetailTop category="bowel" action={canEdit && <DetailHeaderLink to="/record/bowel/new" label="추가" icon="add" ariaLabel="배변 추가" />} />
       <div className="flex flex-col gap-4 px-4 pt-3 pb-6">
         <PeriodCalendar
           mode={mode}
@@ -125,25 +129,25 @@ export function BowelDetailPage() {
             <EmptyBox>
               <EmptyWithLink
                 message={selected ? '이 날 배변 기록이 없어요' : '이 기간 배변 기록이 없어요'}
-                to={selected ? `/record/bowel/new?date=${selected}` : '/record/bowel/new'}
+                to={!canEdit ? null : selected ? `/record/bowel/new?date=${selected}` : '/record/bowel/new'}
                 label="배변 기록하기"
               />
             </EmptyBox>
           }
         />
         {scope.length > 0 && shown.length === 0 && <NoMatch message="조건에 맞는 배변 기록이 없어요" />}
-        {selected ? <BowelCards bowels={shown} /> : <BowelGroups bowels={shown} />}
+        {selected ? <BowelCards bowels={shown} readOnly={!canEdit} /> : <BowelGroups bowels={shown} readOnly={!canEdit} />}
       </div>
     </div>
   )
 }
 
-function BowelCards({ bowels }: { bowels: Bowel[] }) {
+function BowelCards({ bowels, readOnly }: { bowels: Bowel[]; readOnly: boolean }) {
   return (
     <ul className="flex flex-col gap-2">
       {bowels.map((bowel) => (
         <li key={bowel.id}>
-          <BowelCard bowel={bowel} />
+          <BowelCard bowel={bowel} readOnly={readOnly} />
         </li>
       ))}
     </ul>
@@ -151,7 +155,7 @@ function BowelCards({ bowels }: { bowels: Bowel[] }) {
 }
 
 /** 날짜별 묶음 (최근 날짜가 먼저). 혈변 있던 날은 날짜 줄에 혈변 배지. */
-function BowelGroups({ bowels }: { bowels: Bowel[] }) {
+function BowelGroups({ bowels, readOnly }: { bowels: Bowel[]; readOnly: boolean }) {
   return groupByDate(bowels, dateOf).map((group) => {
     const bleeding = group.items.filter((bowel) => bowel.bleeding).length
     return (
@@ -161,7 +165,7 @@ function BowelGroups({ bowels }: { bowels: Bowel[] }) {
         countLabel={`${group.items.length}회`}
         badge={bleeding > 0 && <BleedingBadge label={`혈변 ${bleeding}회`} />}
       >
-        <BowelCards bowels={group.items} />
+        <BowelCards bowels={group.items} readOnly={readOnly} />
       </DayGroup>
     )
   })

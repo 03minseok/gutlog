@@ -79,7 +79,7 @@ class BowelServiceTest {
             User user = user(USER_ID);
             given(userRepository.findById(USER_ID)).willReturn(Optional.of(user));
 
-            BowelResponse response = bowelService.createBowelRecord(USER_ID, request(BOWEL_AT));
+            BowelResponse response = bowelService.createBowelRecord(USER_ID, USER_ID, request(BOWEL_AT));
 
             ArgumentCaptor<BowelRecord> captor = ArgumentCaptor.forClass(BowelRecord.class);
             verify(bowelRecordRepository).save(captor.capture());
@@ -103,7 +103,7 @@ class BowelServiceTest {
         void userNotFound() {
             given(userRepository.findById(USER_ID)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> bowelService.createBowelRecord(USER_ID, request(BOWEL_AT)))
+            assertThatThrownBy(() -> bowelService.createBowelRecord(USER_ID, USER_ID, request(BOWEL_AT)))
                     .isInstanceOf(BusinessException.class)
                     .extracting(BowelServiceTest::errorCodeOf)
                     .isEqualTo(ErrorCode.USER_NOT_FOUND);
@@ -214,8 +214,9 @@ class BowelServiceTest {
             BowelRecord bowel = bowel(10L, user(USER_ID), BOWEL_AT);
             LocalDateTime newTime = BOWEL_AT.plusHours(1);
             given(bowelRecordRepository.findById(10L)).willReturn(Optional.of(bowel));
+            given(userRepository.findById(USER_ID)).willReturn(Optional.of(bowel.getUser()));
 
-            BowelResponse response = bowelService.editBowelRecord(USER_ID, 10L, request(newTime));
+            BowelResponse response = bowelService.editBowelRecord(USER_ID, USER_ID, 10L, request(newTime));
 
             assertThat(bowel.getBowelAt()).isEqualTo(newTime);
             assertThat(bowel.getBleeding()).isTrue();
@@ -232,7 +233,7 @@ class BowelServiceTest {
             BowelRecord bowel = bowel(10L, user(OTHER_USER_ID), BOWEL_AT);
             given(bowelRecordRepository.findById(10L)).willReturn(Optional.of(bowel));
 
-            assertThatThrownBy(() -> bowelService.editBowelRecord(USER_ID, 10L, request(BOWEL_AT.plusHours(1))))
+            assertThatThrownBy(() -> bowelService.editBowelRecord(USER_ID, USER_ID, 10L, request(BOWEL_AT.plusHours(1))))
                     .extracting(BowelServiceTest::errorCodeOf)
                     .isEqualTo(ErrorCode.BOWEL_RECORD_NOT_FOUND);
 

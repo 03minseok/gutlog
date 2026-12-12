@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router'
 import { AuthProvider } from './auth/AuthProvider'
 import { GuestOnly, RequireAdmin, RequireAuth } from './auth/RequireAuth'
 import { ToastProvider } from './components/toast/ToastProvider'
@@ -6,6 +6,13 @@ import { AdminMedicineFormPage } from './features/admin/AdminMedicineFormPage'
 import { AdminMedicinesPage } from './features/admin/AdminMedicinesPage'
 import { BowelDetailPage } from './features/bowel/BowelDetailPage'
 import { BowelFormPage } from './features/bowel/BowelFormPage'
+import { GUARDIAN_CONNECT_PATH, GUARDIAN_PATIENTS_PATH, MY_GUARDIAN_PATH } from './features/guardian/paths'
+import { GuardianConnectPage } from './features/guardian/GuardianConnectPage'
+import { GuardianPatientsPage } from './features/guardian/GuardianPatientsPage'
+import { MyGuardianPage } from './features/guardian/MyGuardianPage'
+import { RecordOwnerProvider } from './features/guardian/RecordOwnerProvider'
+import { RequireGuardianLink } from './features/guardian/RequireGuardianLink'
+import { RequireRecordPermission } from './features/guardian/RequireRecordPermission'
 import { HomePage } from './features/home/HomePage'
 import { MealDetailPage } from './features/meal/MealDetailPage'
 import { MealFormPage } from './features/meal/MealFormPage'
@@ -14,9 +21,12 @@ import { MyMedicinesPage } from './features/medication/MyMedicinesPage'
 import { UserMedicineFormPage } from './features/medication/UserMedicineFormPage'
 import { MyPage } from './features/mypage/MyPage'
 import { RecordPage } from './features/record/RecordPage'
+import { SleepDetailPage } from './features/sleep/SleepDetailPage'
 import { StatsPage } from './features/stats/StatsPage'
 import { LoginPage } from './features/user/LoginPage'
 import { SignupPage } from './features/user/SignupPage'
+import { WEIGHT_PATH } from './features/weight/constants'
+import { WeightPage } from './features/weight/WeightPage'
 import { FullScreenLayout, RecordFormLayout, TabLayout } from './layouts/TabLayout'
 
 export default function App() {
@@ -31,32 +41,71 @@ export default function App() {
             </Route>
 
             <Route element={<RequireAuth />}>
-              <Route element={<TabLayout />}>
-                <Route index element={<HomePage />} />
-                <Route path="/record" element={<RecordPage />} />
-                <Route path="/stats" element={<StatsPage />} />
-                <Route path="/mypage" element={<MyPage />} />
-                {/* 기록 종류별 상세 */}
-                <Route path="/record/meal" element={<MealDetailPage />} />
-                <Route path="/record/bowel" element={<BowelDetailPage />} />
-                <Route path="/record/medication" element={<MedicationDetailPage />} />
-                <Route path="/record/medication/medicines" element={<MyMedicinesPage />} />
-              </Route>
-              {/* 기록·약 입력 화면: 전체 화면이지만 하단 탭은 보인다. */}
-              <Route element={<RecordFormLayout />}>
-                <Route path="/record/meal/new" element={<MealFormPage />} />
-                <Route path="/record/meal/:id/edit" element={<MealFormPage />} />
-                <Route path="/record/bowel/new" element={<BowelFormPage />} />
-                <Route path="/record/bowel/:id/edit" element={<BowelFormPage />} />
-                <Route path="/record/medication/medicines/new" element={<UserMedicineFormPage />} />
-                <Route path="/record/medication/medicines/:id/edit" element={<UserMedicineFormPage />} />
-              </Route>
-
-              <Route element={<RequireAdmin />}>
+              {/* 기록 화면이 볼 대상(나 또는 보호자가 고른 환자). 로그아웃하면 함께 사라진다. */}
+              <Route
+                element={
+                  <RecordOwnerProvider>
+                    <Outlet />
+                  </RecordOwnerProvider>
+                }
+              >
+                {/* 보호자의 초대 코드 입력: 연결 전에도 들어올 수 있어야 해서 아래 가드 밖에 둔다. */}
                 <Route element={<FullScreenLayout />}>
-                  <Route path="/admin/medicines" element={<AdminMedicinesPage />} />
-                  <Route path="/admin/medicines/new" element={<AdminMedicineFormPage />} />
-                  <Route path="/admin/medicines/:id/edit" element={<AdminMedicineFormPage />} />
+                  <Route path={GUARDIAN_CONNECT_PATH} element={<GuardianConnectPage />} />
+                </Route>
+
+                {/* 연결된 환자가 없는 보호자는 어디로 가든 코드 입력 화면으로 보낸다. */}
+                <Route element={<RequireGuardianLink />}>
+                  <Route element={<TabLayout />}>
+                    <Route index element={<HomePage />} />
+                    <Route path="/record" element={<RecordPage />} />
+                    <Route path="/stats" element={<StatsPage />} />
+                    <Route path="/mypage" element={<MyPage />} />
+                    <Route path={MY_GUARDIAN_PATH} element={<MyGuardianPage />} />
+                    <Route path={GUARDIAN_PATIENTS_PATH} element={<GuardianPatientsPage />} />
+                    {/* 기록 종류별 상세. 보호자는 그 종류가 공개(보기만 이상)일 때만 들어온다. */}
+                    <Route element={<RequireRecordPermission type="weight" need="view" />}>
+                      <Route path={WEIGHT_PATH} element={<WeightPage />} />
+                    </Route>
+                    <Route element={<RequireRecordPermission type="meal" need="view" />}>
+                      <Route path="/record/meal" element={<MealDetailPage />} />
+                    </Route>
+                    <Route element={<RequireRecordPermission type="bowel" need="view" />}>
+                      <Route path="/record/bowel" element={<BowelDetailPage />} />
+                    </Route>
+                    <Route element={<RequireRecordPermission type="medication" need="view" />}>
+                      <Route path="/record/medication" element={<MedicationDetailPage />} />
+                    </Route>
+                    <Route element={<RequireRecordPermission type="medication" need="edit" fallback="/record/medication" />}>
+                      <Route path="/record/medication/medicines" element={<MyMedicinesPage />} />
+                    </Route>
+                    <Route element={<RequireRecordPermission type="sleep" need="view" />}>
+                      <Route path="/record/sleep" element={<SleepDetailPage />} />
+                    </Route>
+                  </Route>
+                  {/* 기록·약 입력 화면: 전체 화면이지만 하단 탭은 보인다. 보호자는 '수정 가능'일 때만 들어온다. */}
+                  <Route element={<RecordFormLayout />}>
+                    <Route element={<RequireRecordPermission type="meal" need="edit" fallback="/record/meal" />}>
+                      <Route path="/record/meal/new" element={<MealFormPage />} />
+                      <Route path="/record/meal/:id/edit" element={<MealFormPage />} />
+                    </Route>
+                    <Route element={<RequireRecordPermission type="bowel" need="edit" fallback="/record/bowel" />}>
+                      <Route path="/record/bowel/new" element={<BowelFormPage />} />
+                      <Route path="/record/bowel/:id/edit" element={<BowelFormPage />} />
+                    </Route>
+                    <Route element={<RequireRecordPermission type="medication" need="edit" fallback="/record/medication" />}>
+                      <Route path="/record/medication/medicines/new" element={<UserMedicineFormPage />} />
+                      <Route path="/record/medication/medicines/:id/edit" element={<UserMedicineFormPage />} />
+                    </Route>
+                  </Route>
+
+                  <Route element={<RequireAdmin />}>
+                    <Route element={<FullScreenLayout />}>
+                      <Route path="/admin/medicines" element={<AdminMedicinesPage />} />
+                      <Route path="/admin/medicines/new" element={<AdminMedicineFormPage />} />
+                      <Route path="/admin/medicines/:id/edit" element={<AdminMedicineFormPage />} />
+                    </Route>
+                  </Route>
                 </Route>
               </Route>
             </Route>

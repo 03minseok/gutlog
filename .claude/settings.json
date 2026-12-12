@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(**/CLAUDE.md)",
+      "Read(**/.env)",
+      "Bash(git push:*)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node .claude/hooks/check-claude-md.mjs" }
+        ]
+      }
+    ]
+  }
+}

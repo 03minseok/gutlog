@@ -19,6 +19,8 @@ interface RecordFormScreenProps {
   onClose: () => void
   /** 헤더 오른쪽 (예: 수정 화면의 삭제 버튼) */
   action?: ReactNode
+  /** 보호자가 환자 대신 기록할 때 환자 닉네임. 주면 헤더 아래에 "{환자}님의 기록으로 저장돼요" 띠를 둔다. */
+  ownerName?: string | null
   children: ReactNode
 }
 
@@ -27,7 +29,7 @@ interface RecordFormScreenProps {
  * 헤더 52px(border-b gray-200): 닫기 + 카테고리 아이콘 + 제목, 수정 화면이면 오른쪽에 삭제.
  * 닫기는 보던 화면으로 돌아간다. (components/recordForm.ts)
  */
-export function RecordFormScreen({ category, title, onClose, action, children }: RecordFormScreenProps) {
+export function RecordFormScreen({ category, title, onClose, action, ownerName, children }: RecordFormScreenProps) {
   const { icon, color } = CATEGORY[category]
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-white">
@@ -44,6 +46,14 @@ export function RecordFormScreen({ category, title, onClose, action, children }:
         <h1 className="ml-1 text-section font-bold">{title}</h1>
         {action}
       </header>
+      {ownerName && (
+        <p className="flex flex-none items-center gap-1.5 bg-sky-100 px-4 py-2 text-label text-sky-800">
+          <Icon name="person" size={18} className="flex-none" />
+          <span className="min-w-0 truncate">
+            <span className="font-bold">{ownerName}</span>님의 기록으로 저장돼요
+          </span>
+        </p>
+      )}
       {children}
     </div>
   )
@@ -150,6 +160,28 @@ export function DateTimeFields({ date, time, maxDate, onDateChange, onTimeChange
 }
 
 const FUTURE_DATE_MESSAGE = '미래 날짜는 기록할 수 없어요'
+
+/** 날짜만 고르는 칸 (체중처럼 시각 없이 날짜로 기록할 때). DateTimeFields의 날짜 칸과 같은 모양이다. */
+export function DateField({ label, date, maxDate, onChange }: { label: string; date: string; maxDate: string; onChange: (date: string) => void }) {
+  const dateError = isFutureDate(date, maxDate) ? FUTURE_DATE_MESSAGE : null
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-label font-semibold text-gray-700">{label}</span>
+      <PickerField icon="calendar_today" display={date ? formatDateWithDay(date) : '날짜 선택'} invalid={dateError !== null}>
+        <input
+          type="date"
+          aria-label={label}
+          value={date}
+          max={maxDate}
+          required
+          onChange={(e) => onChange(e.target.value)}
+          className="picker-input absolute inset-0 h-full w-full opacity-0"
+        />
+      </PickerField>
+      {dateError && <FieldHint tone="error">{dateError}</FieldHint>}
+    </div>
+  )
+}
 
 interface TimeToolsFieldsProps {
   date: string

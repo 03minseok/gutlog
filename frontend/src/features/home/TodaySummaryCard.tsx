@@ -1,16 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { bowelApi } from '../../api/bowel'
-import { mealApi } from '../../api/meal'
-import { medicationApi } from '../../api/medication'
 import { Icon } from '../../components/Icon'
 import { useRecordFormLinkState } from '../../components/recordForm'
 import { splitDateTime } from '../../lib/date'
+import { useRecordApi, useRecordPermission } from '../guardian/RecordOwnerContext'
+import { SLEEP_PATH, formatSleep } from '../sleep/sleep'
 
 /** 요청 하나의 상태. 로딩·실패·결과를 화면에서 구분해 보여준다. */
 type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'ready'; value: T }
 
 const LOADING = { status: 'loading' } as const
+
+/** 보이는 칸 수(1~3)에 맞는 열 수. Tailwind가 찾을 수 있게 클래스 이름을 그대로 적는다. */
+const GRID_COLS: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-3' }
 const FAILED = { status: 'error' } as const
 
 interface BowelSummary {
@@ -29,43 +31,64 @@ interface BowelSummary {
  *   ＋: 식사·배변 → 입력 화면, 복약 → 기록 탭(복약은 따로 입력 화면 없이 섹션에서 체크한다).
  * - 오른쪽 위 "바로가기"는 기록 탭(오늘)으로 이동한다.
  * - 오늘 혈변 기록이 있으면 카드 아래에 혈변 줄(물방울 아이콘 + 횟수 + 마지막 시각)을 보여준다.
+ * - 맨 아래 수면 한 줄: 오늘 일어나기까지 잔 시간(오늘 날짜 기록). 누르면 수면 상세 화면.
+ * - 보호자는 공개된 종류만 보여주고 비공개 종류는 요청하지 않는다. 칸이 줄면 남은 칸이 폭을 나눈다.
+ *   ＋는 '수정 가능'일 때만 둔다. (보여줄 종류가 하나도 없으면 홈이 이 카드를 그리지 않는다)
  */
 export function TodaySummaryCard({ today }: { today: string }) {
   const [meal, setMeal] = useState<Load<number>>(LOADING)
   const [medication, setMedication] = useState<Load<{ taken: number; total: number }>>(LOADING)
   const [bowel, setBowel] = useState<Load<BowelSummary>>(LOADING)
+  /** 오늘 수면 시간(분). 기록이 없으면 null */
+  const [sleep, setSleep] = useState<Load<number | null>>(LOADING)
+  const { meal: mealApi, bowel: bowelApi, medication: medicationApi, sleep: sleepApi } = useRecordApi()
+  const can = useRecordPermission()
+  const mealPerm = can('meal')
+  const bowelPerm = can('bowel')
+  const medicationPerm = can('medication')
+  const sleepPerm = can('sleep')
 
   useEffect(() => {
     let cancelled = false
-    // 401은 인터셉터가 처리한다.
-    mealApi
-      .listByPeriod(today, today)
-      .then((meals) => !cancelled && setMeal({ status: 'ready', value: meals.length }))
-      .catch(() => !cancelled && setMeal(FAILED))
-    medicationApi
-      .daily(today)
-      .then(
-        (daily) =>
-          !cancelled && setMedication({ status: 'ready', value: { taken: daily.dailyTakenCount, total: daily.dailyTotalCount } }),
-      )
-      .catch(() => !cancelled && setMedication(FAILED))
-    bowelApi
-      .listByPeriod(today, today)
-      .then((bowels) => {
-        if (cancelled) return
-        const bleeding = bowels.filter((b) => b.bleeding)
-        // 기간 조회 결과는 시각 순으로 정렬되어 온다.
-        const last = bleeding.at(-1)
-        setBowel({
-          status: 'ready',
-          value: { count: bowels.length, bleeding: bleeding.length, lastBleedingTime: last ? splitDateTime(last.bowelAt).time : null },
+    // 401은 인터셉터가 처리한다. 보이지 않는 종류는 요청하지 않는다(보호자에게는 404).
+    if (mealPerm.canView)
+      mealApi
+        .listByPeriod(today, today)
+        .then((meals) => !cancelled && setMeal({ status: 'ready', value: meals.length }))
+        .catch(() => !cancelled && setMeal(FAILED))
+    if (medicationPerm.canView)
+      medicationApi
+        .daily(today)
+        .then(
+          (daily) =>
+            !cancelled && setMedication({ status: 'ready', value: { taken: daily.dailyTakenCount, total: daily.dailyTotalCount } }),
+        )
+        .catch(() => !cancelled && setMedication(FAILED))
+    if (bowelPerm.canView)
+      bowelApi
+        .listByPeriod(today, today)
+        .then((bowels) => {
+          if (cancelled) return
+          const bleeding = bowels.filter((b) => b.bleeding)
+          // 기간 조회 결과는 시각 순으로 정렬되어 온다.
+          const last = bleeding.at(-1)
+          setBowel({
+            status: 'ready',
+            value: { count: bowels.length, bleeding: bleeding.length, lastBleedingTime: last ? splitDateTime(last.bowelAt).time : null },
+          })
         })
-      })
-      .catch(() => !cancelled && setBowel(FAILED))
+        .catch(() => !cancelled && setBowel(FAILED))
+    if (sleepPerm.canView)
+      sleepApi
+        .listByPeriod(today, today)
+        .then((records) => !cancelled && setSleep({ status: 'ready', value: records[0]?.sleepMinutes ?? null }))
+        .catch(() => !cancelled && setSleep(FAILED))
     return () => {
       cancelled = true
     }
-  }, [today])
+  }, [today, mealApi, bowelApi, medicationApi, sleepApi, mealPerm.canView, bowelPerm.canView, medicationPerm.canView, sleepPerm.canView])
+
+  const columnCount = [mealPerm, bowelPerm, medicationPerm].filter((p) => p.canView).length
 
   return (
     <section className="flex flex-col gap-3.5 rounded-card border border-gray-200 bg-white px-4 pt-3 pb-4" aria-labelledby="today-summary">
@@ -81,22 +104,30 @@ export function TodaySummaryCard({ today }: { today: string }) {
           <Icon name="chevron_right" size={18} />
         </Link>
       </div>
-      <div className="grid grid-cols-3 gap-2">
-        <Column detailTo="/record/meal" addTo="/record/meal/new" icon="restaurant" label="식사" addLabel="식사 기록하기" color="text-meal" className="bg-meal-bg">
-          <Value load={meal} render={(count) => <Count value={count} unit="회" />} />
-        </Column>
-        <Column detailTo="/record/bowel" addTo="/record/bowel/new" icon="waves" label="배변" addLabel="배변 기록하기" color="text-bowel" className="bg-bowel-bg">
-          <Value load={bowel} render={({ count }) => <Count value={count} unit="회" />} />
-        </Column>
-        <Column detailTo="/record/medication" addTo="/record" icon="medication" label="복약" addLabel="오늘 복약 체크하기" color="text-med" className="bg-med-bg">
-          <Value
-            load={medication}
-            render={({ taken, total }) =>
-              total === 0 ? <Empty note="약 없음" /> : <Count value={taken} unit={`/ ${total}`} />
-            }
-          />
-        </Column>
-      </div>
+      {columnCount > 0 && (
+        <div className={`grid gap-2 ${GRID_COLS[columnCount]}`}>
+          {mealPerm.canView && (
+            <Column detailTo="/record/meal" addTo={mealPerm.canEdit ? '/record/meal/new' : null} icon="restaurant" label="식사" addLabel="식사 기록하기" color="text-meal" className="bg-meal-bg">
+              <Value load={meal} render={(count) => <Count value={count} unit="회" />} />
+            </Column>
+          )}
+          {bowelPerm.canView && (
+            <Column detailTo="/record/bowel" addTo={bowelPerm.canEdit ? '/record/bowel/new' : null} icon="waves" label="배변" addLabel="배변 기록하기" color="text-bowel" className="bg-bowel-bg">
+              <Value load={bowel} render={({ count }) => <Count value={count} unit="회" />} />
+            </Column>
+          )}
+          {medicationPerm.canView && (
+            <Column detailTo="/record/medication" addTo={medicationPerm.canEdit ? '/record' : null} icon="medication" label="복약" addLabel="오늘 복약 체크하기" color="text-med" className="bg-med-bg">
+              <Value
+                load={medication}
+                render={({ taken, total }) =>
+                  total === 0 ? <Empty note="약 없음" /> : <Count value={taken} unit={`/ ${total}`} />
+                }
+              />
+            </Column>
+          )}
+        </div>
+      )}
 
       {bowel.status === 'ready' && bowel.value.bleeding > 0 && (
         <p className="flex min-h-11 items-center gap-2 rounded-tile bg-blood-bg px-3 text-body">
@@ -109,7 +140,37 @@ export function TodaySummaryCard({ today }: { today: string }) {
           )}
         </p>
       )}
+
+      {sleepPerm.canView && <SleepRow load={sleep} />}
     </section>
+  )
+}
+
+/**
+ * 수면 한 줄 (rounded-tile, gray-100 면, min-h-11). 수면은 카테고리 색이 없어 회색 면으로 둔다.
+ * 아이콘 + "수면" + 오른쪽 값("7시간 30분" / "기록 없음" / "불러오지 못함") + ›. 줄 전체가 수면 상세 화면 링크.
+ */
+function SleepRow({ load }: { load: Load<number | null> }) {
+  const valueText = load.status === 'ready' ? (load.value === null ? '기록 없음' : formatSleep(load.value)) : load.status === 'error' ? '불러오지 못함' : null
+  return (
+    <Link
+      to={SLEEP_PATH}
+      aria-label={`수면 ${valueText ?? '불러오는 중'}, 자세히 보기`}
+      className="flex min-h-11 items-center gap-2 rounded-tile bg-gray-100 pr-2 pl-3 text-body focus-visible:ring-2 focus-visible:ring-sky-700 focus-visible:outline-none"
+    >
+      <Icon name="bedtime" size={18} className="flex-none text-gray-700" />
+      <span className="font-semibold text-gray-700">수면</span>
+      <span className="ml-auto flex items-center">
+        {load.status === 'loading' ? (
+          <span className="block h-4 w-16 animate-pulse rounded-input bg-white/70" />
+        ) : load.status === 'ready' && load.value !== null ? (
+          <b className="font-bold text-ink tabular-nums">{valueText}</b>
+        ) : (
+          <span className="text-label font-semibold text-gray-500">{valueText}</span>
+        )}
+      </span>
+      <Icon name="chevron_right" size={18} className="flex-none text-gray-400" />
+    </Link>
   )
 }
 
@@ -124,8 +185,8 @@ function Value<T>({ load, render }: { load: Load<T>; render: (value: T) => React
 interface ColumnProps {
   /** 칸 윗줄을 누르면 갈 상세 화면 */
   detailTo: string
-  /** ＋를 누르면 갈 곳 (입력 화면 또는 기록 탭) */
-  addTo: string
+  /** ＋를 누르면 갈 곳 (입력 화면 또는 기록 탭). null이면 ＋를 두지 않는다(보호자, '보기만') */
+  addTo: string | null
   icon: string
   label: string
   /** ＋ 버튼의 화면 낭독기용 이름 (예: "식사 기록하기") */
@@ -155,16 +216,18 @@ function Column({ detailTo, addTo, icon, label, addLabel, color, className, chil
       </Link>
       <div className="flex h-7 items-center justify-between gap-1">
         {children}
-        <Link
-          to={addTo}
-          state={addTo.startsWith('/record/') ? formLinkState : undefined}
-          aria-label={addLabel}
-          className="-my-2 -mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-sky-700 focus-visible:outline-none"
-        >
-          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-ink ring-1 ring-black/5">
-            <Icon name="add" size={18} />
-          </span>
-        </Link>
+        {addTo !== null && (
+          <Link
+            to={addTo}
+            state={addTo.startsWith('/record/') ? formLinkState : undefined}
+            aria-label={addLabel}
+            className="-my-2 -mr-2 flex h-11 w-11 flex-none items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-sky-700 focus-visible:outline-none"
+          >
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-ink ring-1 ring-black/5">
+              <Icon name="add" size={18} />
+            </span>
+          </Link>
+        )}
       </div>
     </div>
   )

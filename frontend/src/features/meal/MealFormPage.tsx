@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useParams, useSearchParams } from 'react-router'
-import { mealApi } from '../../api/meal'
 import { isNotFound, messageOf } from '../../api/types'
 import { Button } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
@@ -10,6 +9,7 @@ import { NotFoundView } from '../../components/NotFoundView'
 import { DateTimeFields, DeleteAction, FormLoadStatus, RecordFormScreen } from '../../components/RecordFormScreen'
 import { useToast } from '../../components/toast/ToastContext'
 import { isFutureDate, isValidDateParam, splitDateTime, toDateTimeParam, toTimeValue, todayParam } from '../../lib/date'
+import { useRecordApi, useRecordOwnerName } from '../guardian/RecordOwnerContext'
 import { FoodChipInput } from './FoodChipInput'
 import { addFoods, filterFoodSuggestions } from './foods'
 import { useMyFoods } from './useMyFoods'
@@ -36,6 +36,9 @@ type LoadState =
 
 /** 식사 등록(/record/meal/new)·수정(/record/meal/:id/edit) 공용 화면. 하단 탭 없음. */
 export function MealFormPage() {
+  const { meal: mealApi } = useRecordApi()
+  // 보호자가 환자 대신 기록하면 환자 닉네임 (헤더 아래 띠·토스트에 쓴다)
+  const { name: ownerName, prefix: ownerPrefix } = useRecordOwnerName()
   const params = useParams()
   const mealId = params.id ? Number(params.id) : null
   const isEdit = mealId !== null
@@ -83,7 +86,7 @@ export function MealFormPage() {
     return () => {
       cancelled = true
     }
-  }, [mealId, invalidId])
+  }, [mealId, invalidId, mealApi])
 
   // 닫기: 보던 화면으로 돌아간다. 주소로 바로 들어왔으면 기록 탭(목록 날짜)으로. (components/recordForm.ts)
   const closeForm = useCloseRecordForm(listDate)
@@ -124,7 +127,7 @@ export function MealFormPage() {
     try {
       if (mealId !== null) await mealApi.update(mealId, body)
       else await mealApi.create(body)
-      showToast('식사를 저장했어요')
+      showToast(`${ownerPrefix}식사를 저장했어요`)
       closeForm(values.date)
     } catch (err) {
       if (isNotFound(err)) {
@@ -141,7 +144,7 @@ export function MealFormPage() {
     setDeleting(true)
     try {
       await mealApi.remove(mealId)
-      showToast('식사를 삭제했어요')
+      showToast(`${ownerPrefix}식사를 삭제했어요`)
       closeForm(listDate)
     } catch (err) {
       setConfirmOpen(false)
@@ -156,7 +159,7 @@ export function MealFormPage() {
 
   if (load.status === 'notFound') {
     return (
-      <RecordFormScreen category="meal" title={title} onClose={close}>
+      <RecordFormScreen category="meal" title={title} onClose={close} ownerName={ownerName}>
         <NotFoundView title="식사 기록을 찾을 수 없어요" onBack={close} />
       </RecordFormScreen>
     )
@@ -164,7 +167,7 @@ export function MealFormPage() {
 
   if (load.status === 'loading' || load.status === 'error') {
     return (
-      <RecordFormScreen category="meal" title={title} onClose={close}>
+      <RecordFormScreen category="meal" title={title} onClose={close} ownerName={ownerName}>
         <FormLoadStatus error={load.status === 'error' ? load.message : null} />
       </RecordFormScreen>
     )
@@ -175,6 +178,7 @@ export function MealFormPage() {
       category="meal"
       title={title}
       onClose={close}
+      ownerName={ownerName}
       action={isEdit && <DeleteAction onClick={() => setConfirmOpen(true)} disabled={submitting || deleting} />}
     >
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">

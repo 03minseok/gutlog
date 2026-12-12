@@ -181,9 +181,11 @@ export function EmptyBox({ children }: { children: ReactNode }) {
  * 빈 상태 두 줄: 안내 문구 + 아래 "＋ ○○ 기록하기" 링크 (섹션마다 같은 모양).
  * 링크는 누르는 영역이 44px이라 글자 아래위로 약 11px이 비어 있다.
  * 그래서 위 여백은 12px, 아래 여백은 2px만 둬서 보이는 여백(위·문구와 링크 사이·아래)이 모두 약 12px로 같게 한다.
+ * to가 null이면(보호자, '보기만') 링크 없이 문구만 위아래 12px 여백으로 둔다.
  */
-export function EmptyWithLink({ message, to, label }: { message: string; to: string; label: string }) {
+export function EmptyWithLink({ message, to, label }: { message: string; to: string | null; label: string }) {
   const formLinkState = useRecordFormLinkState()
+  if (to === null) return <p className="py-3">{message}</p>
   return (
     <div className="flex flex-col items-center pt-3 pb-0.5">
       <p>{message}</p>

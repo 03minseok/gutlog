@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { medicationApi, type DailyMedicationItem } from '../../api/medication'
+import type { DailyMedicationItem } from '../../api/medication'
 import { messageOf } from '../../api/types'
 import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
 import { daysBetween, formatShortDate } from '../../lib/date'
+import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
+import { useRecordApi } from '../guardian/RecordOwnerContext'
 import { formatDose, medicineTitle, scheduleSummary } from './constants'
 import { canToggleDose, visibleDoses } from './doses'
 
@@ -15,14 +17,17 @@ interface MedicationDayCardProps {
   onChanged: () => void
   /** true면 카드 테두리·면·여백 없이 내용만 (다른 카드 안에 넣을 때) */
   plain?: boolean
+  /** true면(보호자, '보기만') 버튼 없이 먹었는지만 보여준다. */
+  readOnly?: boolean
 }
 
 /**
  * 그날 약 하나의 복용 체크 카드.
  * DAILY: 회차 버튼 (순서대로 체크, 역순으로 취소) / INTERVAL: 투여 체크 + 마지막·다음 예정일 / AS_NEEDED: 먹었어요 체크
  * 끊은 약은 기록만 보여주고 바꿀 수 없다.
+ * readOnly면 버튼 자리에 같은 모양의 표시(DoseStatus)를 둔다. 누를 수 없고 흐리게 하지도 않는다.
  */
-export function MedicationDayCard({ item, date, onChanged, plain = false }: MedicationDayCardProps) {
+export function MedicationDayCard({ item, date, onChanged, plain = false, readOnly = false }: MedicationDayCardProps) {
   // 서버 응답으로 바로 반영하고, onChanged로 받은 새 현황이 오면 그 값을 따른다.
   const [taken, setTaken] = useState<{ source: number[]; doses: Set<number> }>(() => ({
     source: item.takenDoses,
@@ -31,6 +36,7 @@ export function MedicationDayCard({ item, date, onChanged, plain = false }: Medi
   const takenDoses = taken.source === item.takenDoses ? taken.doses : new Set(item.takenDoses)
   const [pendingDose, setPendingDose] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const { medication: medicationApi } = useRecordApi()
 
   const { medicine } = item
   const dose = formatDose(item.doseAmount, medicine.doseUnit)
@@ -39,6 +45,7 @@ export function MedicationDayCard({ item, date, onChanged, plain = false }: Medi
     .filter(Boolean)
     .join(' · ')
   const maxDose = item.scheduleType === 'DAILY' ? (item.dailyDoseCount ?? 1) : 1
+  const guardianLabel = guardianWrittenLabel(item, takenDoses)
 
   async function toggle(doseNumber: number) {
     // 응답이 오기 전에는 이 약의 다른 버튼도 막는다. (순서 규칙이 서로 얽혀 있어서)
@@ -79,6 +86,9 @@ export function MedicationDayCard({ item, date, onChanged, plain = false }: Medi
         <div role="group" aria-label={`${medicine.brandName} 회차`} className="grid grid-cols-3 gap-1.5">
           {visibleDoses(maxDose, [...takenDoses]).map((n) => {
             const checked = takenDoses.has(n)
+            if (readOnly) {
+              return <DoseStatus key={n} label={`${n}회차`} checked={checked} outOfRange={n > maxDose} srState={checked ? '먹음' : '안 먹음'} />
+            }
             const enabled = !item.stopped && pendingDose === null && canToggleDose(n, takenDoses, maxDose)
             return (
               <DoseButton
@@ -98,30 +108,49 @@ export function MedicationDayCard({ item, date, onChanged, plain = false }: Medi
       {item.scheduleType === 'INTERVAL' && (
         <div className="flex flex-col gap-2">
           <IntervalStatus item={item} date={date} takenToday={takenDoses.has(1)} />
+          {readOnly ? (
+            <DoseStatus label={takenDoses.has(1) ? '이 날 투여했어요' : '이 날 투여 기록 없음'} checked={takenDoses.has(1)} />
+          ) : (
+            <DoseButton
+              label={takenDoses.has(1) ? '이 날 투여했어요' : '투여했어요'}
+              checked={takenDoses.has(1)}
+              disabled={item.stopped || pendingDose !== null}
+              pending={pendingDose === 1}
+              onClick={() => toggle(1)}
+            />
+          )}
+        </div>
+      )}
+
+      {item.scheduleType === 'AS_NEEDED' &&
+        (readOnly ? (
+          <DoseStatus label={takenDoses.has(1) ? '이 날 먹었어요' : '이 날 먹은 기록 없음'} checked={takenDoses.has(1)} />
+        ) : (
           <DoseButton
-            label={takenDoses.has(1) ? '이 날 투여했어요' : '투여했어요'}
+            label={takenDoses.has(1) ? '이 날 먹었어요' : '먹었어요'}
             checked={takenDoses.has(1)}
             disabled={item.stopped || pendingDose !== null}
             pending={pendingDose === 1}
             onClick={() => toggle(1)}
           />
-        </div>
-      )}
+        ))}
 
-      {item.scheduleType === 'AS_NEEDED' && (
-        <DoseButton
-          label={takenDoses.has(1) ? '이 날 먹었어요' : '먹었어요'}
-          checked={takenDoses.has(1)}
-          disabled={item.stopped || pendingDose !== null}
-          pending={pendingDose === 1}
-          onClick={() => toggle(1)}
-        />
-      )}
-
-      {item.stopped && <FieldHint>복용을 중단한 약이라 기록을 바꿀 수 없어요</FieldHint>}
+      {guardianLabel && <GuardianWrittenBadge label={guardianLabel} />}
+      {item.stopped && !readOnly && <FieldHint>복용을 중단한 약이라 기록을 바꿀 수 없어요</FieldHint>}
       {error && <FieldHint tone="error">{error}</FieldHint>}
     </article>
   )
+}
+
+/**
+ * 보호자가 체크한 회차가 있으면 배지 문구. 지금 먹은 것으로 체크된 회차만 센다.
+ * 하루 여러 번 먹는 약은 회차를 붙이고("보호자 작성 · 1·2회차"), 한 번뿐이면 "보호자 작성"만.
+ */
+function guardianWrittenLabel(item: DailyMedicationItem, takenDoses: Set<number>): string | null {
+  const doses = item.guardianWrittenDoses.filter((n) => takenDoses.has(n)).sort((a, b) => a - b)
+  if (doses.length === 0) return null
+  if (item.scheduleType !== 'DAILY' || (item.dailyDoseCount ?? 1) <= 1) return '보호자 작성'
+  return `보호자 작성 · ${doses.join('·')}회차`
 }
 
 interface DoseButtonProps {
@@ -152,6 +181,31 @@ function DoseButton({ label, checked, disabled, pending, outOfRange = false, onC
       <Icon name={checked ? 'check_circle' : 'radio_button_unchecked'} size={20} filled={checked} />
       {pending ? '저장 중…' : label}
     </button>
+  )
+}
+
+interface DoseStatusProps {
+  label: string
+  checked: boolean
+  outOfRange?: boolean
+  /** 글자만으로 상태를 알 수 없을 때(회차) 화면 낭독기에 덧붙이는 말 */
+  srState?: string
+}
+
+/** 보기만일 때 DoseButton 자리에 두는 표시. 모양·색은 DoseButton과 같고 누를 수 없다. */
+function DoseStatus({ label, checked, outOfRange = false, srState }: DoseStatusProps) {
+  return (
+    <span
+      className={
+        'flex h-11 items-center justify-center gap-1.5 rounded-input text-body font-semibold ' +
+        (checked ? 'bg-med text-white' : 'bg-gray-100 text-gray-700') +
+        (outOfRange ? ' border-[1.5px] border-dashed border-med-mid' : '')
+      }
+    >
+      <Icon name={checked ? 'check_circle' : 'radio_button_unchecked'} size={20} filled={checked} />
+      {label}
+      {srState && <span className="sr-only">, {srState}</span>}
+    </span>
   )
 }
 

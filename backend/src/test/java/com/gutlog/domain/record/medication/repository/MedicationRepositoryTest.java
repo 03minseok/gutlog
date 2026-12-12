@@ -74,6 +74,29 @@ class MedicationRepositoryTest {
     }
 
     @Test
+    @DisplayName("findByIdForUpdate - 트랜잭션 안에서 잠그고 id로 조회한다. 끊은 약도 찾는다 (G14, design.md 5.4)")
+    void findByIdForUpdate() {
+        UserMedicine active = userMedicine(me, pentasa);
+        UserMedicine stopped = userMedicine(me, humira);
+        stopped.delete(LocalDateTime.now());
+        em.flush();
+        em.clear();
+
+        assertThat(userMedicineRepository.findByIdForUpdate(active.getId()))
+                .get()
+                .satisfies(um -> {
+                    assertThat(um.isOwnedBy(me.getId())).isTrue();
+                    assertThat(um.isDeleted()).isFalse();
+                });
+        // 끊은 약인지는 서비스가 판단해 404를 낸다. 조회는 그대로 찾아야 한다
+        assertThat(userMedicineRepository.findByIdForUpdate(stopped.getId()))
+                .get()
+                .extracting(UserMedicine::isDeleted)
+                .isEqualTo(true);
+        assertThat(userMedicineRepository.findByIdForUpdate(stopped.getId() + 999)).isEmpty();
+    }
+
+    @Test
     @DisplayName("같은 약·날짜·회차는 한 행뿐 (unique). 삭제 표시된 행도 포함")
     void uniqueDose() {
         UserMedicine um = userMedicine(me, pentasa);

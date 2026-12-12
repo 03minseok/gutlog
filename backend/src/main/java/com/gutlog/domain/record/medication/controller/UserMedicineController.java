@@ -27,13 +27,13 @@ public class UserMedicineController {
 	//등록
 	@PostMapping
 	public ApiResponse<UserMedicineResponse> createUserMedicine(@AuthenticationPrincipal Long userId, @Valid @RequestBody UserMedicineCreateRequest request) {
-		return ApiResponse.success(userMedicineService.createUserMedicine(userId, request));
+		return ApiResponse.success(userMedicineService.createUserMedicine(userId, userId, request));
 	}
 
 	//수정
 	@PutMapping("/{userMedicineId}")
 	public ApiResponse<UserMedicineResponse> editUserMedicine(@AuthenticationPrincipal Long userId, @PathVariable Long userMedicineId, @Valid @RequestBody UserMedicineUpdateRequest request) {
-		return ApiResponse.success(userMedicineService.editUserMedicine(userId, userMedicineId, request));
+		return ApiResponse.success(userMedicineService.editUserMedicine(userId, userId, userMedicineId, request));
 	}
 
 	//삭제 (소프트)

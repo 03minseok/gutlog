@@ -18,6 +18,10 @@ public enum ErrorCode {
 
     BOWEL_RECORD_NOT_FOUND(HttpStatus.NOT_FOUND, "B001", "배변 기록을 찾을 수 없습니다."),
 
+    WEIGHT_RECORD_NOT_FOUND(HttpStatus.NOT_FOUND, "W001", "체중 기록을 찾을 수 없습니다."),
+
+    SLEEP_RECORD_NOT_FOUND(HttpStatus.NOT_FOUND, "SL001", "수면 기록을 찾을 수 없습니다."),
+
     FUTURE_DATE_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "D002", "미래 날짜에는 기록할 수 없습니다."),
 
     MEDICINE_NOT_FOUND(HttpStatus.NOT_FOUND, "MD001", "약을 찾을 수 없습니다."),
@@ -33,7 +37,17 @@ public enum ErrorCode {
     INVALID_DOSE_NUMBER(HttpStatus.BAD_REQUEST, "ML001", "복용 회차가 올바르지 않습니다."),
     DOSE_ORDER_CHECK(HttpStatus.BAD_REQUEST, "ML002", "이전 회차를 먼저 체크해 주세요."),
     DOSE_ORDER_UNCHECK(HttpStatus.BAD_REQUEST, "ML003", "다음 회차를 먼저 취소해 주세요."),
-    STOPPED_MEDICINE(HttpStatus.BAD_REQUEST, "ML004", "복용을 중단한 약에는 기록할 수 없습니다.");
+    STOPPED_MEDICINE(HttpStatus.BAD_REQUEST, "ML004", "복용을 중단한 약에는 기록할 수 없습니다."),
+
+    GUARDIAN_LINK_NOT_FOUND(HttpStatus.NOT_FOUND, "G001", "연결 정보를 찾을 수 없습니다."),
+    GUARDIAN_ALREADY_LINKED(HttpStatus.CONFLICT, "G002", "연결된 보호자를 해제한 뒤 코드를 발급해 주세요."),
+    INVITE_CODE_NOT_FOUND(HttpStatus.NOT_FOUND, "G003", "초대 코드가 올바르지 않거나 만료되었습니다."),
+    INVITE_CODE_BLOCKED(HttpStatus.TOO_MANY_REQUESTS, "G004", "1분 뒤 다시 시도해 주세요."),
+    GUARDIAN_PATIENT_LIMIT(HttpStatus.CONFLICT, "G005", "환자는 2명까지 연결할 수 있습니다."),
+    PATIENT_ALREADY_LINKED(HttpStatus.CONFLICT, "G006", "이미 보호자가 연결된 환자입니다."),
+    GUARDIAN_ACCESS_NOT_FOUND(HttpStatus.NOT_FOUND, "G007", "기록을 찾을 수 없습니다."),
+    GUARDIAN_CONSENT_REQUIRED(HttpStatus.CONFLICT, "G008", "건강정보 공개에 동의한 뒤 기록을 공개할 수 있습니다."),
+    CONSENT_DOCUMENT_OUTDATED(HttpStatus.BAD_REQUEST, "G009", "동의 문서가 바뀌었습니다. 새 문서를 확인해 주세요.");
 
     private final HttpStatus status;
     private final String code;

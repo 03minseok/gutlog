@@ -16,6 +16,7 @@ import com.gutlog.domain.record.medication.repository.UserMedicineRepository;
 import com.gutlog.domain.user.entity.IbdType;
 import com.gutlog.domain.user.entity.Role;
 import com.gutlog.domain.user.entity.User;
+import com.gutlog.domain.user.repository.UserRepository;
 import com.gutlog.global.exception.BusinessException;
 import com.gutlog.global.exception.ErrorCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,6 +53,7 @@ class MedicationLogServiceTest {
     @Mock MedicationLogRepository medicationLogRepository;
     @Mock MedicationScheduleRepository scheduleRepository;
     @Mock UserMedicineRepository userMedicineRepository;
+    @Mock UserRepository userRepository;
 
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 6);
     // 서울 2026-10-06 00:30 = UTC 2026-10-05 15:30. UTC 날짜로 "오늘"을 구하면 10-06이 미래가 되어 테스트가 깨진다.
@@ -59,12 +61,13 @@ class MedicationLogServiceTest {
     private static final Long USER_ID = 1L;
     private static final Long OTHER_USER_ID = 2L;
     private static final Long UM_ID = 5L;
+    private static final Long GUARDIAN_ID = 3L;
 
     private MedicationLogService service;
 
     @BeforeEach
     void setUp() {
-        service = new MedicationLogService(medicationLogRepository, scheduleRepository, userMedicineRepository, CLOCK);
+        service = new MedicationLogService(medicationLogRepository, scheduleRepository, userMedicineRepository, userRepository, CLOCK);
     }
 
     private static User user(Long id) {
@@ -107,6 +110,15 @@ class MedicationLogServiceTest {
         given(medicationLogRepository.findByUserMedicineIdAndTakenDateAndDoseNumber(UM_ID, TODAY, dose)).willReturn(Optional.ofNullable(log));
     }
 
+    /** 체크(생성·복원)할 때 읽는 작성자 */
+    private User givenWriter(Long writerId, Role role) {
+        User writer = User.create("user" + writerId, "ENCODED", "닉" + writerId, role,
+                role == Role.PATIENT ? IbdType.ULCERATIVE_COLITIS : null);
+        ReflectionTestUtils.setField(writer, "id", writerId);
+        given(userRepository.findById(writerId)).willReturn(Optional.of(writer));
+        return writer;
+    }
+
     private void givenTaken(int dose, boolean taken) {
         given(medicationLogRepository.existsByUserMedicineIdAndTakenDateAndDoseNumberAndDeletedFalse(UM_ID, TODAY, dose)).willReturn(taken);
     }
@@ -120,14 +132,33 @@ class MedicationLogServiceTest {
         void createNew() {
             givenDailyMedicine(3);
             givenLog(1, null);
+            User writer = givenWriter(USER_ID, Role.PATIENT);
 
-            MedicationToggleResponse response = service.toggleMedicationLog(USER_ID, UM_ID, TODAY, 1);
+            MedicationToggleResponse response = service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, TODAY, 1);
 
             ArgumentCaptor<MedicationLog> captor = ArgumentCaptor.forClass(MedicationLog.class);
             verify(medicationLogRepository).save(captor.capture());
             assertThat(captor.getValue().getDoseNumber()).isEqualTo(1);
             assertThat(captor.getValue().getTakenDate()).isEqualTo(TODAY);
+            assertThat(captor.getValue().getLastWrittenBy()).isSameAs(writer);
+            assertThat(captor.getValue().isWrittenByGuardian()).isFalse();
             assertThat(response.taken()).isTrue();
+        }
+
+        @Test
+        @DisplayName("보호자가 체크하면 기록의 주인은 그대로 약의 주인이고, 작성자는 보호자다 (4.4)")
+        void createNewByGuardian() {
+            UserMedicine um = givenDailyMedicine(3);
+            givenLog(1, null);
+            User guardian = givenWriter(GUARDIAN_ID, Role.GUARDIAN);
+
+            assertThat(service.toggleMedicationLog(USER_ID, GUARDIAN_ID, UM_ID, TODAY, 1).taken()).isTrue();
+
+            ArgumentCaptor<MedicationLog> captor = ArgumentCaptor.forClass(MedicationLog.class);
+            verify(medicationLogRepository).save(captor.capture());
+            assertThat(captor.getValue().getUserMedicine()).isSameAs(um);
+            assertThat(captor.getValue().getLastWrittenBy()).isSameAs(guardian);
+            assertThat(captor.getValue().isWrittenByGuardian()).isTrue();
         }
 
         @Test
@@ -137,11 +168,30 @@ class MedicationLogServiceTest {
             MedicationLog cancelled = log(um, TODAY, 1);
             cancelled.delete();
             givenLog(1, cancelled);
+            givenWriter(USER_ID, Role.PATIENT);
 
-            MedicationToggleResponse response = service.toggleMedicationLog(USER_ID, UM_ID, TODAY, 1);
+            MedicationToggleResponse response = service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, TODAY, 1);
 
             assertThat(cancelled.isDeleted()).isFalse();
             assertThat(response.taken()).isTrue();
+            verify(medicationLogRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("환자가 취소했던 회차를 보호자가 다시 체크하면 작성자가 보호자로 바뀐다 (복원도 저장, 4.4)")
+        void restoreByGuardian() {
+            UserMedicine um = givenDailyMedicine(3);
+            MedicationLog cancelled = log(um, TODAY, 1);
+            cancelled.markWrittenBy(um.getUser());
+            cancelled.delete();
+            givenLog(1, cancelled);
+            User guardian = givenWriter(GUARDIAN_ID, Role.GUARDIAN);
+
+            assertThat(service.toggleMedicationLog(USER_ID, GUARDIAN_ID, UM_ID, TODAY, 1).taken()).isTrue();
+
+            assertThat(cancelled.isDeleted()).isFalse();
+            assertThat(cancelled.getLastWrittenBy()).isSameAs(guardian);
+            assertThat(cancelled.isWrittenByGuardian()).isTrue();
             verify(medicationLogRepository, never()).save(any());
         }
 
@@ -152,7 +202,7 @@ class MedicationLogServiceTest {
             givenLog(2, null);
             givenTaken(1, false);
 
-            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, UM_ID, TODAY, 2))
+            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, TODAY, 2))
                     .extracting(MedicationLogServiceTest::errorCodeOf).isEqualTo(ErrorCode.DOSE_ORDER_CHECK);
             verify(medicationLogRepository, never()).save(any());
         }
@@ -163,8 +213,9 @@ class MedicationLogServiceTest {
             givenDailyMedicine(3);
             givenLog(2, null);
             givenTaken(1, true);
+            givenWriter(USER_ID, Role.PATIENT);
 
-            assertThat(service.toggleMedicationLog(USER_ID, UM_ID, TODAY, 2).taken()).isTrue();
+            assertThat(service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, TODAY, 2).taken()).isTrue();
         }
 
         @Test
@@ -173,7 +224,7 @@ class MedicationLogServiceTest {
             givenDailyMedicine(2);
             givenLog(3, null);
 
-            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, UM_ID, TODAY, 3))
+            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, TODAY, 3))
                     .extracting(MedicationLogServiceTest::errorCodeOf).isEqualTo(ErrorCode.INVALID_DOSE_NUMBER);
         }
 
@@ -186,8 +237,9 @@ class MedicationLogServiceTest {
             given(scheduleRepository.findInEffectOn(UM_ID, past)).willReturn(Optional.of(daily(um, 3)));
             given(medicationLogRepository.findByUserMedicineIdAndTakenDateAndDoseNumber(UM_ID, past, 3)).willReturn(Optional.empty());
             given(medicationLogRepository.existsByUserMedicineIdAndTakenDateAndDoseNumberAndDeletedFalse(UM_ID, past, 2)).willReturn(true);
+            givenWriter(USER_ID, Role.PATIENT);
 
-            assertThat(service.toggleMedicationLog(USER_ID, UM_ID, past, 3).taken()).isTrue();
+            assertThat(service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, past, 3).taken()).isTrue();
         }
 
         @Test
@@ -199,7 +251,7 @@ class MedicationLogServiceTest {
             given(medicationLogRepository.findByUserMedicineIdAndTakenDateAndDoseNumber(UM_ID, beforeRegistration, 1)).willReturn(Optional.empty());
             given(scheduleRepository.findInEffectOn(UM_ID, beforeRegistration)).willReturn(Optional.empty());
 
-            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, UM_ID, beforeRegistration, 1))
+            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, beforeRegistration, 1))
                     .extracting(MedicationLogServiceTest::errorCodeOf).isEqualTo(ErrorCode.NOT_IN_USE_ON_DATE);
             verify(medicationLogRepository, never()).save(any());
         }
@@ -209,7 +261,7 @@ class MedicationLogServiceTest {
         void zeroDose() {
             given(userMedicineRepository.findById(UM_ID)).willReturn(Optional.of(um(UM_ID, USER_ID)));
 
-            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, UM_ID, TODAY, 0))
+            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, TODAY, 0))
                     .extracting(MedicationLogServiceTest::errorCodeOf).isEqualTo(ErrorCode.INVALID_DOSE_NUMBER);
         }
 
@@ -221,7 +273,7 @@ class MedicationLogServiceTest {
             given(scheduleRepository.findInEffectOn(UM_ID, TODAY)).willReturn(Optional.of(schedule(um, ScheduleType.INTERVAL, null, 14)));
             givenLog(2, null);
 
-            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, UM_ID, TODAY, 2))
+            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, TODAY, 2))
                     .extracting(MedicationLogServiceTest::errorCodeOf).isEqualTo(ErrorCode.INVALID_DOSE_NUMBER);
         }
     }
@@ -239,11 +291,28 @@ class MedicationLogServiceTest {
             givenLog(1, taken);
             givenTaken(2, false);
 
-            MedicationToggleResponse response = service.toggleMedicationLog(USER_ID, UM_ID, TODAY, 1);
+            MedicationToggleResponse response = service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, TODAY, 1);
 
             assertThat(taken.isDeleted()).isTrue();
             assertThat(response.taken()).isFalse();
             verify(medicationLogRepository, never()).delete(any());
+        }
+
+        @Test
+        @DisplayName("보호자가 취소해도 삭제 표시만 하고 작성자는 바꾸지 않는다")
+        void uncheckByGuardianKeepsWriter() {
+            UserMedicine um = um(UM_ID, USER_ID);
+            MedicationLog taken = log(um, TODAY, 1);
+            taken.markWrittenBy(um.getUser());
+            given(userMedicineRepository.findById(UM_ID)).willReturn(Optional.of(um));
+            givenLog(1, taken);
+            givenTaken(2, false);
+
+            assertThat(service.toggleMedicationLog(USER_ID, GUARDIAN_ID, UM_ID, TODAY, 1).taken()).isFalse();
+
+            assertThat(taken.isDeleted()).isTrue();
+            assertThat(taken.getLastWrittenBy()).isSameAs(um.getUser());
+            verify(userRepository, never()).findById(any());
         }
 
         @Test
@@ -255,7 +324,7 @@ class MedicationLogServiceTest {
             givenLog(1, taken);
             givenTaken(2, true);
 
-            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, UM_ID, TODAY, 1))
+            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, TODAY, 1))
                     .extracting(MedicationLogServiceTest::errorCodeOf).isEqualTo(ErrorCode.DOSE_ORDER_UNCHECK);
             assertThat(taken.isDeleted()).isFalse();
         }
@@ -269,7 +338,7 @@ class MedicationLogServiceTest {
             givenLog(3, dose3);
             givenTaken(4, false);
 
-            assertThat(service.toggleMedicationLog(USER_ID, UM_ID, TODAY, 3).taken()).isFalse();
+            assertThat(service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, TODAY, 3).taken()).isFalse();
             assertThat(dose3.isDeleted()).isTrue();
             verify(scheduleRepository, never()).findInEffectOn(any(), any());
         }
@@ -284,7 +353,7 @@ class MedicationLogServiceTest {
         void notMine() {
             given(userMedicineRepository.findById(UM_ID)).willReturn(Optional.of(um(UM_ID, OTHER_USER_ID)));
 
-            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, UM_ID, TODAY, 1))
+            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, TODAY, 1))
                     .extracting(MedicationLogServiceTest::errorCodeOf).isEqualTo(ErrorCode.USER_MEDICINE_NOT_FOUND);
         }
 
@@ -295,7 +364,7 @@ class MedicationLogServiceTest {
             um.delete(LocalDateTime.now(CLOCK));
             given(userMedicineRepository.findById(UM_ID)).willReturn(Optional.of(um));
 
-            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, UM_ID, TODAY, 1))
+            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, TODAY, 1))
                     .extracting(MedicationLogServiceTest::errorCodeOf).isEqualTo(ErrorCode.STOPPED_MEDICINE);
             verify(medicationLogRepository, never()).findByUserMedicineIdAndTakenDateAndDoseNumber(any(), any(), anyInt());
         }
@@ -305,10 +374,11 @@ class MedicationLogServiceTest {
         void futureDate() {
             givenDailyMedicine(1);
             givenLog(1, null);
+            givenWriter(USER_ID, Role.PATIENT);
 
-            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, UM_ID, TODAY.plusDays(1), 1))
+            assertThatThrownBy(() -> service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, TODAY.plusDays(1), 1))
                     .extracting(MedicationLogServiceTest::errorCodeOf).isEqualTo(ErrorCode.FUTURE_DATE_NOT_ALLOWED);
-            assertThat(service.toggleMedicationLog(USER_ID, UM_ID, TODAY, 1).taken()).isTrue();
+            assertThat(service.toggleMedicationLog(USER_ID, USER_ID, UM_ID, TODAY, 1).taken()).isTrue();
         }
     }
 

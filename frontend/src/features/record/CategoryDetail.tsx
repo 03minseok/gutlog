@@ -4,6 +4,7 @@ import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
 import { useRecordFormLinkState } from '../../components/recordForm'
 import { addDays, formatDateLabel, formatDateWithDay, parseDateParam, relativeDayLabel } from '../../lib/date'
+import { useRecordPermission } from '../guardian/RecordOwnerContext'
 import { CATEGORY_META, DETAIL_PATH, periodLabel, periodOf, periodTitle, type Category, type RangeMode, type RangeState } from './detail'
 
 /**
@@ -23,7 +24,7 @@ interface DetailTopProps {
 
 /**
  * 상세 화면 위쪽: 헤더(뒤로 + "기록 모아보기" 16/700 + 오른쪽 동작) → 전환 버튼 한 줄(식사 · 배변 · 복약).
- * 전환 버튼: 3열, h-11, rounded-btn, 카테고리색 아이콘 18 + 이름 15.
+ * 전환 버튼: 3열(보호자는 공개된 종류만 — 2개면 2열, 1개면 그리지 않음), h-11, rounded-btn, 카테고리색 아이콘 18 + 이름 15.
  *   지금 화면 = 카테고리 배경색 면 + 1.5px 카테고리색 테두리 + 700(aria-current), 나머지 = 흰 면 + 1px gray-200 + 500.
  *   눌러서 다른 기록 상세로 바로 넘어간다. (replace — 뒤로 가면 상세에 들어오기 전 화면으로)
  * 뒤로는 보던 화면으로(주소로 바로 들어왔으면 홈으로).
@@ -33,6 +34,9 @@ export function DetailTop({ category, action }: DetailTopProps) {
   const location = useLocation()
   // 앱 안에서 들어왔으면 history가 있다. (첫 화면의 key는 'default')
   const goBack = () => (location.key !== 'default' ? navigate(-1) : navigate('/'))
+  // 보호자는 환자가 공개한 종류로만 넘어갈 수 있다. 하나만 남으면 전환 버튼을 그리지 않는다.
+  const can = useRecordPermission()
+  const switchable = SWITCH_ORDER.filter((key) => can(key).canView)
 
   return (
     <div className="flex flex-col gap-1">
@@ -48,27 +52,29 @@ export function DetailTop({ category, action }: DetailTopProps) {
         <h1 className="text-section font-bold">기록 모아보기</h1>
         {action && <span className="mr-2.5 ml-auto">{action}</span>}
       </header>
-      <nav aria-label="기록 종류" className="grid grid-cols-3 gap-2 px-4">
-        {SWITCH_ORDER.map((key) => {
-          const meta = CATEGORY_META[key]
-          const current = key === category
-          return (
-            <Link
-              key={key}
-              to={DETAIL_PATH[key]}
-              replace
-              aria-current={current ? 'page' : undefined}
-              className={
-                'flex h-11 items-center justify-center gap-1 rounded-btn text-body transition-colors ' +
-                (current ? `${meta.bg} border-[1.5px] ${meta.border} font-bold text-ink` : 'border border-gray-200 bg-white font-medium text-gray-700')
-              }
-            >
-              <Icon name={meta.icon} size={18} className={meta.color} />
-              {meta.label}
-            </Link>
-          )
-        })}
-      </nav>
+      {switchable.length > 1 && (
+        <nav aria-label="기록 종류" className={`grid gap-2 px-4 ${switchable.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          {switchable.map((key) => {
+            const meta = CATEGORY_META[key]
+            const current = key === category
+            return (
+              <Link
+                key={key}
+                to={DETAIL_PATH[key]}
+                replace
+                aria-current={current ? 'page' : undefined}
+                className={
+                  'flex h-11 items-center justify-center gap-1 rounded-btn text-body transition-colors ' +
+                  (current ? `${meta.bg} border-[1.5px] ${meta.border} font-bold text-ink` : 'border border-gray-200 bg-white font-medium text-gray-700')
+                }
+              >
+                <Icon name={meta.icon} size={18} className={meta.color} />
+                {meta.label}
+              </Link>
+            )
+          })}
+        </nav>
+      )}
     </div>
   )
 }
