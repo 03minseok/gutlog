@@ -4,7 +4,8 @@ import type { SleepRecord } from '../../api/sleep'
 import { messageOf } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { PageHeader } from '../../components/headers'
-import { Icon } from '../../components/Icon'
+import { IconButton } from '../../components/IconButton'
+import { DateRow, ListGroup } from '../../components/ListGroup'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { TrendBody } from '../../components/TrendBody'
 import { useToast } from '../../components/toast/ToastContext'
@@ -111,43 +112,25 @@ export function SleepDetailPage() {
             <h2 id="sleep-list-title" className="px-1 text-label font-semibold text-gray-700">
               날짜별 기록 · {newestFirst.length}일
             </h2>
-            <ul className="flex flex-col overflow-hidden rounded-card border border-gray-200 bg-white">
-              {newestFirst.map((record) => {
-                const dayName = relativeDayLabel(record.date, today)
-                return (
-                  <li key={record.date} className={`flex min-h-14 items-center gap-1 border-b border-gray-200 pl-4 last:border-b-0 ${canEdit ? 'pr-1' : 'pr-4'}`}>
-                    <span className="flex flex-1 flex-col items-start gap-1 py-2">
-                      <span className="text-body text-gray-700">
-                        {formatDateWithDay(record.date)}
-                        {dayName && <span className="ml-1.5 text-label text-gray-500">{dayName}</span>}
-                      </span>
-                      {record.writtenByGuardian && <GuardianWrittenBadge />}
-                    </span>
-                    <span className="mr-1 text-body font-semibold text-ink tabular-nums">{formatSleep(record.sleepMinutes)}</span>
-                    {canEdit && (
+            <ListGroup>
+              {newestFirst.map((record) => (
+                <DateRow
+                  key={record.date}
+                  date={formatDateWithDay(record.date)}
+                  relative={relativeDayLabel(record.date, today)}
+                  badge={record.writtenByGuardian && <GuardianWrittenBadge />}
+                  value={formatSleep(record.sleepMinutes)}
+                  actions={
+                    canEdit && (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => editRecord(record)}
-                          aria-label={`${formatDateWithDay(record.date)} 수면 수정`}
-                          className="flex h-11 w-11 items-center justify-center rounded-control text-gray-700 hover:bg-gray-100"
-                        >
-                          <Icon name="edit" size={20} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPendingDelete(record)}
-                          aria-label={`${formatDateWithDay(record.date)} 수면 삭제`}
-                          className="flex h-11 w-11 items-center justify-center rounded-control text-gray-700 hover:bg-gray-100"
-                        >
-                          <Icon name="delete" size={20} />
-                        </button>
+                        <IconButton icon="edit" size={20} label={`${formatDateWithDay(record.date)} 수면 수정`} onClick={() => editRecord(record)} className="text-gray-700" />
+                        <IconButton icon="delete" size={20} label={`${formatDateWithDay(record.date)} 수면 삭제`} onClick={() => setPendingDelete(record)} className="text-gray-700" />
                       </>
-                    )}
-                  </li>
-                )
-              })}
-            </ul>
+                    )
+                  }
+                />
+              ))}
+            </ListGroup>
           </section>
         )}
       </div>

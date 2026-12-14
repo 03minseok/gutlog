@@ -3,9 +3,8 @@ import { Navigate, useNavigate } from 'react-router'
 import { myGuardianApi, type InviteCode, type MyGuardian } from '../../api/guardian'
 import { messageOf } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
-import { FieldHint } from '../../components/FieldHint'
+import { ErrorRow } from '../../components/ErrorRow'
 import { PageHeader } from '../../components/headers'
-import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/toast/ToastContext'
 import { ConnectedGuardianSection } from './ConnectedGuardianSection'
 import { GuardianAccessSection } from './GuardianAccessSection'
@@ -97,17 +96,7 @@ export function MyGuardianPage() {
         )}
 
         {state.status === 'error' && (
-          <div className="flex min-h-14 items-center justify-between gap-2 rounded-card border border-error-border bg-error-bg py-1.5 pr-1.5 pl-4">
-            <FieldHint tone="error">{state.message}</FieldHint>
-            <button
-              type="button"
-              onClick={reload}
-              className="flex h-11 flex-none items-center gap-1 rounded-control px-3 text-label font-semibold text-ink hover:bg-white/70"
-            >
-              <Icon name="refresh" size={18} />
-              다시 시도
-            </button>
-          </div>
+          <ErrorRow message={state.message} onRetry={reload} />
         )}
 
         {state.status === 'ready' &&

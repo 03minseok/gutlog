@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { myGuardianApi, type MyGuardian } from '../../api/guardian'
 import { useAuth } from '../../auth/AuthContext'
 import { BottomSheet } from '../../components/BottomSheet'
 import { Icon } from '../../components/Icon'
+import { ListGroup, MenuRow } from '../../components/ListGroup'
 import { GUARDIAN_CONNECT_PATH, MAX_PATIENTS, MY_GUARDIAN_PATH } from '../guardian/paths'
 import { useRecordOwner } from '../guardian/RecordOwnerContext'
 import { IBD_TYPE_OPTIONS, ROLE_OPTIONS } from '../user/constants'
@@ -47,7 +48,7 @@ function PatientSelectSheet({ onClose }: { onClose: () => void }) {
                   aria-current={current || undefined}
                   className={
                     'flex min-h-14 w-full items-center gap-3 rounded-card border bg-white py-2 pr-3 pl-3 text-left ' +
-                    (current ? 'border-sky-700' : 'border-gray-200 hover:border-gray-300')
+                    (current ? 'border-sky-700' : 'border-gray-200 hover:border-gray-400')
                   }
                 >
                   <Initial name={patient.nickname} />
@@ -121,27 +122,12 @@ function MyInfoSheet({ onClose }: { onClose: () => void }) {
             </div>
           </section>
         )}
-        {isPatient && (
-          <SheetLink to={MY_GUARDIAN_PATH} icon="supervisor_account" label="보호자" value={guardianText} onNavigate={onClose} />
-        )}
-        <SheetLink to="/mypage" icon="person" label="마이페이지" onNavigate={onClose} />
+        <ListGroup>
+          {isPatient && <MenuRow to={MY_GUARDIAN_PATH} icon="supervisor_account" label="보호자" value={guardianText} onClick={onClose} />}
+          <MenuRow to="/mypage" icon="person" label="마이페이지" onClick={onClose} />
+        </ListGroup>
       </div>
     </BottomSheet>
-  )
-}
-
-function SheetLink({ to, icon, label, value, onNavigate }: { to: string; icon: string; label: string; value?: string; onNavigate: () => void }) {
-  return (
-    <Link
-      to={to}
-      onClick={onNavigate}
-      className="flex min-h-12 items-center gap-3 rounded-card border border-gray-200 bg-white px-4 py-3 hover:border-gray-300"
-    >
-      <Icon name={icon} size={22} className="text-gray-700" />
-      <span className="flex-1 text-body font-semibold">{label}</span>
-      {value && <span className="text-label text-gray-500">{value}</span>}
-      <Icon name="chevron_right" className="text-gray-400" />
-    </Link>
   )
 }
 

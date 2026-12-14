@@ -1,10 +1,12 @@
 import { useRef, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { FieldHint } from '../../components/FieldHint'
+import { ErrorRow } from '../../components/ErrorRow'
 import { PageHeader } from '../../components/headers'
 import { Icon } from '../../components/Icon'
 import { InputBox } from '../../components/InputBox'
 import { useRecordFormLinkState } from '../../components/recordForm'
+import { SkeletonCards } from '../../components/Skeleton'
+import { TextLink } from '../../components/TextLink'
 import { addDays, formatDateLabel, formatDateWithDay, parseDateParam, relativeDayLabel } from '../../lib/date'
 import { useRecordPermission } from '../guardian/RecordOwnerContext'
 import { CATEGORY_META, DETAIL_PATH, periodLabel, periodOf, periodTitle, type Category, type RangeMode, type RangeState } from './detail'
@@ -74,15 +76,9 @@ export function DetailTop({ category, action }: DetailTopProps) {
 export function DetailHeaderLink({ to, label, icon, ariaLabel }: { to: string; label: string; icon?: string; ariaLabel?: string }) {
   const formLinkState = useRecordFormLinkState()
   return (
-    <Link
-      to={to}
-      state={formLinkState}
-      aria-label={ariaLabel}
-      className="-mr-1 flex h-11 items-center gap-0.5 rounded-control px-2 text-label font-semibold text-sky-700"
-    >
-      {icon && <Icon name={icon} size={18} />}
+    <TextLink kind={icon === 'add' ? 'add' : 'go'} to={to} state={formLinkState} ariaLabel={ariaLabel}>
       {label}
-    </Link>
+    </TextLink>
   )
 }
 
@@ -159,52 +155,18 @@ export function PeriodHeader({ mode, start, selected, today, count, badge, onSho
       {count && <span className="text-label font-medium text-gray-500 tabular-nums">· {count}</span>}
       {badge}
       {selected && (
-        <button
-          type="button"
-          onClick={onShowAll}
-          className="-mr-1 ml-auto flex h-11 items-center rounded-control px-2 text-label font-semibold text-sky-700"
-        >
+        <TextLink kind="go" onClick={onShowAll} className="ml-auto">
           전체 보기
-        </button>
+        </TextLink>
       )}
     </div>
   )
 }
 
-/** 검색·필터 결과가 없을 때: 점선 상자 + 안내 (예: "'김치'가 들어간 식사가 없어요") */
-export function NoMatch({ message }: { message: string }) {
-  return <div className="rounded-card border border-dashed border-gray-300 px-4 py-5 text-center text-body text-gray-500">{message}</div>
-}
-
 /** 상세 화면 공통 상태 표시: 불러오는 중 / 오류 / 기간 안에 기록 없음 */
 export function RangeStatus({ state, onRetry, emptyMessage }: { state: RangeState<unknown>; onRetry: () => void; emptyMessage: ReactNode }) {
-  if (state.status === 'loading') {
-    return (
-      <div role="status" aria-label="불러오는 중" className="flex flex-col gap-2">
-        {[0, 1].map((i) => (
-          <div key={i} className="flex h-14 items-center gap-3 rounded-card border border-gray-200 bg-white px-4">
-            <span className="h-4 w-12 animate-pulse rounded-control bg-gray-100" />
-            <span className="h-4 flex-1 animate-pulse rounded-control bg-gray-100" />
-          </div>
-        ))}
-      </div>
-    )
-  }
-  if (state.status === 'error') {
-    return (
-      <div className="flex min-h-14 items-center justify-between gap-2 rounded-card border border-error-border bg-error-bg py-1.5 pr-1.5 pl-4">
-        <FieldHint tone="error">{state.message}</FieldHint>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="flex h-11 flex-none items-center gap-1 rounded-control px-3 text-label font-semibold text-ink hover:bg-white/70"
-        >
-          <Icon name="refresh" size={18} />
-          다시 시도
-        </button>
-      </div>
-    )
-  }
+  if (state.status === 'loading') return <SkeletonCards count={2} height="h-14" />
+  if (state.status === 'error') return <ErrorRow message={state.message} onRetry={onRetry} />
   if (state.items.length === 0) return <>{emptyMessage}</>
   return null
 }

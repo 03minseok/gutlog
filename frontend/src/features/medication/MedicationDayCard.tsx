@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { DailyMedicationItem } from '../../api/medication'
 import { messageOf } from '../../api/types'
 import { FieldHint } from '../../components/FieldHint'
+import { StatusChip } from '../../components/StatusChip'
 import { Icon } from '../../components/Icon'
 import { daysBetween, formatShortDate } from '../../lib/date'
 import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
@@ -75,7 +76,9 @@ export function MedicationDayCard({ item, date, onChanged, plain = false, readOn
             <h3 className="min-w-0 truncate text-body font-bold">{medicineTitle(medicine)}</h3>
             <span className="min-w-0 truncate text-caption text-gray-500">{medicine.genericName}</span>
             {item.stopped && (
-              <span className="flex-none self-center rounded-full bg-gray-100 px-2 py-0.5 text-caption font-semibold text-gray-500">복용 중단</span>
+              <span className="self-center">
+                <StatusChip>복용 중단</StatusChip>
+              </span>
             )}
           </span>
           <p className="truncate text-label text-gray-500">{subtitle}</p>

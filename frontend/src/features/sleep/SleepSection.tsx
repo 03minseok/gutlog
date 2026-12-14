@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
-import { FieldHint } from '../../components/FieldHint'
+import { ErrorRow } from '../../components/ErrorRow'
 import { Icon } from '../../components/Icon'
 import { formatDateWithDay, relativeDayLabel, todayParam } from '../../lib/date'
 import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
@@ -54,13 +54,7 @@ function SleepValue({ date, today }: { date: string; today: string }) {
 
   if (state.status === 'error') {
     return (
-      <div className="flex min-h-11 items-center justify-between gap-2 rounded-control bg-error-bg py-1 pr-1 pl-3">
-        <FieldHint tone="error">{state.message}</FieldHint>
-        <button type="button" onClick={reload} className="flex h-11 flex-none items-center gap-1 rounded-control px-3 text-label font-semibold text-ink">
-          <Icon name="refresh" size={18} />
-          다시 시도
-        </button>
-      </div>
+      <ErrorRow message={state.message} onRetry={reload} />
     )
   }
   const record = state.status === 'ready' ? (state.items[0] ?? null) : null

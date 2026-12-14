@@ -1,10 +1,10 @@
 import type { Meal } from '../../api/meal'
 import { splitDateTime } from '../../lib/date'
 import { useRecordApi, useRecordPermission } from '../guardian/RecordOwnerContext'
-import { DayGroup, DetailHeaderLink, DetailTop, NoMatch, PeriodCalendar, PeriodHeader, RangeStatus, RecordDot, SearchBox } from '../record/CategoryDetail'
+import { DayGroup, DetailHeaderLink, DetailTop, PeriodCalendar, PeriodHeader, RangeStatus, RecordDot, SearchBox } from '../record/CategoryDetail'
 import { groupByDate, matchesQuery, useQueryParam, useRangeParams, useRangeRecords, type RangeState } from '../record/detail'
-import { EmptyBox, EmptyWithLink } from '../record/RecordSection'
 import { MealCard } from './MealList'
+import { EmptyState } from '../../components/EmptyState'
 
 const dateOf = (meal: Meal) => splitDateTime(meal.eatenAt).date
 
@@ -77,16 +77,14 @@ export function MealDetailPage() {
           state={scopeState}
           onRetry={reload}
           emptyMessage={
-            <EmptyBox>
-              <EmptyWithLink
+              <EmptyState
                 message={selected ? '이 날 식사 기록이 없어요' : '이 기간 식사 기록이 없어요'}
                 to={!canEdit ? null : selected ? `/record/meal/new?date=${selected}` : '/record/meal/new'}
                 label="식사 기록하기"
               />
-            </EmptyBox>
           }
         />
-        {scope.length > 0 && shown.length === 0 && <NoMatch message={`‘${query.trim()}’에 맞는 식사가 없어요`} />}
+        {scope.length > 0 && shown.length === 0 && <EmptyState message={`‘${query.trim()}’에 맞는 식사가 없어요`} />}
         {selected ? <MealCards meals={shown} readOnly={!canEdit} /> : <MealGroups meals={shown} readOnly={!canEdit} />}
       </div>
     </div>

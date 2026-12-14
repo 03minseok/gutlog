@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { myGuardianApi, type GuardianAccess, type GuardianConsent } from '../../api/guardian'
 import { ApiError, isNotFound, messageOf } from '../../api/types'
 import { Button } from '../../components/Button'
+import { ChangedMark } from '../../components/ChangedMark'
 import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
 import { SegmentedControl } from '../../components/SegmentedControl'
@@ -126,7 +127,7 @@ export function GuardianAccessSection({
               <Icon name={icon} size={16} />
             </span>
             <span className="text-body font-semibold">{label}</span>
-            {draft[type] !== access[type] && <span className="text-label font-medium text-sky-700">바뀜</span>}
+            {draft[type] !== access[type] && <ChangedMark />}
           </div>
           <SegmentedControl
             label={`${label} 공개 범위`}

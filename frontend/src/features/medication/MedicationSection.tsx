@@ -1,11 +1,13 @@
 import type { DailyMedicationItem } from '../../api/medication'
-import { EmptyWithLink, RecordSection } from '../record/RecordSection'
+import { RecordSection } from '../record/RecordSection'
 import type { DayRecordsState } from '../record/useDayRecords'
 import { MY_MEDICINES_PATH } from './constants'
 import { MedicationDayCard } from './MedicationDayCard'
 import { useDailyMedication } from './useDailyMedication'
 import { useMedicinesManageLabel } from './useMedicinesManageLabel'
 import { useMyMedicinesSheet } from './useMyMedicinesSheet'
+import { EmptyState } from '../../components/EmptyState'
+import { TextLink } from '../../components/TextLink'
 
 /**
  * 기록 탭의 복약 섹션. 그날 복용 중이던 약과 그날 기록이 있는 끊은 약을 보여주고, 바로 체크한다.
@@ -33,17 +35,12 @@ export function MedicationSection({ date, canEdit = true }: { date: string; canE
         countLabel={countLabel}
         action={
           canEdit && (
-            <button
-              type="button"
-              onClick={openSheet}
-              aria-haspopup="dialog"
-              className="-mr-1 flex h-11 items-center rounded-control px-2 text-label font-semibold text-sky-700"
-            >
+            <TextLink kind="sheet" onClick={openSheet} haspopup="dialog">
               {manageLabel}
-            </button>
+            </TextLink>
           )
         }
-        emptyMessage={<EmptyWithLink message="이 날 복용 중이던 약이 없어요" to={canEdit ? `${MY_MEDICINES_PATH}/new` : null} label="먹는 약 등록하기" />}
+        emptyMessage={<EmptyState message="이 날 복용 중이던 약이 없어요" to={canEdit ? `${MY_MEDICINES_PATH}/new` : null} label="먹는 약 등록하기" />}
         detailTo={`/record/medication?date=${date}`}
         getKey={(item) => item.userMedicineId}
         renderItem={(item) => <MedicationDayCard item={item} date={date} onChanged={refresh} readOnly={!canEdit} />}

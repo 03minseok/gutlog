@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { adminMedicineApi, type Medicine } from '../../api/medication'
 import { messageOf } from '../../api/types'
 import { FieldHint } from '../../components/FieldHint'
+import { StatusChip } from '../../components/StatusChip'
 import { Icon } from '../../components/Icon'
 import { InputBox } from '../../components/InputBox'
 import { FormLoadStatus, RecordFormScreen } from '../../components/RecordFormScreen'
@@ -97,7 +98,7 @@ export function AdminMedicinesPage() {
                         {medicineTitle(medicine)}
                       </span>
                       {!medicine.active && (
-                        <span className="flex-none rounded-full bg-gray-100 px-2 py-0.5 text-caption font-semibold text-gray-500">비활성</span>
+                        <StatusChip>비활성</StatusChip>
                       )}
                     </span>
                     <span className="truncate text-label text-gray-500">

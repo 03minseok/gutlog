@@ -1,11 +1,12 @@
 import { Link } from 'react-router'
 import type { Meal } from '../../api/meal'
+import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { useRecordFormLinkState } from '../../components/recordForm'
 import { splitDateTime } from '../../lib/date'
 import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
 import { useRecordApi } from '../guardian/RecordOwnerContext'
-import { AddRecordLink, EmptyWithLink, RecordSection } from '../record/RecordSection'
+import { AddRecordLink, RecordSection } from '../record/RecordSection'
 import { useDayRecords } from '../record/useDayRecords'
 
 /**
@@ -22,7 +23,7 @@ export function MealList({ date, canEdit = true }: { date: string; canEdit?: boo
       icon="restaurant"
       panel="bg-meal-bg"
       iconColor="text-meal"
-      emptyMessage={<EmptyWithLink message="이 날의 식사 기록이 없어요" to={canEdit ? `/record/meal/new?date=${date}` : null} label="식사 기록하기" />}
+      emptyMessage={<EmptyState message="이 날의 식사 기록이 없어요" to={canEdit ? `/record/meal/new?date=${date}` : null} label="식사 기록하기" />}
       state={state}
       onRetry={reload}
       action={canEdit && <AddRecordLink to={`/record/meal/new?date=${date}`} label="식사" />}

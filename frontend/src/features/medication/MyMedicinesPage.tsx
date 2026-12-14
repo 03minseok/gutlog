@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { UserMedicine } from '../../api/medication'
 import { messageOf } from '../../api/types'
+import { EmptyState } from '../../components/EmptyState'
+import { ErrorRow } from '../../components/ErrorRow'
 import { FieldHint } from '../../components/FieldHint'
 import { PageHeader } from '../../components/headers'
 import { Icon } from '../../components/Icon'
@@ -72,17 +74,7 @@ export function MyMedicinesList() {
       )}
 
       {state.status === 'error' && (
-        <div className="flex min-h-14 items-center justify-between gap-2 rounded-card border border-error-border bg-error-bg py-1.5 pr-1.5 pl-4">
-          <FieldHint tone="error">{state.message}</FieldHint>
-          <button
-            type="button"
-            onClick={retry}
-            className="flex h-11 flex-none items-center gap-1 rounded-control px-3 text-label font-semibold text-ink hover:bg-white/70"
-          >
-            <Icon name="refresh" size={18} />
-            다시 시도
-          </button>
-        </div>
+        <ErrorRow message={state.message} onRetry={retry} />
       )}
 
       {state.status === 'ready' && (
@@ -98,9 +90,7 @@ export function MyMedicinesList() {
           </div>
 
           {state.items.length === 0 ? (
-            <div className="rounded-card border border-dashed border-gray-300 px-4 py-6 text-center text-body text-gray-500">
-              아직 등록한 약이 없어요
-            </div>
+            <EmptyState message="아직 등록한 약이 없어요" />
           ) : (
             <ul className="flex flex-col gap-2">
               {state.items.map((item) => (

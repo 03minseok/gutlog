@@ -33,7 +33,6 @@ const PAIN_LABELS = ['없음', '경미', '약함', '보통', '심함', '매우 �
  * 통증 정도 문구. 빨강은 혈변 전용이라 통증은 색으로 구분하지 않고 문구로만 전달한다.
  * 0 없음, 1 경미, 2 약함, 3 보통, 4 심함, 5 매우 심함. (0~5 척도 이전에 6 이상으로 저장된 기록은 매우 심함)
  */
-export function painLevelInfo(level: number): { label: string; color: string } {
-  const color = 'text-gray-700'
-  return { label: PAIN_LABELS[Math.min(Math.max(level, 0), PAIN_LABELS.length - 1)], color }
+export function painLevelInfo(level: number): { label: string } {
+  return { label: PAIN_LABELS[Math.min(Math.max(level, 0), PAIN_LABELS.length - 1)] }
 }
