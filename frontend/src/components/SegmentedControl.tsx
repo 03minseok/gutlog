@@ -15,7 +15,7 @@ interface SegmentedControlProps<T extends string> {
 }
 
 /**
- * 트랙 gray-100, p-1, rounded-control, gap-1. 항목 h-11, rounded-control.
+ * 트랙 gray-100, p-1, rounded-control, gap-1. 항목 h-11, rounded-inner(트랙 안 항목).
  * 선택: 흰 배경 + ink 700 + shadow-seg / 비선택: gray-500 500.
  */
 export function SegmentedControl<T extends string>({ label, options, value, onChange, track = 'bg-gray-100', disabled = false }: SegmentedControlProps<T>) {
@@ -38,7 +38,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
             onClick={() => onChange(option.value)}
             disabled={disabled}
             className={
-              'h-11 rounded-control text-body transition-colors disabled:cursor-not-allowed disabled:opacity-60 ' +
+              'h-11 rounded-inner text-body transition-colors focus-ring disabled:cursor-not-allowed disabled:opacity-60 ' +
               (selected ? 'bg-white font-bold text-ink shadow-seg' : 'bg-transparent font-medium text-gray-500 enabled:hover:text-ink')
             }
           >

@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { NumberScale } from '../../components/NumberScale'
 import { PAIN_MAX, PAIN_MIN, painLevelInfo } from './constants'
 
 interface PainScaleProps {
@@ -7,12 +8,16 @@ interface PainScaleProps {
   onChange: (value: number) => void
 }
 
-const LEVELS = Array.from({ length: PAIN_MAX - PAIN_MIN + 1 }, (_, i) => PAIN_MIN + i)
+const OPTIONS = Array.from({ length: PAIN_MAX - PAIN_MIN + 1 }, (_, i) => PAIN_MIN + i).map((level) => ({
+  value: level,
+  label: level,
+  ariaLabel: `${level}점`,
+}))
 
 /**
  * 통증 정도 — 0~5 숫자 버튼 6개를 한 줄로, h-11 rounded-control. 새 기록은 0이 선택된 상태로 시작한다.
  * 0~5 척도 이전에 6 이상으로 저장된 기록을 고칠 때는 버튼이 선택되지 않고 "이전 기록 값"으로 보여준다.
- * 비선택 gray-100 / gray-700, 선택 ink / 흰색 700. 빨강은 혈변 전용이라 통증 정도는 숫자 + 문구로만 알린다.
+ * 숫자 척도(NumberScale) — 선택은 하늘 규칙. 빨강은 혈변 전용이라 통증 정도는 숫자 + 문구로만 알린다.
  */
 export function PainScale({ value, onChange }: PainScaleProps) {
   const titleId = useId()
@@ -36,27 +41,12 @@ export function PainScale({ value, onChange }: PainScaleProps) {
           )}
         </span>
       </div>
-      <div role="radiogroup" aria-labelledby={titleId} className="grid grid-cols-6 gap-1.5">
-        {LEVELS.map((level) => {
-          const selected = level === value
-          return (
-            <button
-              key={level}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              aria-label={`${level}점`}
-              onClick={() => onChange(level)}
-              className={
-                'h-11 rounded-control text-body tabular-nums transition-colors ' +
-                (selected ? 'bg-ink font-bold text-white' : 'bg-gray-100 font-medium text-gray-700 hover:bg-gray-200')
-              }
-            >
-              {level}
-            </button>
-          )
-        })}
-      </div>
+      <NumberScale
+        options={OPTIONS}
+        value={value}
+        onChange={(level) => level !== null && onChange(level)}
+        labelledBy={titleId}
+      />
       <div className="flex justify-between text-caption text-gray-500">
         <span>0 없음</span>
         <span>{PAIN_MAX} 매우 심함</span>

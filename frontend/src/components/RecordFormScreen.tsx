@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Button } from './Button'
+import { Chip } from './Chip'
 import { FieldHint } from './FieldHint'
 import { Icon } from './Icon'
 import { PickerField } from './PickerField'
@@ -249,19 +250,9 @@ function TimeToolsFields({ date, time, maxDate, dateError, onDateChange, onTimeC
         {presets.map((preset) => {
           const selected = preset.time === time
           return (
-            <button
-              key={preset.label}
-              type="button"
-              aria-pressed={selected}
-              aria-label={`${preset.label} ${preset.time}`}
-              onClick={() => onTimeChange(preset.time)}
-              className={
-                'h-11 rounded-control border-control text-body transition-colors ' +
-                (selected ? 'border-sky-700 bg-sky-100 font-bold text-ink' : 'border-gray-300 bg-white font-medium text-gray-700')
-              }
-            >
+            <Chip key={preset.label} selected={selected} aria-label={`${preset.label} ${preset.time}`} onClick={() => onTimeChange(preset.time)} className="px-2">
               {preset.label}
-            </button>
+            </Chip>
           )
         })}
       </div>

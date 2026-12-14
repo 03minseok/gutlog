@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { Chip } from '../../components/Chip'
 import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
 import { controlBox } from '../../components/controlBox'
@@ -171,16 +172,9 @@ export function FoodChipInput({
           <ul className="flex flex-wrap gap-2" aria-label="자주 먹은 음식">
             {suggestions.map((name) => (
               <li key={name} className="max-w-full">
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => select(name)}
-                  aria-label={`${name} 추가`}
-                  className="flex min-h-11 max-w-full items-center gap-1 rounded-full border border-gray-300 bg-white pr-3.5 pl-2.5 text-body text-ink hover:border-gray-400"
-                >
-                  <Icon name="add" size={16} className="flex-none text-gray-500" />
+                <Chip onMouseDown={(e) => e.preventDefault()} onClick={() => select(name)} aria-label={`${name} 추가`}>
                   <span className="truncate">{name}</span>
-                </button>
+                </Chip>
               </li>
             ))}
           </ul>

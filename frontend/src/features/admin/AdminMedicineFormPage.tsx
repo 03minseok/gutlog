@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router'
 import { adminMedicineApi, type DosageForm, type MedicineCategory } from '../../api/medication'
 import { messageOf } from '../../api/types'
 import { Button } from '../../components/Button'
+import { Chip } from '../../components/Chip'
 import { FieldHint } from '../../components/FieldHint'
 import { NotFoundView } from '../../components/NotFoundView'
 import { FormLoadStatus, RecordFormScreen } from '../../components/RecordFormScreen'
@@ -167,32 +168,19 @@ interface OptionGridProps<T extends string> {
   onChange: (value: T) => void
 }
 
-/** 2열 선택 칩 (라디오 그룹) */
+/** 선택 칩 묶음 — 하나만 고른다 */
 function OptionGrid<T extends string>({ labelId, label, hint, options, value, onChange }: OptionGridProps<T>) {
   return (
     <div className="flex flex-col gap-2">
       <span id={labelId} className="text-label font-semibold text-gray-700">
         {label}
       </span>
-      <div role="radiogroup" aria-labelledby={labelId} className="grid grid-cols-2 gap-2">
-        {options.map((option) => {
-          const selected = option.value === value
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => onChange(option.value)}
-              className={
-                'h-11 rounded-control text-body transition-colors ' +
-                (selected ? 'border-2 border-ink bg-sky-50 font-bold text-sky-700' : 'border-control border-gray-400 bg-white font-medium text-ink')
-              }
-            >
-              {option.label}
-            </button>
-          )
-        })}
+      <div role="group" aria-labelledby={labelId} className="flex flex-wrap gap-2">
+        {options.map((option) => (
+          <Chip key={option.value} selected={option.value === value} onClick={() => onChange(option.value)}>
+            {option.label}
+          </Chip>
+        ))}
       </div>
       {hint && <FieldHint>{hint}</FieldHint>}
     </div>

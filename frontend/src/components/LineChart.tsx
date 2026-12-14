@@ -163,7 +163,7 @@ export function LineChart({ label, points: data, from, to, formatValue, formatTi
       {current && (
         <div
           aria-live="polite"
-          className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-control bg-ink px-2.5 py-1.5 text-label whitespace-nowrap text-white shadow-float"
+          className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-inner bg-ink px-2.5 py-1.5 text-label whitespace-nowrap text-white shadow-float"
           style={{
             left: Math.min(Math.max(current.cx, 72), width - 72),
             top: Math.max(0, current.cy - 52),

@@ -3,11 +3,13 @@ import { useLocation, useNavigate, useParams } from 'react-router'
 import { medicationApi, type Medicine, type ScheduleType, type UserMedicine } from '../../api/medication'
 import { isNotFound, messageOf } from '../../api/types'
 import { Button } from '../../components/Button'
+import { Chip } from '../../components/Chip'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Field } from '../../components/Field'
 import { FieldHint } from '../../components/FieldHint'
 import { InputBox } from '../../components/InputBox'
 import { NotFoundView } from '../../components/NotFoundView'
+import { NumberScale } from '../../components/NumberScale'
 import { DeleteAction, FormLoadStatus, RecordFormScreen } from '../../components/RecordFormScreen'
 import type { RecordFormLinkState } from '../../components/recordForm'
 import { SegmentedControl } from '../../components/SegmentedControl'
@@ -47,7 +49,11 @@ type LoadState =
   | { status: 'error'; message: string }
 
 const EMPTY: FormValues = { medicine: null, scheduleType: null, dailyDoseCount: null, intervalDays: '', doseAmount: '', doseMemo: '' }
-const DAILY_COUNTS = Array.from({ length: DAILY_DOSE_MAX - DAILY_DOSE_MIN + 1 }, (_, i) => DAILY_DOSE_MIN + i)
+const DAILY_COUNTS = Array.from({ length: DAILY_DOSE_MAX - DAILY_DOSE_MIN + 1 }, (_, i) => DAILY_DOSE_MIN + i).map((count) => ({
+  value: count,
+  label: count,
+  ariaLabel: `하루 ${count}회`,
+}))
 
 function toFormValues(item: UserMedicine): FormValues {
   return {
@@ -258,27 +264,12 @@ export function UserMedicineFormPage() {
               <span id={countLabelId} className="text-body font-bold">
                 하루 몇 번 먹나요?
               </span>
-              <div role="radiogroup" aria-labelledby={countLabelId} className="grid grid-cols-6 gap-1.5">
-                {DAILY_COUNTS.map((count) => {
-                  const selected = values.dailyDoseCount === count
-                  return (
-                    <button
-                      key={count}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      aria-label={`하루 ${count}회`}
-                      onClick={() => update({ dailyDoseCount: count })}
-                      className={
-                        'h-11 rounded-control text-body tabular-nums transition-colors ' +
-                        (selected ? 'bg-ink font-bold text-white' : 'bg-gray-100 font-medium text-gray-700 hover:bg-gray-200')
-                      }
-                    >
-                      {count}
-                    </button>
-                  )
-                })}
-              </div>
+              <NumberScale
+                options={DAILY_COUNTS}
+                value={values.dailyDoseCount}
+                onChange={(count) => count !== null && update({ dailyDoseCount: count })}
+                labelledBy={countLabelId}
+              />
             </div>
           )}
 
@@ -287,20 +278,11 @@ export function UserMedicineFormPage() {
               <label htmlFor={intervalId} className="text-body font-bold">
                 며칠마다 맞나요?
               </label>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {INTERVAL_PRESETS.map((days) => (
-                  <button
-                    key={days}
-                    type="button"
-                    aria-pressed={intervalDays === days}
-                    onClick={() => update({ intervalDays: String(days) })}
-                    className={
-                      'h-11 rounded-full px-4 text-body font-semibold transition-colors ' +
-                      (intervalDays === days ? 'bg-ink text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200')
-                    }
-                  >
+                  <Chip key={days} selected={intervalDays === days} onClick={() => update({ intervalDays: String(days) })}>
                     {days % 7 === 0 ? `${days / 7}주` : `${days}일`}
-                  </button>
+                  </Chip>
                 ))}
               </div>
               <InputBox
