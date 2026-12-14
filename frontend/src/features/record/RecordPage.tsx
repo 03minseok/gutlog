@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { MonthCalendar } from '../../components/MonthCalendar'
-import { TabHeader } from '../../layouts/TabLayout'
+import { TabHeader } from '../../components/headers'
 import { isValidDateParam, todayParam } from '../../lib/date'
 import { BowelList } from '../bowel/BowelList'
 import { NothingSharedCard } from '../guardian/NothingSharedCard'

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Button } from './Button'
 import { Chip } from './Chip'
 import { FieldHint } from './FieldHint'
+import { FormHeader, OwnerBand } from './headers'
 import { Icon } from './Icon'
 import { PickerField } from './PickerField'
 import { Stepper } from './Stepper'
@@ -36,27 +37,8 @@ export function RecordFormScreen({ category, title, onClose, action, ownerName, 
   const { icon, color } = CATEGORY[category]
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-white">
-      <header className="flex h-13 flex-none items-center gap-1 border-b border-gray-200 px-1.5">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="닫기"
-          className="flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100"
-        >
-          <Icon name="close" size={22} />
-        </button>
-        <Icon name={icon} size={20} className={color} />
-        <h1 className="ml-1 text-section font-bold">{title}</h1>
-        {action}
-      </header>
-      {ownerName && (
-        <p className="flex flex-none items-center gap-1.5 bg-sky-100 px-4 py-2 text-label text-sky-800">
-          <Icon name="person" size={18} className="flex-none" />
-          <span className="min-w-0 truncate">
-            <span className="font-bold">{ownerName}</span>님의 기록으로 저장돼요
-          </span>
-        </p>
-      )}
+      <FormHeader title={title} onClose={onClose} icon={{ name: icon, color }} action={action} />
+      {ownerName && <OwnerBand name={ownerName} />}
       {children}
     </div>
   )
@@ -69,7 +51,7 @@ export function DeleteAction({ onClick, disabled }: { onClick: () => void; disab
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="ml-auto flex h-11 items-center gap-1 rounded-control px-3 text-body font-semibold text-gray-700 hover:bg-gray-100 disabled:text-gray-400"
+      className="ml-auto flex h-11 items-center gap-1 rounded-control px-3 text-body font-semibold text-gray-700 hover:bg-gray-100 focus-ring disabled:text-gray-400"
     >
       <Icon name="delete" size={20} />
       삭제

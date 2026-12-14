@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import type { UserMedicine } from '../../api/medication'
 import { messageOf } from '../../api/types'
 import { FieldHint } from '../../components/FieldHint'
+import { PageHeader } from '../../components/headers'
 import { Icon } from '../../components/Icon'
 import { useRecordFormLinkState } from '../../components/recordForm'
 import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
@@ -21,17 +22,7 @@ export function MyMedicinesPage() {
   const title = useMedicinesManageLabel()
   return (
     <div className="flex flex-col">
-      <header className="flex h-13 items-center gap-1 px-1.5">
-        <button
-          type="button"
-          onClick={() => navigate('/record')}
-          aria-label="기록으로 돌아가기"
-          className="flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100"
-        >
-          <Icon name="arrow_back_ios_new" size={20} />
-        </button>
-        <h1 className="text-section font-bold">{title}</h1>
-      </header>
+      <PageHeader title={title} onBack={() => navigate('/record')} backLabel="기록으로 돌아가기" />
       <div className="px-4 pt-1 pb-6">
         <MyMedicinesList />
       </div>

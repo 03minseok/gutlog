@@ -4,6 +4,7 @@ import { ApiError } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { Button } from '../../components/Button'
 import { Field } from '../../components/Field'
+import { LogoMark } from '../../components/headers'
 import { InputBox } from '../../components/InputBox'
 import { NoticeBox } from '../../components/NoticeBox'
 
@@ -37,13 +38,7 @@ export function LoginPage() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col gap-9 bg-white px-5 pt-16 pb-[max(24px,env(safe-area-inset-bottom))]">
       <div className="flex flex-col gap-4">
-        {/* 로고 자리: 앱 이름 첫 글자. 출시 전 이름이 바뀌면 함께 바꾼다. */}
-        <div
-          aria-hidden="true"
-          className="flex h-12 w-12 items-center justify-center rounded-control bg-sky-100 text-heading font-bold text-ink"
-        >
-          것
-        </div>
+        <LogoMark />
         <div className="flex flex-col gap-1">
           <h1 className="text-title font-bold tracking-[-0.015em]">것로그</h1>
           <p className="text-body text-gray-500">매일의 장 건강을 가볍게 기록해요</p>

@@ -1,5 +1,5 @@
 import { Icon } from '../../components/Icon'
-import { TabHeader } from '../../layouts/TabLayout'
+import { TabHeader } from '../../components/headers'
 
 /** 통계 탭. 분석은 v2 기능이라 지금은 "준비 중" 안내만 보여준다. 분석 API가 생기면 채운다. */
 export function StatsPage() {

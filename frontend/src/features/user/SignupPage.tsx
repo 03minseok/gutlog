@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 import { ApiError } from '../../api/types'
 import { userApi, type IbdType, type Role } from '../../api/user'
 import { useAuth } from '../../auth/AuthContext'
 import { Button } from '../../components/Button'
 import { FieldHint } from '../../components/FieldHint'
-import { Icon } from '../../components/Icon'
+import { PageHeader } from '../../components/headers'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { SelectTile } from '../../components/SelectTile'
 import { Field } from '../../components/Field'
@@ -128,12 +128,7 @@ export function SignupPage() {
       noValidate
       className="mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-white"
     >
-      <header className="flex h-13 flex-none items-center gap-1 border-b border-gray-200 px-1.5">
-        <Link to="/login" aria-label="뒤로" className="flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100">
-          <Icon name="arrow_back_ios_new" size={20} />
-        </Link>
-        <h1 className="text-section font-bold">회원가입</h1>
-      </header>
+      <PageHeader title="회원가입" onBack="/login" backLabel="뒤로" />
 
       <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 pt-4 pb-6">
         <Field

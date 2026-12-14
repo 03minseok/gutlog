@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import type { SleepRecord } from '../../api/sleep'
 import { messageOf } from '../../api/types'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { PageHeader } from '../../components/headers'
 import { Icon } from '../../components/Icon'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { TrendBody } from '../../components/TrendBody'
@@ -76,17 +77,7 @@ export function SleepDetailPage() {
 
   return (
     <div className="flex flex-col">
-      <header className="flex h-13 items-center gap-1 px-1.5">
-        <button
-          type="button"
-          onClick={goBack}
-          aria-label="뒤로 가기"
-          className="flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100"
-        >
-          <Icon name="arrow_back_ios_new" size={20} />
-        </button>
-        <h1 className="text-section font-bold">수면 기록</h1>
-      </header>
+      <PageHeader title="수면 기록" onBack={goBack} backLabel="뒤로 가기" />
 
       <div className="flex flex-col gap-4 px-4 pt-1 pb-6">
         {canEdit && (

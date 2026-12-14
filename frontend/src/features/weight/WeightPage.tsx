@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 import { messageOf } from '../../api/types'
 import type { WeightRecord } from '../../api/weight'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { PageHeader } from '../../components/headers'
 import { Icon } from '../../components/Icon'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { TrendBody } from '../../components/TrendBody'
@@ -72,17 +73,7 @@ export function WeightPage() {
 
   return (
     <div className="flex flex-col">
-      <header className="flex h-13 items-center gap-1 px-1.5">
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          aria-label="홈으로 돌아가기"
-          className="flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100"
-        >
-          <Icon name="arrow_back_ios_new" size={20} />
-        </button>
-        <h1 className="text-section font-bold">체중 기록</h1>
-      </header>
+      <PageHeader title="체중 기록" onBack={() => navigate('/')} backLabel="홈으로 돌아가기" />
 
       <div className="flex flex-col gap-4 px-4 pt-1 pb-6">
         {canEdit && (

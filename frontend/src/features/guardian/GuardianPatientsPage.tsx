@@ -6,6 +6,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { Button } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { FieldHint } from '../../components/FieldHint'
+import { PageHeader } from '../../components/headers'
 import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/toast/ToastContext'
 import { formatDateLabel, splitDateTime } from '../../lib/date'
@@ -35,17 +36,7 @@ export function GuardianPatientsPage() {
 
   return (
     <div className="flex flex-col">
-      <header className="flex h-13 items-center gap-1 px-1.5">
-        <button
-          type="button"
-          onClick={() => navigate('/mypage')}
-          aria-label="마이페이지로 돌아가기"
-          className="flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100"
-        >
-          <Icon name="arrow_back_ios_new" size={20} />
-        </button>
-        <h1 className="text-section font-bold">연결된 환자</h1>
-      </header>
+      <PageHeader title="연결된 환자" onBack={() => navigate('/mypage')} backLabel="마이페이지로 돌아가기" />
 
       <div className="flex flex-col gap-3 px-4 pt-1 pb-6">
         <ul className="flex flex-col gap-3">
