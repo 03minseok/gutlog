@@ -166,7 +166,17 @@ interface DoseButtonProps {
   onClick: () => void
 }
 
-/** 체크 토글 버튼: 체크 med 배경 + 흰 글자, 미체크 gray-100. 버튼 안 아이콘으로도 상태를 보여준다. */
+/**
+ * 회차 체크 칸 색. 선택이 아니라 기록 상태라서 하늘 규칙 대신 med 면을 쓴다.
+ * 먹음: med 면 + 흰 글자(6.1:1) + check_circle. 안 먹음: 흰 면 + 1.5px gray-400 + 빈 원(UI 경계 3:1).
+ * 범위 밖에 남은 회차는 테두리를 med-border 점선으로.
+ */
+function doseTone(checked: boolean, outOfRange: boolean): string {
+  const border = outOfRange ? 'border-dashed border-med-border' : checked ? 'border-med' : 'border-gray-400'
+  return `border-control ${border} ${checked ? 'bg-med text-white' : 'bg-white text-gray-700'}`
+}
+
+/** 체크 토글 버튼. 버튼 안 아이콘으로도 상태를 보여준다. */
 function DoseButton({ label, checked, disabled, pending, outOfRange = false, onClick }: DoseButtonProps) {
   return (
     <button
@@ -175,9 +185,8 @@ function DoseButton({ label, checked, disabled, pending, outOfRange = false, onC
       onClick={onClick}
       disabled={disabled}
       className={
-        'flex h-11 items-center justify-center gap-1.5 rounded-control text-body font-semibold transition-colors ' +
-        (checked ? 'bg-med text-white' : 'bg-gray-100 text-gray-700') +
-        (outOfRange ? ' border-control border-dashed border-med-border' : '') +
+        'flex h-11 items-center justify-center gap-1.5 rounded-control text-body font-semibold transition-colors focus-ring ' +
+        doseTone(checked, outOfRange) +
         (disabled && !pending ? ' cursor-not-allowed opacity-50' : '')
       }
     >
@@ -200,9 +209,7 @@ function DoseStatus({ label, checked, outOfRange = false, srState }: DoseStatusP
   return (
     <span
       className={
-        'flex h-11 items-center justify-center gap-1.5 rounded-control text-body font-semibold ' +
-        (checked ? 'bg-med text-white' : 'bg-gray-100 text-gray-700') +
-        (outOfRange ? ' border-control border-dashed border-med-border' : '')
+        'flex h-11 items-center justify-center gap-1.5 rounded-control text-body font-semibold ' + doseTone(checked, outOfRange)
       }
     >
       <Icon name={checked ? 'check_circle' : 'radio_button_unchecked'} size={20} filled={checked} />

@@ -57,7 +57,7 @@ export function MedicinePicker({ medicines, takenIds, value, onChange }: Medicin
         placeholder="성분명이나 제품명 (예: 메살라진, 펜타사)"
         autoComplete="off"
       />
-      <ul role="listbox" aria-label="약 목록" className="flex max-h-[320px] flex-col overflow-y-auto rounded-card border border-gray-300 bg-white">
+      <ul role="listbox" aria-label="약 목록" className="flex max-h-[320px] flex-col overflow-y-auto rounded-card border-control border-gray-400 bg-white">
         {filtered.length === 0 && <li className="px-4 py-6 text-center text-label text-gray-500">찾는 약이 없어요</li>}
         {filtered.map((medicine) => {
           const taken = takenIds.has(medicine.id)

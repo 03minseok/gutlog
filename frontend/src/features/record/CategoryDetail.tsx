@@ -28,8 +28,8 @@ interface DetailTopProps {
 
 /**
  * 상세 화면 위쪽: 헤더(뒤로 + "기록 모아보기" 16/700 + 오른쪽 동작) → 전환 버튼 한 줄(식사 · 배변 · 복약).
- * 전환 버튼: 3열(보호자는 공개된 종류만 — 2개면 2열, 1개면 그리지 않음), h-11, rounded-control, 카테고리색 아이콘 18 + 이름 15.
- *   지금 화면 = 카테고리 배경색 면 + 1.5px 카테고리색 테두리 + 700(aria-current), 나머지 = 흰 면 + 1px gray-200 + 500.
+ * 전환 버튼: 세그먼트 모양(보기 전환이라 세그먼트 규칙) — 트랙 gray-100 p-1, 항목 h-11 rounded-inner, 카테고리색 아이콘 18 + 이름 15.
+ *   3열(보호자는 공개된 종류만 — 2개면 2열, 1개면 그리지 않음). 지금 화면 = 흰 면 + ink 700 + shadow-seg(aria-current), 나머지 = gray-500 500.
  *   눌러서 다른 기록 상세로 바로 넘어간다. (replace — 뒤로 가면 상세에 들어오기 전 화면으로)
  * 뒤로는 보던 화면으로(주소로 바로 들어왔으면 홈으로).
  */
@@ -46,26 +46,28 @@ export function DetailTop({ category, action }: DetailTopProps) {
     <div className="flex flex-col gap-1">
       <PageHeader title="기록 모아보기" onBack={goBack} backLabel="뒤로" action={action} />
       {switchable.length > 1 && (
-        <nav aria-label="기록 종류" className={`grid gap-2 px-4 ${switchable.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
-          {switchable.map((key) => {
-            const meta = CATEGORY_META[key]
-            const current = key === category
-            return (
-              <Link
-                key={key}
-                to={DETAIL_PATH[key]}
-                replace
-                aria-current={current ? 'page' : undefined}
-                className={
-                  'flex h-11 items-center justify-center gap-1 rounded-control text-body transition-colors ' +
-                  (current ? `${meta.bg} border-control ${meta.border} font-bold text-ink` : 'border border-gray-200 bg-white font-medium text-gray-700')
-                }
-              >
-                <Icon name={meta.icon} size={18} className={meta.color} />
-                {meta.label}
-              </Link>
-            )
-          })}
+        <nav aria-label="기록 종류" className="px-4">
+          <div className={`grid gap-1 rounded-control bg-gray-100 p-1 ${switchable.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            {switchable.map((key) => {
+              const meta = CATEGORY_META[key]
+              const current = key === category
+              return (
+                <Link
+                  key={key}
+                  to={DETAIL_PATH[key]}
+                  replace
+                  aria-current={current ? 'page' : undefined}
+                  className={
+                    'flex h-11 items-center justify-center gap-1 rounded-inner text-body transition-colors focus-ring ' +
+                    (current ? 'bg-white font-bold text-ink shadow-seg' : 'font-medium text-gray-500 hover:text-ink')
+                  }
+                >
+                  <Icon name={meta.icon} size={18} className={meta.color} />
+                  {meta.label}
+                </Link>
+              )
+            })}
+          </div>
         </nav>
       )}
     </div>
