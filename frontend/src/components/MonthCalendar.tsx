@@ -88,7 +88,7 @@ export function MonthCalendar({ date, max, onChange }: MonthCalendarProps) {
           type="button"
           onClick={nav.prev}
           aria-label={`이전 ${nav.unit}`}
-          className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100"
+          className="flex h-11 w-11 items-center justify-center rounded-control text-gray-700 hover:bg-gray-100"
         >
           <Icon name="chevron_left" size={20} />
         </button>
@@ -97,7 +97,7 @@ export function MonthCalendar({ date, max, onChange }: MonthCalendarProps) {
           type="button"
           onClick={nav.onTitle}
           aria-label={nav.titleLabel}
-          className="flex h-11 items-center gap-0.5 rounded-input px-3 text-body font-bold tabular-nums"
+          className="flex h-11 items-center gap-0.5 rounded-control px-3 text-body font-bold tabular-nums"
         >
           <span aria-live="polite">{nav.title}</span>
           <Icon name={mode === 'year' ? 'expand_less' : 'expand_more'} size={18} className="text-gray-500" />
@@ -107,7 +107,7 @@ export function MonthCalendar({ date, max, onChange }: MonthCalendarProps) {
           onClick={nav.next}
           disabled={!nav.canNext}
           aria-label={`다음 ${nav.unit}`}
-          className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-transparent"
+          className="flex h-11 w-11 items-center justify-center rounded-control text-gray-700 hover:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-transparent"
         >
           <Icon name="chevron_right" size={20} />
         </button>
@@ -231,7 +231,7 @@ interface PickItem {
 }
 
 /**
- * 월·연도 선택: 3열 × 4줄, 칸 h-13, rounded-btn.
+ * 월·연도 선택: 3열 × 4줄, 칸 h-13, rounded-control.
  * 선택(지금 보는 날짜의 달·해) ink 면 + 흰 글자, 이번 달·올해 sky-100 면 + sky-800, 미래 gray-300 비활성. — 날짜 칸과 같은 규칙.
  */
 function PickGrid({ label, items }: { label: string; items: PickItem[] }) {
@@ -245,7 +245,7 @@ function PickGrid({ label, items }: { label: string; items: PickItem[] }) {
           disabled={item.disabled}
           aria-pressed={item.selected}
           className={
-            'h-13 rounded-btn text-body tabular-nums transition-colors disabled:cursor-default ' +
+            'h-13 rounded-control text-body tabular-nums transition-colors disabled:cursor-default ' +
             (item.selected
               ? 'bg-ink font-bold text-white'
               : item.disabled

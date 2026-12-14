@@ -27,12 +27,12 @@ export function DateNavigator({ date, max, onChange }: DateNavigatorProps) {
   }
 
   return (
-    <div className="flex items-center justify-between rounded-tile border border-gray-200 bg-white p-1">
+    <div className="flex items-center justify-between rounded-control border border-gray-200 bg-white p-1">
       <button
         type="button"
         onClick={() => onChange(addDays(date, -1))}
         aria-label="이전 날"
-        className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100"
+        className="flex h-11 w-11 items-center justify-center rounded-control text-gray-700 hover:bg-gray-100"
       >
         <Icon name="chevron_left" />
       </button>
@@ -41,7 +41,7 @@ export function DateNavigator({ date, max, onChange }: DateNavigatorProps) {
         <button
           type="button"
           onClick={openPicker}
-          className="flex h-11 items-center gap-2 rounded-input px-3 hover:bg-gray-100"
+          className="flex h-11 items-center gap-2 rounded-control px-3 hover:bg-gray-100"
           aria-label={`${formatDateLabel(date)}, 날짜 선택`}
         >
           <span className="text-section font-bold tabular-nums">{formatDateLabel(date)}</span>
@@ -66,7 +66,7 @@ export function DateNavigator({ date, max, onChange }: DateNavigatorProps) {
         onClick={() => onChange(addDays(date, 1))}
         disabled={!canGoNext}
         aria-label="다음 날"
-        className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-transparent"
+        className="flex h-11 w-11 items-center justify-center rounded-control text-gray-700 hover:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-transparent"
       >
         <Icon name="chevron_right" />
       </button>

@@ -128,7 +128,7 @@ export function SignupPage() {
       className="mx-auto flex h-dvh w-full max-w-[430px] flex-col bg-white"
     >
       <header className="flex h-13 flex-none items-center gap-1 border-b border-gray-200 px-1.5">
-        <Link to="/login" aria-label="뒤로" className="flex h-11 w-11 items-center justify-center rounded-input text-ink hover:bg-gray-100">
+        <Link to="/login" aria-label="뒤로" className="flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100">
           <Icon name="arrow_back_ios_new" size={20} />
         </Link>
         <h1 className="text-section font-bold">회원가입</h1>

@@ -182,8 +182,8 @@ function OptionGrid<T extends string>({ labelId, label, hint, options, value, on
               aria-checked={selected}
               onClick={() => onChange(option.value)}
               className={
-                'h-11 rounded-btn text-body transition-colors ' +
-                (selected ? 'border-2 border-ink bg-sky-50 font-bold text-sky-700' : 'border-[1.5px] border-gray-400 bg-white font-medium text-ink')
+                'h-11 rounded-control text-body transition-colors ' +
+                (selected ? 'border-2 border-ink bg-sky-50 font-bold text-sky-700' : 'border-control border-gray-400 bg-white font-medium text-ink')
               }
             >
               {option.label}

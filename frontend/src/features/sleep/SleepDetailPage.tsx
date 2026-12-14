@@ -81,7 +81,7 @@ export function SleepDetailPage() {
           type="button"
           onClick={goBack}
           aria-label="뒤로 가기"
-          className="flex h-11 w-11 items-center justify-center rounded-input text-ink hover:bg-gray-100"
+          className="flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100"
         >
           <Icon name="arrow_back_ios_new" size={20} />
         </button>
@@ -139,7 +139,7 @@ export function SleepDetailPage() {
                           type="button"
                           onClick={() => editRecord(record)}
                           aria-label={`${formatDateWithDay(record.date)} 수면 수정`}
-                          className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100"
+                          className="flex h-11 w-11 items-center justify-center rounded-control text-gray-700 hover:bg-gray-100"
                         >
                           <Icon name="edit" size={20} />
                         </button>
@@ -147,7 +147,7 @@ export function SleepDetailPage() {
                           type="button"
                           onClick={() => setPendingDelete(record)}
                           aria-label={`${formatDateWithDay(record.date)} 수면 삭제`}
-                          className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100"
+                          className="flex h-11 w-11 items-center justify-center rounded-control text-gray-700 hover:bg-gray-100"
                         >
                           <Icon name="delete" size={20} />
                         </button>

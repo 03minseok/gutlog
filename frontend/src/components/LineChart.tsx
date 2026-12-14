@@ -123,7 +123,7 @@ export function LineChart({ label, points: data, from, to, formatValue, formatTi
           onPointerLeave={(e) => e.pointerType === 'mouse' && setActive(null)}
           onKeyDown={onKeyDown}
           onBlur={() => setActive(null)}
-          className="block touch-pan-y rounded-input outline-none focus-visible:ring-2 focus-visible:ring-sky-700"
+          className="block touch-pan-y rounded-control outline-none focus-ring"
         >
           {/* 가로 격자 + 세로축 값 */}
           {ticks.map((t) => (
@@ -163,7 +163,7 @@ export function LineChart({ label, points: data, from, to, formatValue, formatTi
       {current && (
         <div
           aria-live="polite"
-          className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-input bg-ink px-2.5 py-1.5 text-label whitespace-nowrap text-white shadow-toast"
+          className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-control bg-ink px-2.5 py-1.5 text-label whitespace-nowrap text-white shadow-float"
           style={{
             left: Math.min(Math.max(current.cx, 72), width - 72),
             top: Math.max(0, current.cy - 52),

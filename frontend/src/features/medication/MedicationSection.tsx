@@ -37,7 +37,7 @@ export function MedicationSection({ date, canEdit = true }: { date: string; canE
               type="button"
               onClick={openSheet}
               aria-haspopup="dialog"
-              className="-mr-1 flex h-11 items-center rounded-input px-2 text-label font-semibold text-sky-700"
+              className="-mr-1 flex h-11 items-center rounded-control px-2 text-label font-semibold text-sky-700"
             >
               {manageLabel}
             </button>

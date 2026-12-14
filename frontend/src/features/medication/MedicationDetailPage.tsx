@@ -180,8 +180,8 @@ export function MedicationDetailPage() {
 function MarkDot({ mark }: { mark: Mark }) {
   const style = {
     full: 'bg-med',
-    half: 'border-[1.5px] border-med bg-[linear-gradient(90deg,var(--color-med)_50%,transparent_50%)]',
-    none: 'border-[1.5px] border-gray-500',
+    half: 'border-control border-med bg-[linear-gradient(90deg,var(--color-med)_50%,transparent_50%)]',
+    none: 'border-control border-gray-500',
     blank: 'invisible',
   }[mark]
   return <span aria-hidden="true" className={`block h-[9px] w-[9px] flex-none rounded-full ${style}`} />

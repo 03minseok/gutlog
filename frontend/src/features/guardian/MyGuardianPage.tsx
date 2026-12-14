@@ -89,7 +89,7 @@ export function MyGuardianPage() {
           type="button"
           onClick={() => navigate('/mypage')}
           aria-label="마이페이지로 돌아가기"
-          className="flex h-11 w-11 items-center justify-center rounded-input text-ink hover:bg-gray-100"
+          className="flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100"
         >
           <Icon name="arrow_back_ios_new" size={20} />
         </button>
@@ -99,9 +99,9 @@ export function MyGuardianPage() {
       <div className="flex flex-col gap-4 px-4 pt-1 pb-6">
         {state.status === 'loading' && (
           <div role="status" aria-label="불러오는 중" className="flex flex-col gap-3 rounded-card border border-gray-200 bg-white p-4">
-            <span className="h-5 w-24 animate-pulse rounded-input bg-gray-100" />
-            <span className="h-20 animate-pulse rounded-tile bg-gray-100" />
-            <span className="h-12 animate-pulse rounded-btn bg-gray-100" />
+            <span className="h-5 w-24 animate-pulse rounded-control bg-gray-100" />
+            <span className="h-20 animate-pulse rounded-control bg-gray-100" />
+            <span className="h-12 animate-pulse rounded-control bg-gray-100" />
           </div>
         )}
 
@@ -111,7 +111,7 @@ export function MyGuardianPage() {
             <button
               type="button"
               onClick={reload}
-              className="flex h-11 flex-none items-center gap-1 rounded-input px-3 text-label font-semibold text-ink hover:bg-white/70"
+              className="flex h-11 flex-none items-center gap-1 rounded-control px-3 text-label font-semibold text-ink hover:bg-white/70"
             >
               <Icon name="refresh" size={18} />
               다시 시도

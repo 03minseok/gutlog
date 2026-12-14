@@ -109,11 +109,11 @@ export function FoodChipInput({
       <div
         onClick={() => inputRef.current?.focus()}
         className={
-          'flex min-h-12 cursor-text flex-wrap items-center gap-1.5 rounded-input border-[1.5px] bg-white px-2 py-1 ' +
-          'transition-[border-color,box-shadow] focus-within:ring-[3px] ' +
+          'flex min-h-12 cursor-text flex-wrap items-center gap-1.5 rounded-control border-control bg-white px-2 py-1 ' +
+          'transition-[border-color,box-shadow] ' +
           (error
-            ? 'border-error focus-within:ring-error-bg'
-            : 'border-gray-400 focus-within:border-sky-700 focus-within:ring-sky-100')
+            ? 'border-error focus-field-error'
+            : 'border-gray-400 focus-field')
         }
       >
         <ul className="contents" aria-label="입력한 음식">
@@ -193,7 +193,7 @@ export function FoodChipInput({
       )}
 
       {/* 후보 목록: 아래 내용을 밀어내며 펼친다. (스크롤 영역에 잘리거나 키보드에 가리지 않게) */}
-      <div hidden={!open} className="overflow-hidden rounded-input border border-gray-200 bg-white py-1">
+      <div hidden={!open} className="overflow-hidden rounded-control border border-gray-200 bg-white py-1">
         <ul id={listId} role="listbox" aria-label="음식 추천">
           {open &&
             suggestions.map((name, index) => (

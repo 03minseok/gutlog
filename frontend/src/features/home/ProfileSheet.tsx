@@ -148,7 +148,7 @@ function SheetLink({ to, icon, label, value, onNavigate }: { to: string; icon: s
 /** 이름 첫 글자를 넣은 40px 둥근 네모 (홈 프로필 네모와 같은 모양) */
 export function Initial({ name }: { name: string }) {
   return (
-    <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-tile bg-sky-100 text-section font-bold text-sky-800">
+    <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-control bg-sky-100 text-section font-bold text-sky-800">
       {name.slice(0, 1)}
     </span>
   )

@@ -58,7 +58,7 @@ export function RecordSection<T>({
           <Link
             to={detailTo}
             aria-label={`${title} 자세히 보기`}
-            className="-my-2 -ml-1 flex h-11 items-center gap-2 rounded-input pr-0.5 pl-1"
+            className="-my-2 -ml-1 flex h-11 items-center gap-2 rounded-control pr-0.5 pl-1"
           >
             <SectionTitle id={titleId} title={title} icon={icon} iconColor={iconColor} />
             <Icon name="chevron_right" size={18} className="-ml-1 text-gray-400" />
@@ -78,8 +78,8 @@ export function RecordSection<T>({
       {/* 불러오는 중: 카드 모양 자리만 잡아 두어 데이터가 와도 화면이 덜 출렁이게 한다. */}
       {state.status === 'loading' && (
         <div role="status" aria-label="불러오는 중" className="flex h-16 items-center gap-3 rounded-card border border-gray-200 bg-white px-4">
-          <span className="h-4 w-12 animate-pulse rounded-input bg-gray-100" />
-          <span className="h-4 flex-1 animate-pulse rounded-input bg-gray-100" />
+          <span className="h-4 w-12 animate-pulse rounded-control bg-gray-100" />
+          <span className="h-4 flex-1 animate-pulse rounded-control bg-gray-100" />
         </div>
       )}
 
@@ -89,7 +89,7 @@ export function RecordSection<T>({
           <button
             type="button"
             onClick={onRetry}
-            className="flex h-11 flex-none items-center gap-1 rounded-input px-3 text-label font-semibold text-ink hover:bg-white/70"
+            className="flex h-11 flex-none items-center gap-1 rounded-control px-3 text-label font-semibold text-ink hover:bg-white/70"
           >
             <Icon name="refresh" size={18} />
             다시 시도
@@ -120,7 +120,7 @@ export function RecordSection<T>({
 function SectionTitle({ id, title, icon, iconColor }: { id: string; title: string; icon: string; iconColor: string }) {
   return (
     <>
-      <span className={`flex h-7 w-7 items-center justify-center rounded-[8px] bg-white ${iconColor}`}>
+      <span className={`flex h-7 w-7 items-center justify-center rounded-inner bg-white ${iconColor}`}>
         <Icon name={icon} size={16} />
       </span>
       <h2 id={id} className="text-section font-bold">
@@ -160,7 +160,7 @@ function CollapsibleList<T>({ id, items, limit, expanded, onToggle, getKey, rend
           onClick={onToggle}
           aria-expanded={expanded}
           aria-controls={id}
-          className="flex h-11 items-center justify-center gap-0.5 rounded-btn bg-white/70 text-label font-semibold text-gray-700"
+          className="flex h-11 items-center justify-center gap-0.5 rounded-control bg-white/70 text-label font-semibold text-gray-700"
         >
           {expanded ? '접기' : `더보기 (${items.length - limit}개)`}
           <Icon name={expanded ? 'expand_less' : 'expand_more'} size={18} />
@@ -189,7 +189,7 @@ export function EmptyWithLink({ message, to, label }: { message: string; to: str
   return (
     <div className="flex flex-col items-center pt-3 pb-0.5">
       <p>{message}</p>
-      <Link to={to} state={formLinkState} className="flex h-11 items-center gap-1 rounded-input px-2 text-body font-semibold text-sky-700">
+      <Link to={to} state={formLinkState} className="flex h-11 items-center gap-1 rounded-control px-2 text-body font-semibold text-sky-700">
         <Icon name="add" size={18} />
         {label}
       </Link>
@@ -205,7 +205,7 @@ export function AddRecordLink({ to, label }: { to: string; label: string }) {
       to={to}
       state={formLinkState}
       aria-label={`${label} 추가`}
-      className="-mr-1 flex h-11 items-center gap-0.5 rounded-input px-2 text-label font-semibold text-sky-700"
+      className="-mr-1 flex h-11 items-center gap-0.5 rounded-control px-2 text-label font-semibold text-sky-700"
     >
       <Icon name="add" size={18} />
       추가

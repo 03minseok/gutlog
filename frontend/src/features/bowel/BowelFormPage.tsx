@@ -201,7 +201,7 @@ export function BowelFormPage() {
               maxLength={MEMO_MAX_LENGTH}
               placeholder="급박감, 잔변감, 점액 등 특이사항"
               aria-describedby={memoCountId}
-              className="resize-none rounded-input border-[1.5px] border-gray-400 px-3.5 py-3 text-body text-ink outline-none transition-[border-color,box-shadow] focus:border-sky-700 focus:ring-[3px] focus:ring-sky-100"
+              className="resize-none rounded-control border-control border-gray-400 px-3.5 py-3 text-body text-ink outline-none transition-[border-color,box-shadow] focus-field"
             />
             <span id={memoCountId} className="self-end text-caption font-medium text-gray-500 tabular-nums">
               {MEMO_MAX_LENGTH - values.memo.length}자 남음

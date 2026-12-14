@@ -21,7 +21,7 @@ export function TermsAgreement({ value, onChange }: TermsAgreementProps) {
   return (
     <fieldset className="flex flex-col gap-2">
       <legend className="mb-1.5 text-label font-semibold text-gray-700">약관 동의</legend>
-      <div className="overflow-hidden rounded-tile border border-gray-300">
+      <div className="overflow-hidden rounded-control border border-gray-300">
         <button
           type="button"
           role="checkbox"

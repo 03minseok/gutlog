@@ -24,7 +24,7 @@ interface DetailTopProps {
 
 /**
  * 상세 화면 위쪽: 헤더(뒤로 + "기록 모아보기" 16/700 + 오른쪽 동작) → 전환 버튼 한 줄(식사 · 배변 · 복약).
- * 전환 버튼: 3열(보호자는 공개된 종류만 — 2개면 2열, 1개면 그리지 않음), h-11, rounded-btn, 카테고리색 아이콘 18 + 이름 15.
+ * 전환 버튼: 3열(보호자는 공개된 종류만 — 2개면 2열, 1개면 그리지 않음), h-11, rounded-control, 카테고리색 아이콘 18 + 이름 15.
  *   지금 화면 = 카테고리 배경색 면 + 1.5px 카테고리색 테두리 + 700(aria-current), 나머지 = 흰 면 + 1px gray-200 + 500.
  *   눌러서 다른 기록 상세로 바로 넘어간다. (replace — 뒤로 가면 상세에 들어오기 전 화면으로)
  * 뒤로는 보던 화면으로(주소로 바로 들어왔으면 홈으로).
@@ -45,7 +45,7 @@ export function DetailTop({ category, action }: DetailTopProps) {
           type="button"
           onClick={goBack}
           aria-label="뒤로"
-          className="flex h-11 w-11 items-center justify-center rounded-input text-ink hover:bg-gray-100"
+          className="flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100"
         >
           <Icon name="arrow_back_ios_new" size={20} />
         </button>
@@ -64,8 +64,8 @@ export function DetailTop({ category, action }: DetailTopProps) {
                 replace
                 aria-current={current ? 'page' : undefined}
                 className={
-                  'flex h-11 items-center justify-center gap-1 rounded-btn text-body transition-colors ' +
-                  (current ? `${meta.bg} border-[1.5px] ${meta.border} font-bold text-ink` : 'border border-gray-200 bg-white font-medium text-gray-700')
+                  'flex h-11 items-center justify-center gap-1 rounded-control text-body transition-colors ' +
+                  (current ? `${meta.bg} border-control ${meta.border} font-bold text-ink` : 'border border-gray-200 bg-white font-medium text-gray-700')
                 }
               >
                 <Icon name={meta.icon} size={18} className={meta.color} />
@@ -87,7 +87,7 @@ export function DetailHeaderLink({ to, label, icon, ariaLabel }: { to: string; l
       to={to}
       state={formLinkState}
       aria-label={ariaLabel}
-      className="-mr-1 flex h-11 items-center gap-0.5 rounded-input px-2 text-label font-semibold text-sky-700"
+      className="-mr-1 flex h-11 items-center gap-0.5 rounded-control px-2 text-label font-semibold text-sky-700"
     >
       {icon && <Icon name={icon} size={18} />}
       {label}
@@ -96,13 +96,13 @@ export function DetailHeaderLink({ to, label, icon, ariaLabel }: { to: string; l
 }
 
 /**
- * 검색창: h-12, 1.5px gray-400, rounded-input, 흰 면, 왼쪽 search 아이콘, 글자가 있으면 오른쪽 지우기(44×44).
+ * 검색창: h-12, 1.5px gray-400, rounded-control, 흰 면, 왼쪽 search 아이콘, 글자가 있으면 오른쪽 지우기(44×44).
  * 입력할 때마다 바로 거른다(서버 요청 없이, 불러온 기간 안에서).
  */
 export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) {
   const id = useId()
   return (
-    <div className="flex h-12 items-center rounded-input border-[1.5px] border-gray-400 bg-white pl-3 focus-within:border-sky-700 focus-within:ring-[3px] focus-within:ring-sky-100">
+    <div className="flex h-12 items-center rounded-control border-control border-gray-400 bg-white pl-3 focus-field">
       <Icon name="search" size={20} className="flex-none text-gray-500" />
       <label htmlFor={id} className="sr-only">
         검색
@@ -122,7 +122,7 @@ export function SearchBox({ value, onChange, placeholder }: { value: string; onC
           type="button"
           onClick={() => onChange('')}
           aria-label="검색어 지우기"
-          className="flex h-11 w-11 flex-none items-center justify-center rounded-input text-gray-500"
+          className="flex h-11 w-11 flex-none items-center justify-center rounded-control text-gray-500"
         >
           <Icon name="close" size={18} />
         </button>
@@ -175,7 +175,7 @@ export function PeriodHeader({ mode, start, selected, today, count, badge, onSho
         <button
           type="button"
           onClick={onShowAll}
-          className="-mr-1 ml-auto flex h-11 items-center rounded-input px-2 text-label font-semibold text-sky-700"
+          className="-mr-1 ml-auto flex h-11 items-center rounded-control px-2 text-label font-semibold text-sky-700"
         >
           전체 보기
         </button>
@@ -196,8 +196,8 @@ export function RangeStatus({ state, onRetry, emptyMessage }: { state: RangeStat
       <div role="status" aria-label="불러오는 중" className="flex flex-col gap-2">
         {[0, 1].map((i) => (
           <div key={i} className="flex h-14 items-center gap-3 rounded-card border border-gray-200 bg-white px-4">
-            <span className="h-4 w-12 animate-pulse rounded-input bg-gray-100" />
-            <span className="h-4 flex-1 animate-pulse rounded-input bg-gray-100" />
+            <span className="h-4 w-12 animate-pulse rounded-control bg-gray-100" />
+            <span className="h-4 flex-1 animate-pulse rounded-control bg-gray-100" />
           </div>
         ))}
       </div>
@@ -210,7 +210,7 @@ export function RangeStatus({ state, onRetry, emptyMessage }: { state: RangeStat
         <button
           type="button"
           onClick={onRetry}
-          className="flex h-11 flex-none items-center gap-1 rounded-input px-3 text-label font-semibold text-ink hover:bg-white/70"
+          className="flex h-11 flex-none items-center gap-1 rounded-control px-3 text-label font-semibold text-ink hover:bg-white/70"
         >
           <Icon name="refresh" size={18} />
           다시 시도
@@ -286,7 +286,7 @@ export function PeriodCalendar(props: PeriodCalendarProps) {
           type="button"
           onClick={() => onMove(-1)}
           aria-label={`이전 ${MODE_UNIT[mode]}`}
-          className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100"
+          className="flex h-11 w-11 items-center justify-center rounded-control text-gray-700 hover:bg-gray-100"
         >
           <Icon name="chevron_left" size={20} />
         </button>
@@ -295,7 +295,7 @@ export function PeriodCalendar(props: PeriodCalendarProps) {
             type="button"
             onClick={onCycleMode}
             aria-label={`${periodLabel(mode, start)}, 눌러서 ${NEXT_MODE_LABEL[mode]} 단위로 보기`}
-            className="flex h-11 items-center gap-0.5 rounded-input px-3 text-body font-bold tabular-nums"
+            className="flex h-11 items-center gap-0.5 rounded-control px-3 text-body font-bold tabular-nums"
           >
             <span aria-live="polite">{periodLabel(mode, start)}</span>
             <Icon name="expand_more" size={18} className="text-gray-500" />
@@ -310,7 +310,7 @@ export function PeriodCalendar(props: PeriodCalendarProps) {
           onClick={() => onMove(1)}
           disabled={isCurrent}
           aria-label={`다음 ${MODE_UNIT[mode]}`}
-          className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-transparent"
+          className="flex h-11 w-11 items-center justify-center rounded-control text-gray-700 hover:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-transparent"
         >
           <Icon name="chevron_right" size={20} />
         </button>
@@ -405,7 +405,7 @@ function YearGrid({ start, today, onOpenMonth, monthMark, monthMarkLabel }: Peri
             onClick={() => onOpenMonth?.(monthStart)}
             disabled={future}
             aria-label={[`${year}년 ${i + 1}월`, current && '이번 달', !future && monthMarkLabel?.(monthStart)].filter(Boolean).join(', ')}
-            className="group flex h-14 flex-col items-center justify-center gap-0.5 rounded-input disabled:cursor-default"
+            className="group flex h-14 flex-col items-center justify-center gap-0.5 rounded-control disabled:cursor-default"
           >
             <span
               className={
@@ -445,11 +445,11 @@ interface ToolBarButtonProps {
 
 /**
  * 달력 아래 한 줄 도구 칸 — 식사 검색창(SearchBox)·배변 필터·복약 "내 약 관리"가 모두 같은 크기다.
- * h-12, 너비 꽉 참, rounded-input, 1.5px gray-400(열려 있으면 ink), 흰 면, 왼쪽 아이콘 20 gray-500 + 글자 15.
+ * h-12, 너비 꽉 참, rounded-control, 1.5px gray-400(열려 있으면 ink), 흰 면, 왼쪽 아이콘 20 gray-500 + 글자 15.
  */
 export function ToolBarButton({ icon, label, onClick, expanded, indicator = 'chevron_right', trailing, haspopup }: ToolBarButtonProps) {
   return (
-    <div className={`flex h-12 w-full items-center rounded-input border-[1.5px] bg-white pl-3 ${expanded ? 'border-ink' : 'border-gray-400'}`}>
+    <div className={`flex h-12 w-full items-center rounded-control border-control bg-white pl-3 ${expanded ? 'border-ink' : 'border-gray-400'}`}>
       <button
         type="button"
         onClick={onClick}

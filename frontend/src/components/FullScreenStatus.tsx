@@ -21,7 +21,7 @@ export function FullScreenStatus({ error = null, onRetry }: FullScreenStatusProp
             <button
               type="button"
               onClick={onRetry}
-              className="flex h-11 flex-none items-center gap-1 rounded-input px-3 text-label font-semibold text-ink hover:bg-white/70"
+              className="flex h-11 flex-none items-center gap-1 rounded-control px-3 text-label font-semibold text-ink hover:bg-white/70"
             >
               <Icon name="refresh" size={18} />
               다시 시도

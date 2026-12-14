@@ -34,7 +34,7 @@ export function BowelFilters({ value, onChange }: BowelFiltersProps) {
               type="button"
               onClick={() => onChange({ bleeding: false, pain: null, types: [] })}
               aria-label="필터 지우기"
-              className="flex h-11 w-11 flex-none items-center justify-center rounded-input text-gray-500"
+              className="flex h-11 w-11 flex-none items-center justify-center rounded-control text-gray-500"
             >
               <Icon name="close" size={18} />
             </button>
@@ -49,7 +49,7 @@ export function BowelFilters({ value, onChange }: BowelFiltersProps) {
               type="button"
               aria-pressed={value.bleeding}
               onClick={() => onChange({ ...value, bleeding: !value.bleeding })}
-              className={`flex h-11 w-full items-center justify-center gap-1.5 rounded-input text-label font-semibold ${value.bleeding ? 'bg-ink text-white' : 'bg-gray-100 text-gray-700'}`}
+              className={`flex h-11 w-full items-center justify-center gap-1.5 rounded-control text-label font-semibold ${value.bleeding ? 'bg-ink text-white' : 'bg-gray-100 text-gray-700'}`}
             >
               <Icon name="water_drop" size={16} filled className={value.bleeding ? '' : 'text-blood'} />
               혈변 있는 기록만
@@ -66,7 +66,7 @@ export function BowelFilters({ value, onChange }: BowelFiltersProps) {
                     type="button"
                     aria-pressed={on}
                     onClick={() => onChange({ ...value, pain: on ? null : level })}
-                    className={`flex h-12 flex-col items-center justify-center rounded-input leading-tight ${on ? 'bg-ink text-white' : 'bg-gray-100 text-gray-700'}`}
+                    className={`flex h-12 flex-col items-center justify-center rounded-control leading-tight ${on ? 'bg-ink text-white' : 'bg-gray-100 text-gray-700'}`}
                   >
                     <span className="text-label font-semibold tabular-nums">{level === 5 ? '5' : `${level} 이상`}</span>
                     <span className={`text-caption ${on ? 'text-white' : 'text-gray-500'}`}>{painLevelInfo(level).label}</span>
@@ -89,7 +89,7 @@ export function BowelFilters({ value, onChange }: BowelFiltersProps) {
                     onClick={() =>
                       onChange({ ...value, types: on ? value.types.filter((t) => t !== option.value) : [...value.types, option.value] })
                     }
-                    className={`flex h-11 items-center justify-center rounded-input text-label font-semibold tabular-nums ${on ? 'bg-ink text-white' : 'bg-gray-100 text-gray-700'}`}
+                    className={`flex h-11 items-center justify-center rounded-control text-label font-semibold tabular-nums ${on ? 'bg-ink text-white' : 'bg-gray-100 text-gray-700'}`}
                   >
                     {option.type}
                   </button>

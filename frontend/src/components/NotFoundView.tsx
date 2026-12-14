@@ -14,7 +14,7 @@ interface NotFoundViewProps {
 export function NotFoundView({ title, onBack, backLabel = '목록으로' }: NotFoundViewProps) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-10 text-center">
-      <span className="flex h-16 w-16 items-center justify-center rounded-tile bg-gray-100 text-gray-500">
+      <span className="flex h-16 w-16 items-center justify-center rounded-control bg-gray-100 text-gray-500">
         <Icon name="search_off" size={32} />
       </span>
       <div className="flex flex-col gap-2">

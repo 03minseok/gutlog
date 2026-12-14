@@ -1,69 +1,69 @@
 @import 'tailwindcss';
 
 /*
- * 디자인 토큰 — docs/design/README.md "디자인 토큰" 기준 (모노 + 하늘).
- * Tailwind 기본 색 팔레트는 모두 지우고(--color-*: initial) 아래 색만 쓴다.
- * 그래서 bg-red-500 같은 기본 클래스는 동작하지 않는다.
+ * 것로그 디자인 토큰 v3 — docs/design/README.md "디자인 토큰" 기준 (모노 + 하늘).
+ * Tailwind 기본 색·모서리는 지우고(initial) 아래 이름만 쓴다.
  *
- * 색 역할
- * - ink: 본문 글자이자 주 버튼 색. 파란색 대신 먹색으로 절제한다.
- * - sky: 강조 글자·링크·활성 탭(700), 선택된 면(100), 옅은 면(50). 파스텔은 면에만 쓴다.
- * - blood: 혈변 전용. 다른 의미(오류·삭제·통증)에 쓰지 않는다.
- * - error: 입력·요청 오류. 빨강 대신 황토색 + 아이콘·문구.
+ * 색 역할 (한 색 = 한 뜻)
+ * - ink      : 본문 글자, 주 버튼 면, 달력에서 "보고 있는 날"(위치 표시)
+ * - sky      : 강조 글자·링크·활성 탭(700) / 내가 고른 값의 면(100) / hover·보호자 배지 면(50)
+ * - 카테고리 : 식사·배변·복약은 아이콘·면에만. 체중·수면('하루 한 값')은 gray-100 면 + gray-700
+ * - blood    : 혈변 전용. 오류·삭제·통증·경고에 쓰지 않는다.
+ * - error    : 입력·요청 오류(황토). ok: 조건 충족.
+ *
+ * v2 → v3: gray-450 → gray-500, gray-150 → gray-200, sky-300 → sky-100, med-mid → med-border,
+ *          radius input/btn/tile → control(12), radius 8px 임의값 → inner, shadow-toast → shadow-float
  */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
-  --color-black: #000000;
 
-  --color-ink: #1b2430;
+  --color-ink: #1b2430; /* 흰색 위 15.7:1 */
   --color-ink-hover: #2a3442;
   --color-ink-pressed: #0f151d;
 
-  --color-gray-700: #3e4753;
-  --color-gray-500: #5b6470; /* 보조 글자 — gray-50 위 5.5:1 */
-  --color-gray-450: #6b737e; /* placeholder — 흰색 위 4.8:1 */
-  --color-gray-400: #8b939e; /* 입력 테두리·비선택 아이콘 — 흰색 위 3.1:1 */
-  --color-gray-300: #c8cdd4;
-  --color-gray-200: #e4e7eb; /* 구분선 */
-  --color-gray-150: #e7e9ec; /* 비활성 버튼 면 */
-  --color-gray-100: #f0f2f5; /* 보조 면 */
-  --color-gray-50: #f4f5f7; /* 탭 화면 바탕 */
+  --color-gray-700: #3e4753; /* 라벨·보조 본문 — 흰색 위 9.4:1, gray-100 위 8.4:1 */
+  --color-gray-500: #5b6470; /* 보조 글자·placeholder·비활성 글자 — 흰 6.0 · gray-50 5.5 · gray-200 4.8 */
+  --color-gray-400: #8b939e; /* 누를 수 있는 컨트롤 테두리·비선택 아이콘 — 흰색 위 3.1:1 */
+  --color-gray-300: #c8cdd4; /* 빈 상태 점선, 미래 날짜 글자 */
+  --color-gray-200: #e4e7eb; /* 카드 테두리·구분선, 비활성 버튼 면, 데스크톱 바깥 배경 */
+  --color-gray-100: #f0f2f5; /* 보조 면(보조 버튼·세그먼트 트랙·상태 칩·체중·수면 아이콘 상자) */
+  --color-gray-50: #f4f5f7; /* 탭 화면 바탕, 시트 바탕 */
 
-  --color-sky-800: #175a8f;
-  --color-sky-700: #1f6fae; /* 강조 글자·링크·활성 탭 — 흰색 위 5.3:1 */
-  --color-sky-300: #8cc6ef;
-  --color-sky-100: #d3ecfb; /* 선택된 면 */
-  --color-sky-50: #eaf5fd;
+  --color-sky-800: #175a8f; /* 오늘 날짜·프로필 글자, 보호자 배지 글자 — sky-100 위 5.9:1 */
+  --color-sky-700: #1f6fae; /* 링크·활성 탭·선택 테두리·focus — 흰색 위 5.3:1 */
+  --color-sky-100: #d3ecfb; /* 고른 값의 면, 오늘, focus 바깥 링, 토스트 아이콘 — ink 글자 12.8:1 */
+  --color-sky-50: #eaf5fd; /* hover 면, 보호자 작성 배지 면 */
 
-  --color-meal: #2c7a4b;
+  --color-meal: #2c7a4b; /* meal-bg 위 4.6:1 */
   --color-meal-bg: #e2f3e8;
-  --color-bowel: #0e6e86;
+  --color-bowel: #0e6e86; /* bowel-bg 위 5.0:1 */
   --color-bowel-bg: #ddf2f6;
-  --color-med: #6550c0;
-  --color-med-mid: #a392e4;
+  --color-med: #6550c0; /* med-bg 위 5.1:1, 흰 글자 6.1:1(복용 체크) */
   --color-med-bg: #eeeafb;
+  --color-med-border: #a392e4; /* 범위 밖 회차 점선 */
 
-  --color-blood: #c0343d; /* 혈변 전용 */
+  --color-blood: #c0343d; /* 혈변 전용 — blood-bg 위 4.8:1 */
   --color-blood-bg: #fdecee;
   --color-blood-border: #f2c3c7;
 
-  --color-error: #8a5300; /* 입력·요청 오류 */
+  --color-error: #8a5300; /* 흰색 위 6.3:1, error-bg 위 5.7:1 */
   --color-error-bg: #fdf1da;
   --color-error-border: #e2bf7f;
 
-  --color-ok: #136b61;
+  --color-ok: #136b61; /* ok-bg 위 5.6:1 */
   --color-ok-bg: #e3f3f1;
 
-  --radius-input: 10px;
-  --radius-btn: 12px;
-  --radius-tile: 12px;
-  --radius-card: 16px;
-  --radius-sheet: 20px;
+  /* 모서리 4단계 + rounded-full */
+  --radius-*: initial;
+  --radius-inner: 8px; /* 트랙 안 항목(세그먼트), 28px 아이콘 상자, 말풍선 */
+  --radius-control: 12px; /* 입력칸·버튼·타일·스테퍼·세그먼트 트랙·줄 상자·로고 */
+  --radius-card: 16px; /* 카드·섹션·목록 묶음·빈 상태 */
+  --radius-sheet: 20px; /* 시트 위 모서리·확인창 */
 
   --font-sans: 'Pretendard Variable', Pretendard, system-ui, sans-serif;
 
-  /* 글자 크기 8단계 — 이 밖의 크기는 쓰지 않는다. */
+  /* 글자 8단계 — 이 밖의 크기는 쓰지 않는다. 굵기는 400 본문 · 500 보조 · 600 라벨·버튼 · 700 제목·선택 */
   --text-num: 26px;
   --text-num--line-height: 1;
   --text-title: 22px;
@@ -81,10 +81,9 @@
   --text-tab: 11px;
   --text-tab--line-height: 1.2;
 
-  --shadow-seg: 0 1px 2px rgba(27, 36, 48, 0.1);
-  --shadow-toast: 0 8px 24px rgba(27, 36, 48, 0.18);
+  --shadow-seg: 0 1px 2px rgba(27, 36, 48, 0.1); /* 세그먼트 선택 항목 */
+  --shadow-float: 0 8px 24px rgba(27, 36, 48, 0.18); /* 토스트·확인창·시트·그래프 말풍선 */
 
-  /* 아래에서 올라오는 시트 (MyMedicinesSheet). 움직임 줄이기 설정이면 motion-safe로 끈다. */
   --animate-sheet-up: sheet-up 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-fade-in: fade-in 200ms ease-out;
 
@@ -106,11 +105,35 @@
   }
 }
 
+/*
+ * 테두리 두께 2단계. Tailwind v4에는 테두리 두께 테마 이름이 없어서 유틸리티로 둔다.
+ * - border(1px): 카드·구분선·빈 상태 점선   - border-control(1.5px): 누를 수 있는 컨트롤(입력칸·타일·칩·스테퍼·outline 버튼)
+ */
+@utility border-control {
+  border-width: 1.5px;
+}
+
+/* focus 2종 — 버튼·링크·타일·칩은 focus-ring, 글자를 넣는 칸은 focus-field */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-sky-700);
+    outline-offset: 2px;
+  }
+}
+@utility focus-field {
+  &:focus-within {
+    border-color: var(--color-sky-700);
+    box-shadow: 0 0 0 3px var(--color-sky-100);
+  }
+}
+@utility focus-field-error {
+  &:focus-within {
+    box-shadow: 0 0 0 3px var(--color-error-bg);
+  }
+}
+
 @layer base {
-  /*
-   * 스크롤바 자리를 항상 비워 둔다. 긴 화면(기록 탭)에서만 스크롤바가 생기면
-   * 가운데 정렬된 앱 화면이 탭을 옮길 때마다 옆으로 밀리기 때문이다. (모바일 오버레이 스크롤바에는 영향 없음)
-   */
+  /* 긴 화면에서만 스크롤바가 생겨 가운데 정렬된 앱이 옆으로 밀리지 않게 자리를 비워 둔다. */
   html {
     scrollbar-gutter: stable;
   }
@@ -128,7 +151,7 @@
 
   input::placeholder,
   textarea::placeholder {
-    @apply text-gray-450;
+    @apply text-gray-500;
   }
 
   button:not(:disabled) {
@@ -136,11 +159,7 @@
   }
 }
 
-/*
- * 날짜·시간 입력: 브라우저 기본 달력·시계 아이콘을 투명하게 칸 전체로 넓힌다.
- * 시안의 왼쪽 아이콘과 겹치지 않고 글자 공간이 생기며, 칸 어디를 눌러도 선택기가 열린다.
- * (부모 label에 position: relative 필요)
- */
+/* 날짜·시간 입력: 브라우저 기본 선택기 아이콘을 투명하게 칸 전체로 넓힌다. (부모 label에 position: relative 필요) */
 .picker-input::-webkit-calendar-picker-indicator {
   position: absolute;
   inset: 0;

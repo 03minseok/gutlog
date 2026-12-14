@@ -39,7 +39,7 @@ export function LoginPage() {
         {/* 로고 자리: 앱 이름 첫 글자. 출시 전 이름이 바뀌면 함께 바꾼다. */}
         <div
           aria-hidden="true"
-          className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-sky-100 text-heading font-bold text-ink"
+          className="flex h-12 w-12 items-center justify-center rounded-control bg-sky-100 text-heading font-bold text-ink"
         >
           것
         </div>
@@ -66,7 +66,7 @@ export function LoginPage() {
           autoComplete="current-password"
         />
         {error && (
-          <div className="rounded-input border border-error-border bg-error-bg px-3 py-2.5">
+          <div className="rounded-control border border-error-border bg-error-bg px-3 py-2.5">
             <FieldHint tone="error">{error}</FieldHint>
           </div>
         )}

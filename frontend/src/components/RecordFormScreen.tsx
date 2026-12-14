@@ -38,7 +38,7 @@ export function RecordFormScreen({ category, title, onClose, action, ownerName, 
           type="button"
           onClick={onClose}
           aria-label="닫기"
-          className="flex h-11 w-11 items-center justify-center rounded-input text-ink hover:bg-gray-100"
+          className="flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100"
         >
           <Icon name="close" size={22} />
         </button>
@@ -66,7 +66,7 @@ export function DeleteAction({ onClick, disabled }: { onClick: () => void; disab
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="ml-auto flex h-11 items-center gap-1 rounded-input px-3 text-body font-semibold text-gray-700 hover:bg-gray-100 disabled:text-gray-400"
+      className="ml-auto flex h-11 items-center gap-1 rounded-control px-3 text-body font-semibold text-gray-700 hover:bg-gray-100 disabled:text-gray-400"
     >
       <Icon name="delete" size={20} />
       삭제
@@ -218,7 +218,7 @@ function TimeToolsFields({ date, time, maxDate, dateError, onDateChange, onTimeC
           />
         </PickerField>
 
-        <div className="flex h-12 items-center rounded-input border-[1.5px] border-gray-400 bg-white focus-within:border-sky-700 focus-within:ring-[3px] focus-within:ring-sky-100">
+        <div className="flex h-12 items-center rounded-control border-control border-gray-400 bg-white focus-field">
           <StepButton icon="remove" label="1시간 전으로" disabled={!earlier || earlier === time} onClick={() => earlier && onTimeChange(earlier)} />
           <label className="relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center">
             <span aria-hidden="true" className="text-body font-semibold text-ink tabular-nums">
@@ -249,7 +249,7 @@ function TimeToolsFields({ date, time, maxDate, dateError, onDateChange, onTimeC
               aria-label={`${preset.label} ${preset.time}`}
               onClick={() => onTimeChange(preset.time)}
               className={
-                'h-11 rounded-btn border-[1.5px] text-body transition-colors ' +
+                'h-11 rounded-control border-control text-body transition-colors ' +
                 (selected ? 'border-sky-700 bg-sky-100 font-bold text-ink' : 'border-gray-300 bg-white font-medium text-gray-700')
               }
             >
@@ -270,20 +270,20 @@ function StepButton({ icon, label, disabled, onClick }: { icon: string; label: s
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="flex h-11 w-11 flex-none items-center justify-center rounded-input text-gray-700 disabled:text-gray-400"
+      className="flex h-11 w-11 flex-none items-center justify-center rounded-control text-gray-700 disabled:text-gray-400"
     >
       <Icon name={icon} size={20} />
     </button>
   )
 }
 
-/** 날짜·시간 입력 칸: h-12, 1.5px gray-400, rounded-input, 왼쪽 아이콘 18 gray-500 + 표시 글자 15/600 */
+/** 날짜·시간 입력 칸: h-12, 1.5px gray-400, rounded-control, 왼쪽 아이콘 18 gray-500 + 표시 글자 15/600 */
 function PickerField({ icon, display, invalid = false, children }: { icon: string; display: string; invalid?: boolean; children: ReactNode }) {
   return (
     <label
       className={
-        'relative flex h-12 cursor-pointer items-center gap-2 rounded-input border-[1.5px] bg-white px-3 transition-[border-color,box-shadow] focus-within:ring-[3px] ' +
-        (invalid ? 'border-error focus-within:ring-error-bg' : 'border-gray-400 focus-within:border-sky-700 focus-within:ring-sky-100')
+        'relative flex h-12 cursor-pointer items-center gap-2 rounded-control border-control bg-white px-3 transition-[border-color,box-shadow] ' +
+        (invalid ? 'border-error focus-field-error' : 'border-gray-400 focus-field')
       }
     >
       <Icon name={icon} size={18} className="flex-none text-gray-500" />

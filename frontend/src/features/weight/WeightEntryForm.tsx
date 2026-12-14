@@ -136,7 +136,7 @@ function WeightValueForm({ date, today, withDateField, onSaved }: WeightValueFor
         hint={showError ? <FieldHint tone="error">{check.message}</FieldHint> : existingHint || undefined}
       />
       {submitError && (
-        <div className="rounded-input bg-error-bg px-3 py-2.5">
+        <div className="rounded-control bg-error-bg px-3 py-2.5">
           <FieldHint tone="error">{submitError}</FieldHint>
         </div>
       )}

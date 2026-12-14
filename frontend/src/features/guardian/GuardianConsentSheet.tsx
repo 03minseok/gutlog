@@ -70,7 +70,7 @@ export function GuardianConsentSheet({ guardianNickname, pending, error, onAgree
           aria-checked={checked}
           disabled={pending}
           onClick={() => setChecked((v) => !v)}
-          className={`flex min-h-13 w-full items-center gap-2.5 rounded-tile border border-gray-300 px-3.5 py-2.5 text-left ${checked ? 'bg-sky-100' : 'bg-white'}`}
+          className={`flex min-h-13 w-full items-center gap-2.5 rounded-control border border-gray-300 px-3.5 py-2.5 text-left ${checked ? 'bg-sky-100' : 'bg-white'}`}
         >
           <Icon name="check_circle" size={22} filled className={`flex-none ${checked ? 'text-sky-700' : 'text-gray-400'}`} />
           <span className="text-body break-keep text-ink">

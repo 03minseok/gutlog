@@ -122,7 +122,7 @@ export function GuardianAccessSection({
       {ACCESS_RECORD_TYPES.map(({ type, label, icon, box }) => (
         <div key={type} className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <span className={`flex h-7 w-7 items-center justify-center rounded-[8px] ${box}`}>
+            <span className={`flex h-7 w-7 items-center justify-center rounded-inner ${box}`}>
               <Icon name={icon} size={16} />
             </span>
             <span className="text-body font-semibold">{label}</span>

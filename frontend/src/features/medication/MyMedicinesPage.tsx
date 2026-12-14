@@ -26,7 +26,7 @@ export function MyMedicinesPage() {
           type="button"
           onClick={() => navigate('/record')}
           aria-label="기록으로 돌아가기"
-          className="flex h-11 w-11 items-center justify-center rounded-input text-ink hover:bg-gray-100"
+          className="flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100"
         >
           <Icon name="arrow_back_ios_new" size={20} />
         </button>
@@ -73,8 +73,8 @@ export function MyMedicinesList() {
         <div role="status" aria-label="불러오는 중" className="flex flex-col gap-2">
           {[0, 1].map((i) => (
             <div key={i} className="flex h-16 items-center gap-3 rounded-card border border-gray-200 bg-white px-4">
-              <span className="h-9 w-9 animate-pulse rounded-input bg-gray-100" />
-              <span className="h-4 flex-1 animate-pulse rounded-input bg-gray-100" />
+              <span className="h-9 w-9 animate-pulse rounded-control bg-gray-100" />
+              <span className="h-4 flex-1 animate-pulse rounded-control bg-gray-100" />
             </div>
           ))}
         </div>
@@ -86,7 +86,7 @@ export function MyMedicinesList() {
           <button
             type="button"
             onClick={retry}
-            className="flex h-11 flex-none items-center gap-1 rounded-input px-3 text-label font-semibold text-ink hover:bg-white/70"
+            className="flex h-11 flex-none items-center gap-1 rounded-control px-3 text-label font-semibold text-ink hover:bg-white/70"
           >
             <Icon name="refresh" size={18} />
             다시 시도
@@ -97,7 +97,7 @@ export function MyMedicinesList() {
       {state.status === 'ready' && (
         <section className="flex flex-col gap-3" aria-labelledby="my-medicines-title">
           <div className="flex items-center gap-2 px-1">
-            <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-med-bg text-med">
+            <span className="flex h-7 w-7 items-center justify-center rounded-inner bg-med-bg text-med">
               <Icon name="medication" size={16} />
             </span>
             <h2 id="my-medicines-title" className="text-section font-bold">
@@ -127,7 +127,7 @@ export function MyMedicinesList() {
           <Link
             to={`${MY_MEDICINES_PATH}/new`}
             state={formLinkState}
-            className="flex h-12 w-full items-center justify-center gap-1.5 rounded-btn bg-ink text-section font-semibold text-white hover:bg-ink-hover active:bg-ink-pressed"
+            className="flex h-12 w-full items-center justify-center gap-1.5 rounded-control bg-ink text-section font-semibold text-white hover:bg-ink-hover active:bg-ink-pressed"
           >
             <Icon name="add" size={20} />약 등록
           </Link>

@@ -164,7 +164,7 @@ function SleepValueForm({ date, today, withDateField, allowDelete, onChanged }: 
           )}
         </div>
         {submitError && (
-          <div className="rounded-input bg-error-bg px-3 py-2.5">
+          <div className="rounded-control bg-error-bg px-3 py-2.5">
             <FieldHint tone="error">{submitError}</FieldHint>
           </div>
         )}
@@ -176,7 +176,7 @@ function SleepValueForm({ date, today, withDateField, allowDelete, onChanged }: 
             type="button"
             onClick={() => setConfirmingDelete(true)}
             disabled={busy}
-            className="-mt-1 flex h-11 items-center justify-center gap-1 self-center rounded-input px-3 text-label font-semibold text-gray-700 hover:bg-gray-100 disabled:text-gray-400"
+            className="-mt-1 flex h-11 items-center justify-center gap-1 self-center rounded-control px-3 text-label font-semibold text-gray-700 hover:bg-gray-100 disabled:text-gray-400"
           >
             <Icon name="delete" size={18} />
             기록 삭제

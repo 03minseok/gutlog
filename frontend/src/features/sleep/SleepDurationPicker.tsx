@@ -11,8 +11,8 @@ interface SleepDurationPickerProps {
 }
 
 const STEP_BUTTON =
-  'flex h-12 w-12 flex-none items-center justify-center rounded-input border-[1.5px] border-gray-400 bg-white text-ink ' +
-  'hover:border-ink focus-visible:ring-2 focus-visible:ring-sky-700 focus-visible:outline-none ' +
+  'flex h-12 w-12 flex-none items-center justify-center rounded-control border-control border-gray-400 bg-white text-ink ' +
+  'hover:border-ink focus-ring ' +
   'disabled:border-gray-200 disabled:text-gray-300 disabled:hover:border-gray-200'
 
 /**
@@ -42,8 +42,8 @@ export function SleepDurationPicker({ label, value, onChange, disabled = false }
         >
           <Icon name="remove" size={20} />
         </button>
-        <label className="relative flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-input border-[1.5px] border-gray-400 bg-white px-3 transition-[border-color,box-shadow] focus-within:border-sky-700 focus-within:ring-[3px] focus-within:ring-sky-100">
-          <span aria-hidden="true" className={`truncate text-body font-semibold tabular-nums ${value === null ? 'text-gray-450' : 'text-ink'}`}>
+        <label className="relative flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-control border-control border-gray-400 bg-white px-3 transition-[border-color,box-shadow] focus-field">
+          <span aria-hidden="true" className={`truncate text-body font-semibold tabular-nums ${value === null ? 'text-gray-500' : 'text-ink'}`}>
             {value === null ? '수면 시간 선택' : formatSleep(value)}
           </span>
           <Icon name="expand_more" size={18} className="flex-none text-gray-500" />

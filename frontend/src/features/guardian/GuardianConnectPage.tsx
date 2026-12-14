@@ -68,13 +68,13 @@ export function GuardianConnectPage() {
           type="button"
           onClick={() => navigate('/')}
           aria-label="홈으로 돌아가기"
-          className="-mt-12 -ml-3 flex h-11 w-11 items-center justify-center rounded-input text-ink hover:bg-gray-100"
+          className="-mt-12 -ml-3 flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100"
         >
           <Icon name="arrow_back_ios_new" size={20} />
         </button>
       )}
       <div className="flex flex-col gap-4">
-        <div aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-sky-100 text-sky-700">
+        <div aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-control bg-sky-100 text-sky-700">
           <Icon name="supervisor_account" size={26} />
         </div>
         <div className="flex flex-col gap-1">
@@ -102,7 +102,7 @@ export function GuardianConnectPage() {
           className="font-semibold tracking-widest tabular-nums"
         />
         {error && (
-          <div className="rounded-input border border-error-border bg-error-bg px-3 py-2.5">
+          <div className="rounded-control border border-error-border bg-error-bg px-3 py-2.5">
             <FieldHint tone="error">{error}</FieldHint>
           </div>
         )}
@@ -113,7 +113,7 @@ export function GuardianConnectPage() {
       </form>
 
       <div className="mt-auto flex justify-center">
-        <button type="button" onClick={logout} className="h-11 rounded-input px-3 text-body font-semibold text-gray-500 hover:text-ink">
+        <button type="button" onClick={logout} className="h-11 rounded-control px-3 text-body font-semibold text-gray-500 hover:text-ink">
           로그아웃
         </button>
       </div>

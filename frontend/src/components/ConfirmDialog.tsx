@@ -64,7 +64,7 @@ export function ConfirmDialog({
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
         onClick={(e) => e.stopPropagation()}
-        className="flex w-full max-w-[340px] flex-col gap-5 rounded-sheet bg-white px-5 pt-6 pb-5 shadow-toast"
+        className="flex w-full max-w-[340px] flex-col gap-5 rounded-sheet bg-white px-5 pt-6 pb-5 shadow-float"
       >
         <div className="flex flex-col gap-1.5">
           <h2 id={titleId} className="text-heading font-bold">

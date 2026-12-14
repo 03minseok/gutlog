@@ -17,10 +17,10 @@ export function TrendBody({
   emptyText: string
   children: ReactNode
 }) {
-  if (status === 'loading' && count === 0) return <div aria-hidden="true" className="h-36 animate-pulse rounded-input bg-gray-100" />
+  if (status === 'loading' && count === 0) return <div aria-hidden="true" className="h-36 animate-pulse rounded-control bg-gray-100" />
   if (status === 'error') {
     return (
-      <div className="flex items-center gap-2 rounded-input bg-error-bg py-1 pr-1 pl-3">
+      <div className="flex items-center gap-2 rounded-control bg-error-bg py-1 pr-1 pl-3">
         <Icon name="error" size={16} filled className="flex-none text-error" />
         <span className="flex-1 text-label font-medium text-error">{message}</span>
         <button type="button" onClick={onRetry} className="flex h-11 items-center gap-1 px-2 text-label font-semibold text-gray-700">
@@ -31,7 +31,7 @@ export function TrendBody({
     )
   }
   if (count === 0) {
-    return <p className="rounded-input border border-dashed border-gray-300 px-3 py-4 text-center text-body text-gray-500">{emptyText}</p>
+    return <p className="rounded-control border border-dashed border-gray-300 px-3 py-4 text-center text-body text-gray-500">{emptyText}</p>
   }
   return <>{children}</>
 }

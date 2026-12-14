@@ -10,7 +10,7 @@ interface PainScaleProps {
 const LEVELS = Array.from({ length: PAIN_MAX - PAIN_MIN + 1 }, (_, i) => PAIN_MIN + i)
 
 /**
- * 통증 정도 — 0~5 숫자 버튼 6개를 한 줄로, h-11 rounded-input. 새 기록은 0이 선택된 상태로 시작한다.
+ * 통증 정도 — 0~5 숫자 버튼 6개를 한 줄로, h-11 rounded-control. 새 기록은 0이 선택된 상태로 시작한다.
  * 0~5 척도 이전에 6 이상으로 저장된 기록을 고칠 때는 버튼이 선택되지 않고 "이전 기록 값"으로 보여준다.
  * 비선택 gray-100 / gray-700, 선택 ink / 흰색 700. 빨강은 혈변 전용이라 통증 정도는 숫자 + 문구로만 알린다.
  */
@@ -48,8 +48,8 @@ export function PainScale({ value, onChange }: PainScaleProps) {
               aria-label={`${level}점`}
               onClick={() => onChange(level)}
               className={
-                'h-11 rounded-input text-body tabular-nums transition-colors ' +
-                (selected ? 'bg-ink font-bold text-white' : 'bg-gray-100 font-medium text-gray-700 hover:bg-gray-150')
+                'h-11 rounded-control text-body tabular-nums transition-colors ' +
+                (selected ? 'bg-ink font-bold text-white' : 'bg-gray-100 font-medium text-gray-700 hover:bg-gray-200')
               }
             >
               {level}

@@ -172,9 +172,9 @@ function DoseButton({ label, checked, disabled, pending, outOfRange = false, onC
       onClick={onClick}
       disabled={disabled}
       className={
-        'flex h-11 items-center justify-center gap-1.5 rounded-input text-body font-semibold transition-colors ' +
+        'flex h-11 items-center justify-center gap-1.5 rounded-control text-body font-semibold transition-colors ' +
         (checked ? 'bg-med text-white' : 'bg-gray-100 text-gray-700') +
-        (outOfRange ? ' border-[1.5px] border-dashed border-med-mid' : '') +
+        (outOfRange ? ' border-control border-dashed border-med-border' : '') +
         (disabled && !pending ? ' cursor-not-allowed opacity-50' : '')
       }
     >
@@ -197,9 +197,9 @@ function DoseStatus({ label, checked, outOfRange = false, srState }: DoseStatusP
   return (
     <span
       className={
-        'flex h-11 items-center justify-center gap-1.5 rounded-input text-body font-semibold ' +
+        'flex h-11 items-center justify-center gap-1.5 rounded-control text-body font-semibold ' +
         (checked ? 'bg-med text-white' : 'bg-gray-100 text-gray-700') +
-        (outOfRange ? ' border-[1.5px] border-dashed border-med-mid' : '')
+        (outOfRange ? ' border-control border-dashed border-med-border' : '')
       }
     >
       <Icon name={checked ? 'check_circle' : 'radio_button_unchecked'} size={20} filled={checked} />

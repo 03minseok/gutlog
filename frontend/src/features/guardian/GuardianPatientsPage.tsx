@@ -40,7 +40,7 @@ export function GuardianPatientsPage() {
           type="button"
           onClick={() => navigate('/mypage')}
           aria-label="마이페이지로 돌아가기"
-          className="flex h-11 w-11 items-center justify-center rounded-input text-ink hover:bg-gray-100"
+          className="flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100"
         >
           <Icon name="arrow_back_ios_new" size={20} />
         </button>

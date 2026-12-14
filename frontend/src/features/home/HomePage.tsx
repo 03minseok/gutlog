@@ -49,7 +49,7 @@ export function HomePage() {
         onClick={openSheet}
         aria-haspopup="dialog"
         aria-label={isGuardian ? `환자 선택, 지금 ${profileName}님` : '내 정보'}
-        className="flex h-11 w-11 items-center justify-center rounded-tile bg-sky-100 text-section font-bold text-sky-800"
+        className="flex h-11 w-11 items-center justify-center rounded-control bg-sky-100 text-section font-bold text-sky-800"
       >
         {profileName.slice(0, 1)}
       </button>

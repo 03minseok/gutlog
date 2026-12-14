@@ -21,7 +21,7 @@ export function MedicinePicker({ medicines, takenIds, value, onChange }: Medicin
     return (
       <div className="flex flex-col gap-2">
         <span className="text-body font-bold">약</span>
-        <div className="flex items-center gap-2.5 rounded-tile border-[1.5px] border-sky-700 bg-sky-100 py-2.5 pr-1.5 pl-3">
+        <div className="flex items-center gap-2.5 rounded-control border-control border-sky-700 bg-sky-100 py-2.5 pr-1.5 pl-3">
           <Icon name="check_circle" size={20} filled className="flex-none text-sky-700" />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="truncate text-body font-bold text-ink">{medicineTitle(value)}</span>
@@ -32,7 +32,7 @@ export function MedicinePicker({ medicines, takenIds, value, onChange }: Medicin
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="h-11 flex-none rounded-input px-3 text-label font-semibold text-sky-800 hover:bg-white/60"
+            className="h-11 flex-none rounded-control px-3 text-label font-semibold text-sky-800 hover:bg-white/60"
           >
             변경
           </button>
@@ -51,7 +51,7 @@ export function MedicinePicker({ medicines, takenIds, value, onChange }: Medicin
       <label htmlFor={inputId} className="text-body font-bold">
         어떤 약을 먹나요?
       </label>
-      <div className="flex h-12 items-center gap-2 rounded-input border-[1.5px] border-gray-400 bg-white px-3.5 focus-within:border-sky-700 focus-within:ring-[3px] focus-within:ring-sky-100">
+      <div className="flex h-12 items-center gap-2 rounded-control border-control border-gray-400 bg-white px-3.5 focus-field">
         <Icon name="search" size={18} className="text-gray-500" />
         <input
           id={inputId}

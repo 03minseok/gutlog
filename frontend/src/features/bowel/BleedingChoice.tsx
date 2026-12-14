@@ -43,7 +43,7 @@ export function BleedingChoice({ value, onChange }: BleedingChoiceProps) {
               role="radio"
               aria-checked={selected}
               onClick={() => onChange(option.value)}
-              className={`flex min-h-14 items-center gap-2.5 rounded-tile border-[1.5px] px-3 text-left transition-colors ${tone}`}
+              className={`flex min-h-14 items-center gap-2.5 rounded-control border-control px-3 text-left transition-colors ${tone}`}
             >
               <Icon name={iconName} size={22} filled={selected} className={`flex-none ${iconColor}`} />
               <span className="flex min-w-0 flex-col">

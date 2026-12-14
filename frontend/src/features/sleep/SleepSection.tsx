@@ -22,8 +22,8 @@ export function SleepSection({ date, canEdit = true }: { date: string; canEdit?:
   return (
     <section className="flex flex-col gap-3 rounded-card border border-gray-200 bg-white px-3 pt-2 pb-3" aria-labelledby={titleId}>
       <div className="flex items-center gap-2 px-1">
-        <Link to={SLEEP_PATH} aria-label="수면 자세히 보기" className="-my-2 -ml-1 flex h-11 items-center gap-2 rounded-input pr-0.5 pl-1">
-          <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-gray-100 text-gray-700">
+        <Link to={SLEEP_PATH} aria-label="수면 자세히 보기" className="-my-2 -ml-1 flex h-11 items-center gap-2 rounded-control pr-0.5 pl-1">
+          <span className="flex h-7 w-7 items-center justify-center rounded-inner bg-gray-100 text-gray-700">
             <Icon name="bedtime" size={16} />
           </span>
           <h2 id={titleId} className="text-section font-bold">
@@ -44,7 +44,7 @@ export function SleepSection({ date, canEdit = true }: { date: string; canEdit?:
 }
 
 /**
- * 보기만일 때: gray-100 rounded-tile 한 줄(min-h-11) — "{오늘|어제|날짜} 일어나기까지" 15 gray-700 + 오른쪽 값 15/700.
+ * 보기만일 때: gray-100 rounded-control 한 줄(min-h-11) — "{오늘|어제|날짜} 일어나기까지" 15 gray-700 + 오른쪽 값 15/700.
  * 없으면 "기록 없음", 실패하면 오류 문구 + 다시 시도.
  */
 function SleepValue({ date, today }: { date: string; today: string }) {
@@ -54,9 +54,9 @@ function SleepValue({ date, today }: { date: string; today: string }) {
 
   if (state.status === 'error') {
     return (
-      <div className="flex min-h-11 items-center justify-between gap-2 rounded-tile bg-error-bg py-1 pr-1 pl-3">
+      <div className="flex min-h-11 items-center justify-between gap-2 rounded-control bg-error-bg py-1 pr-1 pl-3">
         <FieldHint tone="error">{state.message}</FieldHint>
-        <button type="button" onClick={reload} className="flex h-11 flex-none items-center gap-1 rounded-input px-3 text-label font-semibold text-ink">
+        <button type="button" onClick={reload} className="flex h-11 flex-none items-center gap-1 rounded-control px-3 text-label font-semibold text-ink">
           <Icon name="refresh" size={18} />
           다시 시도
         </button>
@@ -65,10 +65,10 @@ function SleepValue({ date, today }: { date: string; today: string }) {
   }
   const record = state.status === 'ready' ? (state.items[0] ?? null) : null
   return (
-    <div className="flex min-h-11 items-center justify-between gap-2 rounded-tile bg-gray-100 px-3">
+    <div className="flex min-h-11 items-center justify-between gap-2 rounded-control bg-gray-100 px-3">
       <span className="text-body text-gray-700">{dayText} 일어나기까지</span>
       {state.status === 'loading' ? (
-        <span role="status" aria-label="불러오는 중" className="h-4 w-16 animate-pulse rounded-input bg-gray-200" />
+        <span role="status" aria-label="불러오는 중" className="h-4 w-16 animate-pulse rounded-control bg-gray-200" />
       ) : record ? (
         <span className="flex items-center gap-2">
           {record.writtenByGuardian && <GuardianWrittenBadge />}
