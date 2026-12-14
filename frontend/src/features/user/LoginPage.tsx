@@ -3,8 +3,9 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { Button } from '../../components/Button'
-import { FieldHint } from '../../components/FieldHint'
-import { TextInput } from '../../components/TextInput'
+import { Field } from '../../components/Field'
+import { InputBox } from '../../components/InputBox'
+import { NoticeBox } from '../../components/NoticeBox'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -50,26 +51,19 @@ export function LoginPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
-        <TextInput
-          label="아이디"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-        />
-        <TextInput
-          label="비밀번호"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-        />
-        {error && (
-          <div className="rounded-control border border-error-border bg-error-bg px-3 py-2.5">
-            <FieldHint tone="error">{error}</FieldHint>
-          </div>
-        )}
+        <Field label="아이디">
+          <InputBox
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+          />
+        </Field>
+        <Field label="비밀번호">
+          <InputBox type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+        </Field>
+        {error && <NoticeBox>{error}</NoticeBox>}
         <Button type="submit" disabled={!canSubmit} className="mt-2">
           로그인
         </Button>

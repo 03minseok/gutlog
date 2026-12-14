@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { Icon } from '../../components/Icon'
+import { Stepper } from '../../components/Stepper'
 import { SLEEP_MAX, SLEEP_MIN, SLEEP_OPTIONS, SLEEP_START, SLEEP_STEP, formatSleep } from './sleep'
 
 interface SleepDurationPickerProps {
@@ -10,14 +11,9 @@ interface SleepDurationPickerProps {
   disabled?: boolean
 }
 
-const STEP_BUTTON =
-  'flex h-12 w-12 flex-none items-center justify-center rounded-control border-control border-gray-400 bg-white text-ink ' +
-  'hover:border-ink focus-ring ' +
-  'disabled:border-gray-200 disabled:text-gray-300 disabled:hover:border-gray-200'
-
 /**
- * 수면 시간 고르기: [−] [7시간 30분 ⌄] [＋]. 30분 단위, 30분 ~ 24시간.
- * 가운데 칸을 누르면 목록(휴대폰에서는 돌림판)에서 바로 고르고, −/＋ 로 30분씩 바꾼다.
+ * 수면 시간 고르기: 칸 하나(Stepper) 안 [−] 7시간 30분 ⌄ [＋]. 30분 단위, 30분 ~ 24시간.
+ * 가운데 글자를 누르면 목록(휴대폰에서는 돌림판)에서 바로 고르고, −/＋ 로 30분씩 바꾼다.
  * 처음엔 아무 값도 골라두지 않는다. 비어 있을 때 −/＋ 를 누르면 7시간부터 시작한다.
  */
 export function SleepDurationPicker({ label, value, onChange, disabled = false }: SleepDurationPickerProps) {
@@ -32,17 +28,15 @@ export function SleepDurationPicker({ label, value, onChange, disabled = false }
       <span id={labelId} className="text-label font-semibold text-gray-700">
         {label}
       </span>
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => step(-SLEEP_STEP)}
-          disabled={disabled || value === SLEEP_MIN}
-          aria-label="30분 줄이기"
-          className={STEP_BUTTON}
-        >
-          <Icon name="remove" size={20} />
-        </button>
-        <label className="relative flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 rounded-control border-control border-gray-400 bg-white px-3 transition-[border-color,box-shadow] focus-field">
+      <Stepper
+        decLabel="30분 줄이기"
+        incLabel="30분 늘리기"
+        onDec={() => step(-SLEEP_STEP)}
+        onInc={() => step(SLEEP_STEP)}
+        decDisabled={disabled || value === SLEEP_MIN}
+        incDisabled={disabled || value === SLEEP_MAX}
+      >
+        <label className="relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center gap-1">
           <span aria-hidden="true" className={`truncate text-body font-semibold tabular-nums ${value === null ? 'text-gray-500' : 'text-ink'}`}>
             {value === null ? '수면 시간 선택' : formatSleep(value)}
           </span>
@@ -66,16 +60,7 @@ export function SleepDurationPicker({ label, value, onChange, disabled = false }
             ))}
           </select>
         </label>
-        <button
-          type="button"
-          onClick={() => step(SLEEP_STEP)}
-          disabled={disabled || value === SLEEP_MAX}
-          aria-label="30분 늘리기"
-          className={STEP_BUTTON}
-        >
-          <Icon name="add" size={20} />
-        </button>
-      </div>
+      </Stepper>
     </div>
   )
 }

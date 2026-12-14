@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
+import { controlBox } from '../../components/controlBox'
 
 interface FoodChipInputProps {
   label: string
@@ -108,13 +109,7 @@ export function FoodChipInput({
       </label>
       <div
         onClick={() => inputRef.current?.focus()}
-        className={
-          'flex min-h-12 cursor-text flex-wrap items-center gap-1.5 rounded-control border-control bg-white px-2 py-1 ' +
-          'transition-[border-color,box-shadow] ' +
-          (error
-            ? 'border-error focus-field-error'
-            : 'border-gray-400 focus-field')
-        }
+        className={`flex min-h-12 cursor-text flex-wrap items-center gap-1.5 px-2 py-1 ${controlBox(error !== null)}`}
       >
         <ul className="contents" aria-label="입력한 음식">
           {foods.map((food, index) => (

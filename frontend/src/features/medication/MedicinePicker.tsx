@@ -1,6 +1,9 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import type { Medicine } from '../../api/medication'
+import { Field } from '../../components/Field'
 import { Icon } from '../../components/Icon'
+import { InputBox } from '../../components/InputBox'
+import { StatusChip } from '../../components/StatusChip'
 import { CATEGORY_LABEL, medicineTitle } from './constants'
 
 interface MedicinePickerProps {
@@ -14,7 +17,6 @@ interface MedicinePickerProps {
 
 /** 약 고르기: 성분명·제품명 일부로 거르고(서버 요청 없이), 고르면 선택한 약 카드로 바뀐다. */
 export function MedicinePicker({ medicines, takenIds, value, onChange }: MedicinePickerProps) {
-  const inputId = useId()
   const [query, setQuery] = useState('')
 
   if (value) {
@@ -47,21 +49,14 @@ export function MedicinePicker({ medicines, takenIds, value, onChange }: Medicin
     : medicines
 
   return (
-    <div className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="text-body font-bold">
-        어떤 약을 먹나요?
-      </label>
-      <div className="flex h-12 items-center gap-2 rounded-control border-control border-gray-400 bg-white px-3.5 focus-field">
-        <Icon name="search" size={18} className="text-gray-500" />
-        <input
-          id={inputId}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="성분명이나 제품명 (예: 메살라진, 펜타사)"
-          autoComplete="off"
-          className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none"
-        />
-      </div>
+    <Field label="어떤 약을 먹나요?" kind="question">
+      <InputBox
+        lead="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="성분명이나 제품명 (예: 메살라진, 펜타사)"
+        autoComplete="off"
+      />
       <ul role="listbox" aria-label="약 목록" className="flex max-h-[320px] flex-col overflow-y-auto rounded-card border border-gray-300 bg-white">
         {filtered.length === 0 && <li className="px-4 py-6 text-center text-label text-gray-500">찾는 약이 없어요</li>}
         {filtered.map((medicine) => {
@@ -82,12 +77,12 @@ export function MedicinePicker({ medicines, takenIds, value, onChange }: Medicin
                     {medicine.genericName} · {CATEGORY_LABEL[medicine.category]}
                   </span>
                 </span>
-                {taken && <span className="flex-none rounded-full bg-gray-100 px-2 py-0.5 text-caption font-semibold text-gray-500">복용 중</span>}
+                {taken && <StatusChip>복용 중</StatusChip>}
               </button>
             </li>
           )
         })}
       </ul>
-    </div>
+    </Field>
   )
 }

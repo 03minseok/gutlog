@@ -8,7 +8,8 @@ import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { SelectTile } from '../../components/SelectTile'
-import { TextInput } from '../../components/TextInput'
+import { Field } from '../../components/Field'
+import { InputBox } from '../../components/InputBox'
 import {
   IBD_TYPE_OPTIONS,
   ROLE_OPTIONS,
@@ -135,20 +136,8 @@ export function SignupPage() {
       </header>
 
       <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-4 pt-4 pb-6">
-        <TextInput
+        <Field
           label="아이디"
-          value={username}
-          onChange={(e) => handleUsernameChange(e.target.value)}
-          placeholder="영문 소문자·숫자 4~16자"
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          invalid={usernameCheck.state === 'error'}
-          trailing={
-            <Button variant="outline" onClick={checkUsername} disabled={username === '' || usernameCheck.state === 'checking'}>
-              중복 확인
-            </Button>
-          }
           hint={
             usernameCheck.state === 'available' ? (
               <FieldHint tone="ok">사용할 수 있는 아이디예요</FieldHint>
@@ -156,37 +145,50 @@ export function SignupPage() {
               <FieldHint tone="error">{usernameCheck.message}</FieldHint>
             ) : null
           }
-        />
+        >
+          <div className="flex gap-2">
+            <InputBox
+              value={username}
+              onChange={(e) => handleUsernameChange(e.target.value)}
+              placeholder="영문 소문자·숫자 4~16자"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              invalid={usernameCheck.state === 'error'}
+              className="flex-1"
+            />
+            <Button variant="outline" onClick={checkUsername} disabled={username === '' || usernameCheck.state === 'checking'}>
+              중복 확인
+            </Button>
+          </div>
+        </Field>
 
-        <TextInput
-          label="비밀번호"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder="8자 이상, 영문·숫자 포함"
-          autoComplete="new-password"
-          hint={<FieldHint tone={passwordOk ? 'ok' : 'neutral'}>{RULES.password.message}</FieldHint>}
-        />
+        <Field label="비밀번호" hint={<FieldHint tone={passwordOk ? 'ok' : 'neutral'}>{RULES.password.message}</FieldHint>}>
+          <InputBox
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="8자 이상, 영문·숫자 포함"
+            autoComplete="new-password"
+          />
+        </Field>
 
-        <TextInput
-          label="닉네임"
-          value={nickname}
-          onChange={(e) => setNickname(e.target.value)}
-          placeholder="앱에서 불릴 이름"
-          autoComplete="nickname"
-          invalid={nicknameTooLong}
-          hint={nicknameTooLong ? <FieldHint tone="error">{RULES.nickname.message}</FieldHint> : null}
-        />
+        <Field label="닉네임" hint={nicknameTooLong ? <FieldHint tone="error">{RULES.nickname.message}</FieldHint> : null}>
+          <InputBox
+            value={nickname}
+            onChange={(e) => setNickname(e.target.value)}
+            placeholder="앱에서 불릴 이름"
+            autoComplete="nickname"
+            invalid={nicknameTooLong}
+          />
+        </Field>
 
-        <div className="flex flex-col gap-2">
-          <span className="text-label font-semibold text-gray-700">
-            회원 유형
-          </span>
+        <Field label="회원 유형" group>
           <SegmentedControl label="회원 유형" options={ROLE_OPTIONS} value={role} onChange={setRole} />
-        </div>
+        </Field>
 
         {isPatient && (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-1.5">
             <span className="text-label font-semibold text-gray-700">질환 종류</span>
             <div role="radiogroup" aria-label="질환 종류" className="grid grid-cols-2 gap-2">
               {IBD_TYPE_OPTIONS.map((option) => (

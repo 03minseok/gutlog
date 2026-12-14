@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { Button } from './Button'
 import { FieldHint } from './FieldHint'
 import { Icon } from './Icon'
+import { PickerField } from './PickerField'
+import { Stepper } from './Stepper'
 import { formatDateWithDay, isFutureDate, shiftTime } from '../lib/date'
 
 /** 기록 종류별 헤더 아이콘 */
@@ -218,8 +220,14 @@ function TimeToolsFields({ date, time, maxDate, dateError, onDateChange, onTimeC
           />
         </PickerField>
 
-        <div className="flex h-12 items-center rounded-control border-control border-gray-400 bg-white focus-field">
-          <StepButton icon="remove" label="1시간 전으로" disabled={!earlier || earlier === time} onClick={() => earlier && onTimeChange(earlier)} />
+        <Stepper
+          decLabel="1시간 전으로"
+          incLabel="1시간 뒤로"
+          decDisabled={!earlier || earlier === time}
+          incDisabled={!later || later === time}
+          onDec={() => earlier && onTimeChange(earlier)}
+          onInc={() => later && onTimeChange(later)}
+        >
           <label className="relative flex h-full min-w-0 flex-1 cursor-pointer items-center justify-center">
             <span aria-hidden="true" className="text-body font-semibold text-ink tabular-nums">
               {time || '시간'}
@@ -233,8 +241,7 @@ function TimeToolsFields({ date, time, maxDate, dateError, onDateChange, onTimeC
               className="picker-input absolute inset-0 h-full w-full opacity-0"
             />
           </label>
-          <StepButton icon="add" label="1시간 뒤로" disabled={!later || later === time} onClick={() => later && onTimeChange(later)} />
-        </div>
+        </Stepper>
       </div>
       {dateError && <FieldHint tone="error">{dateError}</FieldHint>}
 
@@ -259,38 +266,5 @@ function TimeToolsFields({ date, time, maxDate, dateError, onDateChange, onTimeC
         })}
       </div>
     </fieldset>
-  )
-}
-
-/** 시간 칸 안의 − / + 버튼: 44×44, 아이콘만(gray-700, 비활성 gray-400). */
-function StepButton({ icon, label, disabled, onClick }: { icon: string; label: string; disabled: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={label}
-      className="flex h-11 w-11 flex-none items-center justify-center rounded-control text-gray-700 disabled:text-gray-400"
-    >
-      <Icon name={icon} size={20} />
-    </button>
-  )
-}
-
-/** 날짜·시간 입력 칸: h-12, 1.5px gray-400, rounded-control, 왼쪽 아이콘 18 gray-500 + 표시 글자 15/600 */
-function PickerField({ icon, display, invalid = false, children }: { icon: string; display: string; invalid?: boolean; children: ReactNode }) {
-  return (
-    <label
-      className={
-        'relative flex h-12 cursor-pointer items-center gap-2 rounded-control border-control bg-white px-3 transition-[border-color,box-shadow] ' +
-        (invalid ? 'border-error focus-field-error' : 'border-gray-400 focus-field')
-      }
-    >
-      <Icon name={icon} size={18} className="flex-none text-gray-500" />
-      <span aria-hidden="true" className="truncate text-body font-semibold text-ink tabular-nums">
-        {display}
-      </span>
-      {children}
-    </label>
   )
 }

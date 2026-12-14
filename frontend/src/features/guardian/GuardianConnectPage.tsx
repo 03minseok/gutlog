@@ -7,7 +7,9 @@ import { Button } from '../../components/Button'
 import { FieldHint } from '../../components/FieldHint'
 import { FullScreenStatus } from '../../components/FullScreenStatus'
 import { Icon } from '../../components/Icon'
-import { TextInput } from '../../components/TextInput'
+import { Field } from '../../components/Field'
+import { InputBox } from '../../components/InputBox'
+import { NoticeBox } from '../../components/NoticeBox'
 import { useToast } from '../../components/toast/ToastContext'
 import { useRecordOwner } from './RecordOwnerContext'
 
@@ -86,8 +88,8 @@ export function GuardianConnectPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
-        <TextInput
-          label="초대 코드"
+        <Field label="초대 코드">
+          <InputBox
           value={code}
           onChange={(e) => {
             setCode(normalizeCode(e.target.value))
@@ -99,13 +101,10 @@ export function GuardianConnectPage() {
           autoCapitalize="characters"
           autoCorrect="off"
           spellCheck={false}
-          className="font-semibold tracking-widest tabular-nums"
-        />
-        {error && (
-          <div className="rounded-control border border-error-border bg-error-bg px-3 py-2.5">
-            <FieldHint tone="error">{error}</FieldHint>
-          </div>
-        )}
+          inputClassName="font-semibold tracking-widest tabular-nums"
+          />
+        </Field>
+        {error && <NoticeBox>{error}</NoticeBox>}
         <Button type="submit" disabled={!complete || submitting} className="mt-2">
           {submitting ? '연결하는 중…' : complete ? '연결하기' : `코드 ${CODE_LENGTH}자리를 입력하세요`}
         </Button>

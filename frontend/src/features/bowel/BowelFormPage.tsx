@@ -1,11 +1,13 @@
-import { useEffect, useId, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useParams, useSearchParams } from 'react-router'
 import type { BristolType } from '../../api/bowel'
 import { isNotFound, messageOf } from '../../api/types'
 import { Button } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { useCloseRecordForm } from '../../components/recordForm'
+import { Field } from '../../components/Field'
 import { FieldHint } from '../../components/FieldHint'
+import { TextArea } from '../../components/InputBox'
 import { NotFoundView } from '../../components/NotFoundView'
 import { DateTimeFields, DeleteAction, FormLoadStatus, RecordFormScreen } from '../../components/RecordFormScreen'
 import { useToast } from '../../components/toast/ToastContext'
@@ -53,8 +55,6 @@ export function BowelFormPage() {
   const [searchParams] = useSearchParams()
   const { showToast } = useToast()
   const [today] = useState(todayParam)
-  const memoId = useId()
-  const memoCountId = useId()
 
   const [values, setValues] = useState<FormValues>(() => {
     const requested = searchParams.get('date')
@@ -189,24 +189,15 @@ export function BowelFormPage() {
 
           <PainScale value={values.painLevel} onChange={(painLevel) => update({ painLevel })} />
 
-          <div className="flex flex-col gap-2">
-            <label htmlFor={memoId} className="text-body font-bold">
-              메모 <span className="ml-1 text-caption font-medium text-gray-500">선택</span>
-            </label>
-            <textarea
-              id={memoId}
+          <Field label="메모" kind="question" optional remaining={MEMO_MAX_LENGTH - values.memo.length}>
+            <TextArea
               value={values.memo}
               onChange={(e) => update({ memo: e.target.value })}
               rows={3}
               maxLength={MEMO_MAX_LENGTH}
               placeholder="급박감, 잔변감, 점액 등 특이사항"
-              aria-describedby={memoCountId}
-              className="resize-none rounded-control border-control border-gray-400 px-3.5 py-3 text-body text-ink outline-none transition-[border-color,box-shadow] focus-field"
             />
-            <span id={memoCountId} className="self-end text-caption font-medium text-gray-500 tabular-nums">
-              {MEMO_MAX_LENGTH - values.memo.length}자 남음
-            </span>
-          </div>
+          </Field>
         </div>
 
         <div className="flex flex-none flex-col gap-2 border-t border-gray-200 bg-white px-4 pt-2.5 pb-3">

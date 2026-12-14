@@ -4,7 +4,9 @@ import type { WeightRecord } from '../../api/weight'
 import { Button } from '../../components/Button'
 import { FieldHint } from '../../components/FieldHint'
 import { DateField } from '../../components/RecordFormScreen'
-import { TextInput } from '../../components/TextInput'
+import { Field } from '../../components/Field'
+import { InputBox } from '../../components/InputBox'
+import { NoticeBox } from '../../components/NoticeBox'
 import { useToast } from '../../components/toast/ToastContext'
 import { formatDateWithDay, isFutureDate, isValidDateParam, relativeDayLabel } from '../../lib/date'
 import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
@@ -119,8 +121,11 @@ function WeightValueForm({ date, today, withDateField, onSaved }: WeightValueFor
 
   return (
     <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
-      <TextInput
+      <Field
         label={withDateField ? '체중 (kg)' : `${dayName ?? formatDateWithDay(date)} 체중 (kg)`}
+        hint={showError ? <FieldHint tone="error">{check.message}</FieldHint> : existingHint || undefined}
+      >
+        <InputBox
         value={text}
         inputMode="decimal"
         autoComplete="off"
@@ -132,14 +137,10 @@ function WeightValueForm({ date, today, withDateField, onSaved }: WeightValueFor
           setText(sanitizeWeightInput(e.target.value))
         }}
         onBlur={() => setTouched(true)}
-        className="tabular-nums"
-        hint={showError ? <FieldHint tone="error">{check.message}</FieldHint> : existingHint || undefined}
-      />
-      {submitError && (
-        <div className="rounded-control bg-error-bg px-3 py-2.5">
-          <FieldHint tone="error">{submitError}</FieldHint>
-        </div>
-      )}
+        inputClassName="tabular-nums"
+        />
+      </Field>
+      {submitError && <NoticeBox>{submitError}</NoticeBox>}
       <Button type="submit" disabled={submitting || dateInvalid || !check.ok || unchanged}>
         {buttonLabel}
       </Button>

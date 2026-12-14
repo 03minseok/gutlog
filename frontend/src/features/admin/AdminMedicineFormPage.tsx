@@ -6,7 +6,8 @@ import { Button } from '../../components/Button'
 import { FieldHint } from '../../components/FieldHint'
 import { NotFoundView } from '../../components/NotFoundView'
 import { FormLoadStatus, RecordFormScreen } from '../../components/RecordFormScreen'
-import { TextInput } from '../../components/TextInput'
+import { Field } from '../../components/Field'
+import { InputBox } from '../../components/InputBox'
 import { useToast } from '../../components/toast/ToastContext'
 import { CATEGORIES, CATEGORY_LABEL, DOSAGE_FORM_LABEL, DOSAGE_FORMS, MEDICINE_NAME_MAX } from '../medication/constants'
 import { ADMIN_MEDICINES_PATH } from './constants'
@@ -113,20 +114,22 @@ export function AdminMedicineFormPage() {
     <RecordFormScreen category="medication" title={title} onClose={goToList}>
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
         <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4 pt-5 pb-6">
-          <TextInput
-            label="성분명 (일반명)"
-            value={values.genericName}
-            maxLength={MEDICINE_NAME_MAX}
-            placeholder="예: 메살라진"
-            onChange={(e) => update({ genericName: e.target.value })}
-          />
-          <TextInput
-            label="제품명 (국내)"
-            value={values.brandName}
-            maxLength={MEDICINE_NAME_MAX}
-            placeholder="예: 펜타사"
-            onChange={(e) => update({ brandName: e.target.value })}
-          />
+          <Field label="성분명 (일반명)">
+            <InputBox
+              value={values.genericName}
+              maxLength={MEDICINE_NAME_MAX}
+              placeholder="예: 메살라진"
+              onChange={(e) => update({ genericName: e.target.value })}
+            />
+          </Field>
+          <Field label="제품명 (국내)">
+            <InputBox
+              value={values.brandName}
+              maxLength={MEDICINE_NAME_MAX}
+              placeholder="예: 펜타사"
+              onChange={(e) => update({ brandName: e.target.value })}
+            />
+          </Field>
           <OptionGrid
             labelId={formLabelId}
             label="제형"

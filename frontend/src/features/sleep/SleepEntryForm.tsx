@@ -5,6 +5,7 @@ import { Button } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
+import { NoticeBox } from '../../components/NoticeBox'
 import { DateField } from '../../components/RecordFormScreen'
 import { useToast } from '../../components/toast/ToastContext'
 import { formatDateWithDay, isFutureDate, isValidDateParam, relativeDayLabel } from '../../lib/date'
@@ -163,11 +164,7 @@ function SleepValueForm({ date, today, withDateField, allowDelete, onChanged }: 
             <FieldHint>{SLEEP_DATE_HINT}</FieldHint>
           )}
         </div>
-        {submitError && (
-          <div className="rounded-control bg-error-bg px-3 py-2.5">
-            <FieldHint tone="error">{submitError}</FieldHint>
-          </div>
-        )}
+        {submitError && <NoticeBox>{submitError}</NoticeBox>}
         <Button type="submit" disabled={busy || dateInvalid || minutes === null || unchanged}>
           {buttonLabel}
         </Button>

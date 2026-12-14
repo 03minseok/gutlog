@@ -4,6 +4,7 @@ import { adminMedicineApi, type Medicine } from '../../api/medication'
 import { messageOf } from '../../api/types'
 import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
+import { InputBox } from '../../components/InputBox'
 import { FormLoadStatus, RecordFormScreen } from '../../components/RecordFormScreen'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { CATEGORY_LABEL, medicineTitle } from '../medication/constants'
@@ -72,16 +73,13 @@ export function AdminMedicinesPage() {
       ) : (
         <>
           <div className="flex flex-none flex-col gap-3 border-b border-gray-100 px-4 py-3">
-            <div className="flex h-11 items-center gap-2 rounded-control border-control border-gray-400 px-3.5 focus-field">
-              <Icon name="search" size={20} className="text-gray-500" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                aria-label="성분명이나 제품명으로 찾기"
-                placeholder="성분명이나 제품명"
-                className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none"
-              />
-            </div>
+            <InputBox
+              lead="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="성분명이나 제품명으로 찾기"
+              placeholder="성분명이나 제품명"
+            />
             <SegmentedControl label="상태" options={FILTER_OPTIONS} value={filter} onChange={setFilter} />
             {error && <FieldHint tone="error">{error}</FieldHint>}
           </div>

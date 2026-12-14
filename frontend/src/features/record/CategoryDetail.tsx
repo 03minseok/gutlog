@@ -1,7 +1,8 @@
-import { useId, useRef, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
+import { InputBox } from '../../components/InputBox'
 import { useRecordFormLinkState } from '../../components/recordForm'
 import { addDays, formatDateLabel, formatDateWithDay, parseDateParam, relativeDayLabel } from '../../lib/date'
 import { useRecordPermission } from '../guardian/RecordOwnerContext'
@@ -100,34 +101,30 @@ export function DetailHeaderLink({ to, label, icon, ariaLabel }: { to: string; l
  * 입력할 때마다 바로 거른다(서버 요청 없이, 불러온 기간 안에서).
  */
 export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) {
-  const id = useId()
   return (
-    <div className="flex h-12 items-center rounded-control border-control border-gray-400 bg-white pl-3 focus-field">
-      <Icon name="search" size={20} className="flex-none text-gray-500" />
-      <label htmlFor={id} className="sr-only">
-        검색
-      </label>
-      <input
-        id={id}
-        type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        enterKeyHint="search"
-        autoComplete="off"
-        className="h-full min-w-0 flex-1 bg-transparent px-2 text-body text-ink outline-none [&::-webkit-search-cancel-button]:hidden"
-      />
-      {value && (
-        <button
-          type="button"
-          onClick={() => onChange('')}
-          aria-label="검색어 지우기"
-          className="flex h-11 w-11 flex-none items-center justify-center rounded-control text-gray-500"
-        >
-          <Icon name="close" size={18} />
-        </button>
-      )}
-    </div>
+    <InputBox
+      lead="search"
+      type="search"
+      aria-label="검색"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      enterKeyHint="search"
+      autoComplete="off"
+      inputClassName="[&::-webkit-search-cancel-button]:hidden"
+      trail={
+        value ? (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            aria-label="검색어 지우기"
+            className="flex h-11 w-11 flex-none items-center justify-center rounded-control text-gray-500 focus-ring"
+          >
+            <Icon name="close" size={18} />
+          </button>
+        ) : undefined
+      }
+    />
   )
 }
 
