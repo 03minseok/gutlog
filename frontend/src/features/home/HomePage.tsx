@@ -5,7 +5,6 @@ import { toDateParam } from '../../lib/date'
 import { ACCESS_RECORD_TYPES } from '../guardian/access'
 import { NothingSharedCard } from '../guardian/NothingSharedCard'
 import { useRecordOwner, useRecordPermission } from '../guardian/RecordOwnerContext'
-import { WeightCard } from '../weight/WeightCard'
 import { ProfileSheet } from './ProfileSheet'
 import { TodaySummaryCard } from './TodaySummaryCard'
 
@@ -18,7 +17,7 @@ function greeting(hour: number) {
 }
 
 /**
- * 홈. 왼쪽 위 프로필 네모, 오늘 날짜, 인사말, 오늘의 기록 카드, 체중 카드.
+ * 홈. 왼쪽 위 프로필 네모, 오늘 날짜, 인사말, 오늘의 기록 카드.
  * - 프로필 네모: 보호자는 보고 있는 환자의 첫 글자 → 환자 선택 시트. 그 외는 내 첫 글자 → 내 정보 시트.
  * - 보호자는 인사말 아래에 누구의 기록을 보고 있는지 보여주고, 환자가 공개한 종류만 그린다.
  */
@@ -38,12 +37,11 @@ export function HomePage() {
 
   const isGuardian = user?.role === 'GUARDIAN'
   const profileName = currentPatient?.nickname ?? user?.nickname ?? ''
-  const showSummary = (['meal', 'bowel', 'medication', 'sleep'] as const).some((type) => can(type).canView)
-  const weight = can('weight')
+  const showSummary = (['meal', 'bowel', 'medication', 'sleep', 'weight'] as const).some((type) => can(type).canView)
   const nothingVisible = ACCESS_RECORD_TYPES.every(({ type }) => !can(type).canView)
 
   return (
-    <div className="flex flex-col gap-5 px-4 pt-3 pb-6">
+    <div className="flex flex-col gap-4 px-4 pt-3 pb-6">
       <button
         type="button"
         onClick={openSheet}
@@ -73,7 +71,6 @@ export function HomePage() {
       </div>
 
       {showSummary && <TodaySummaryCard today={toDateParam(now)} />}
-      {weight.canView && <WeightCard canEdit={weight.canEdit} />}
       {currentPatient && nothingVisible && <NothingSharedCard nickname={currentPatient.nickname} />}
 
       {sheetOpen && <ProfileSheet onClose={closeSheet} />}

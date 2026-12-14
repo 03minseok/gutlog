@@ -1,4 +1,4 @@
-/** 체중 기록 관리 화면. 체중 카드가 홈에 있어 마이페이지 아래가 아니다. */
+/** 체중 기록 화면 (추이 그래프 + 날짜별 목록). 기록 탭 체중 섹션·홈 체중 줄에서 들어온다. */
 export const WEIGHT_PATH = '/weight'
 
 /** 추이 기간 (오늘 포함 n일) */
@@ -13,3 +13,5 @@ export type WeightPeriod = (typeof WEIGHT_PERIODS)[number]['value']
 export const DEFAULT_WEIGHT_PERIOD: WeightPeriod = '30'
 
 export const WEIGHT_EMPTY_TEXT = '이 기간 체중 기록이 없어요'
+
+export const WEIGHT_LOAD_ERROR = '체중 기록을 불러오지 못했어요'

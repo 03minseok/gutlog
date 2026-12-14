@@ -6,6 +6,8 @@ import { useRecordFormLinkState } from '../../components/recordForm'
 import { splitDateTime } from '../../lib/date'
 import { useRecordApi, useRecordPermission } from '../guardian/RecordOwnerContext'
 import { SLEEP_PATH, formatSleep } from '../sleep/sleep'
+import { WEIGHT_PATH } from '../weight/constants'
+import { formatWeight } from '../weight/weight'
 
 /** 요청 하나의 상태. 로딩·실패·결과를 화면에서 구분해 보여준다. */
 type Load<T> = { status: 'loading' } | { status: 'error' } | { status: 'ready'; value: T }
@@ -32,7 +34,8 @@ interface BowelSummary {
  *   ＋: 식사·배변 → 입력 화면, 복약 → 기록 탭(복약은 따로 입력 화면 없이 섹션에서 체크한다).
  * - 오른쪽 위 "전체 보기 ›"는 기록 탭(오늘)으로 이동한다.
  * - 오늘 혈변 기록이 있으면 카드 아래에 혈변 줄(물방울 아이콘 + 횟수 + 마지막 시각)을 보여준다.
- * - 맨 아래 수면 한 줄: 오늘 일어나기까지 잔 시간(오늘 날짜 기록). 누르면 수면 상세 화면.
+ * - 아래 수면 한 줄: 오늘 일어나기까지 잔 시간(오늘 날짜 기록). 누르면 수면 상세 화면.
+ * - 맨 아래 체중 한 줄: 오늘 체중. 누르면 체중 기록 화면. (줄 순서는 혈변 → 수면 → 체중)
  * - 보호자는 공개된 종류만 보여주고 비공개 종류는 요청하지 않는다. 칸이 줄면 남은 칸이 폭을 나눈다.
  *   ＋는 '수정 가능'일 때만 둔다. (보여줄 종류가 하나도 없으면 홈이 이 카드를 그리지 않는다)
  */
@@ -42,12 +45,15 @@ export function TodaySummaryCard({ today }: { today: string }) {
   const [bowel, setBowel] = useState<Load<BowelSummary>>(LOADING)
   /** 오늘 수면 시간(분). 기록이 없으면 null */
   const [sleep, setSleep] = useState<Load<number | null>>(LOADING)
-  const { meal: mealApi, bowel: bowelApi, medication: medicationApi, sleep: sleepApi } = useRecordApi()
+  /** 오늘 체중(kg). 기록이 없으면 null */
+  const [weight, setWeight] = useState<Load<number | null>>(LOADING)
+  const { meal: mealApi, bowel: bowelApi, medication: medicationApi, sleep: sleepApi, weight: weightApi } = useRecordApi()
   const can = useRecordPermission()
   const mealPerm = can('meal')
   const bowelPerm = can('bowel')
   const medicationPerm = can('medication')
   const sleepPerm = can('sleep')
+  const weightPerm = can('weight')
 
   useEffect(() => {
     let cancelled = false
@@ -84,10 +90,27 @@ export function TodaySummaryCard({ today }: { today: string }) {
         .listByPeriod(today, today)
         .then((records) => !cancelled && setSleep({ status: 'ready', value: records[0]?.sleepMinutes ?? null }))
         .catch(() => !cancelled && setSleep(FAILED))
+    if (weightPerm.canView)
+      weightApi
+        .listByPeriod(today, today)
+        .then((records) => !cancelled && setWeight({ status: 'ready', value: records[0]?.weight ?? null }))
+        .catch(() => !cancelled && setWeight(FAILED))
     return () => {
       cancelled = true
     }
-  }, [today, mealApi, bowelApi, medicationApi, sleepApi, mealPerm.canView, bowelPerm.canView, medicationPerm.canView, sleepPerm.canView])
+  }, [
+    today,
+    mealApi,
+    bowelApi,
+    medicationApi,
+    sleepApi,
+    weightApi,
+    mealPerm.canView,
+    bowelPerm.canView,
+    medicationPerm.canView,
+    sleepPerm.canView,
+    weightPerm.canView,
+  ])
 
   const columnCount = [mealPerm, bowelPerm, medicationPerm].filter((p) => p.canView).length
 
@@ -138,25 +161,28 @@ export function TodaySummaryCard({ today }: { today: string }) {
         </p>
       )}
 
-      {sleepPerm.canView && <SleepRow load={sleep} />}
+      {sleepPerm.canView && <DailyRow to={SLEEP_PATH} icon="bedtime" label="수면" load={sleep} format={formatSleep} />}
+      {weightPerm.canView && (
+        <DailyRow to={WEIGHT_PATH} icon="monitor_weight" label="체중" load={weight} format={(kg) => `${formatWeight(kg)}kg`} />
+      )}
     </section>
   )
 }
 
 /**
- * 수면 한 줄 (rounded-control, gray-100 면, min-h-11). 수면은 카테고리 색이 없어 회색 면으로 둔다.
- * 아이콘 + "수면" + 오른쪽 값("7시간 30분" / "기록 없음" / "불러오지 못함") + ›. 줄 전체가 수면 상세 화면 링크.
+ * 하루 한 값 한 줄 (수면·체중): rounded-control, gray-100 면, min-h-11. 카테고리 색이 없어 회색 면으로 둔다.
+ * 아이콘 + 이름 + 오른쪽 값("7시간 30분" / "기록 없음" / "불러오지 못함") + ›. 줄 전체가 그 기록 화면 링크.
  */
-function SleepRow({ load }: { load: Load<number | null> }) {
-  const valueText = load.status === 'ready' ? (load.value === null ? '기록 없음' : formatSleep(load.value)) : load.status === 'error' ? '불러오지 못함' : null
+function DailyRow({ to, icon, label, load, format }: { to: string; icon: string; label: string; load: Load<number | null>; format: (value: number) => string }) {
+  const valueText = load.status === 'ready' ? (load.value === null ? '기록 없음' : format(load.value)) : load.status === 'error' ? '불러오지 못함' : null
   return (
     <Link
-      to={SLEEP_PATH}
-      aria-label={`수면 ${valueText ?? '불러오는 중'}, 자세히 보기`}
+      to={to}
+      aria-label={`${label} ${valueText ?? '불러오는 중'}, 자세히 보기`}
       className="flex min-h-11 items-center gap-2 rounded-control bg-gray-100 pr-2 pl-3 text-body focus-ring"
     >
-      <Icon name="bedtime" size={18} className="flex-none text-gray-700" />
-      <span className="font-semibold text-gray-700">수면</span>
+      <Icon name={icon} size={18} className="flex-none text-gray-700" />
+      <span className="font-semibold text-gray-700">{label}</span>
       <span className="ml-auto flex items-center">
         {load.status === 'loading' ? (
           <span className="block h-4 w-16 animate-pulse rounded-control bg-white/70" />

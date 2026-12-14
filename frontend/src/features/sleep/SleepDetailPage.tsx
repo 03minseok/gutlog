@@ -20,7 +20,7 @@ import { DEFAULT_SLEEP_PERIOD, SLEEP_EMPTY_TEXT, SLEEP_LOAD_ERROR, SLEEP_PERIODS
 const isPeriod = (value: string | null): value is SleepPeriod => SLEEP_PERIODS.some((p) => p.value === value)
 
 /**
- * 수면 상세 (/record/sleep). 하단 탭 있음, gray-50 바탕. 체중 기록 관리 화면과 같은 구성이다.
+ * 수면 상세 (/record/sleep). 하단 탭 있음, gray-50 바탕. 체중 기록 화면과 같은 구성이다.
  * 날짜(일어난 날)를 지정해 등록·수정(날짜당 한 줄, 있으면 바뀜) → 기간별(7·30·90일) 추이 그래프 → 날짜별 목록(수정·삭제).
  * 기간은 주소 ?period= 에 둔다.
  */
