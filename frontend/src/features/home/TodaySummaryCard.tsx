@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Icon } from '../../components/Icon'
+import { TextLink } from '../../components/TextLink'
 import { useRecordFormLinkState } from '../../components/recordForm'
 import { splitDateTime } from '../../lib/date'
 import { useRecordApi, useRecordPermission } from '../guardian/RecordOwnerContext'
@@ -29,7 +30,7 @@ interface BowelSummary {
  * - 식사·배변·복약은 각자 카테고리 배경색 칸으로 나눠 구분한다. (순서는 식사 · 배변 · 복약)
  *   칸 윗줄("식사 ›")을 누르면 그 기록의 상세 화면, 숫자 옆 ＋를 누르면 바로 기록한다.
  *   ＋: 식사·배변 → 입력 화면, 복약 → 기록 탭(복약은 따로 입력 화면 없이 섹션에서 체크한다).
- * - 오른쪽 위 "바로가기"는 기록 탭(오늘)으로 이동한다.
+ * - 오른쪽 위 "전체 보기 ›"는 기록 탭(오늘)으로 이동한다.
  * - 오늘 혈변 기록이 있으면 카드 아래에 혈변 줄(물방울 아이콘 + 횟수 + 마지막 시각)을 보여준다.
  * - 맨 아래 수면 한 줄: 오늘 일어나기까지 잔 시간(오늘 날짜 기록). 누르면 수면 상세 화면.
  * - 보호자는 공개된 종류만 보여주고 비공개 종류는 요청하지 않는다. 칸이 줄면 남은 칸이 폭을 나눈다.
@@ -96,13 +97,9 @@ export function TodaySummaryCard({ today }: { today: string }) {
         <h2 id="today-summary" className="text-section font-bold">
           오늘의 기록
         </h2>
-        <Link
-          to="/record"
-          className="-my-2.5 -mr-2 flex h-11 items-center gap-0.5 rounded-control pr-1 pl-2.5 text-label font-semibold text-sky-700"
-        >
-          바로가기
-          <Icon name="chevron_right" size={18} />
-        </Link>
+        <TextLink kind="go" to="/record" className="-my-2.5">
+          전체 보기
+        </TextLink>
       </div>
       {columnCount > 0 && (
         <div className={`grid gap-2 ${GRID_COLS[columnCount]}`}>
