@@ -7,7 +7,7 @@
       "개발자가 design.md의 ERD, API 목록, 권한 표, D1~D12를 확인했다고 말했다",
       "CLAUDE.md에 추가할 규칙을 개발자에게 제안했다 (수정은 개발자가 한다)"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "C02",

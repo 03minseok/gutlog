@@ -1,6 +1,6 @@
 # 커뮤니티 설계 (C01)
 
-**상태: 개발자 확인 대기.** Q1~Q23의 결정은 [progress.md](progress.md)에 있다. 이 문서는 그 결정과 현재 코드(`Role`, `Authority`, `SecurityConfig`, `JwtProvider`)를 기준으로 했다. 1장의 D1~D12는 Q23에 따라 Claude가 정한 세부 사항이며, 개발자가 확인해야 확정된다.
+**상태: 확정 (2026-12-14 개발자 확인).** Q1~Q23의 결정은 [progress.md](progress.md)에 있다. 이 문서는 그 결정과 현재 코드(`Role`, `Authority`, `SecurityConfig`, `JwtProvider`)를 기준으로 했다. 1장의 D1~D12는 Q23에 따라 Claude가 정하고 개발자가 확인한 세부 사항이다.
 
 범위: 게시물, 댓글, 신고. 좋아요·이미지·알림·검색·조회수·공지 고정·답변 채택·도배 방지·회원 탈퇴 처리는 범위 밖이다.
 
