@@ -3,21 +3,30 @@ package com.gutlog.domain.community.service;
 import com.gutlog.domain.community.dto.request.PostCreateRequest;
 import com.gutlog.domain.community.dto.request.PostUpdateRequest;
 import com.gutlog.domain.community.dto.response.PostDetailResponse;
+import com.gutlog.domain.community.dto.response.PostListResponse;
+import com.gutlog.domain.community.dto.response.PostSummaryResponse;
+import com.gutlog.domain.community.entity.BoardType;
 import com.gutlog.domain.community.entity.CommunityPost;
+import com.gutlog.domain.community.repository.CommunityCommentRepository;
 import com.gutlog.domain.community.repository.CommunityPostRepository;
+import com.gutlog.domain.community.repository.PostCommentCount;
 import com.gutlog.domain.user.entity.User;
 import com.gutlog.domain.user.repository.UserRepository;
 import com.gutlog.global.exception.BusinessException;
 import com.gutlog.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
- * 커뮤니티 글 작성·상세·수정·삭제. (design.md 4.1, 5.2)
+ * 커뮤니티 글 목록·작성·상세·수정·삭제. (design.md 4.1, 5.2)
  * 게시판 권한은 CommunityAccessChecker만으로 판단하고, 거부는 모두 404다 (3.1, Q4).
  * 역할·관리자 여부는 요청마다 DB의 사용자 행으로 판단한다 (D2).
  */
@@ -26,6 +35,7 @@ import java.time.LocalDateTime;
 @Transactional(readOnly = true)
 public class CommunityPostService {
 	private final CommunityPostRepository postRepository;
+	private final CommunityCommentRepository commentRepository;
 	private final UserRepository userRepository;
 	private final CommunityAccessChecker accessChecker;
 	private final Clock clock;
@@ -41,6 +51,28 @@ public class CommunityPostService {
 		CommunityPost post = postRepository.save(
 				CommunityPost.create(request.board(), user, request.title(), request.content()));
 		return PostDetailResponse.of(post, userId);
+	}
+
+	// 게시판의 글 목록을 최신순으로 size개 준다. 읽을 수 없는 게시판이면 404 게시판 없음
+	// 삭제한 글은 빠지고, 숨긴 글은 내 글일 때만 hidden: true로 나온다. 다음 페이지가 없으면 nextCursor는 null이다
+	// 댓글 수는 이번 페이지 글 id로 한 번에 센다. 페이지 크기와 관계없이 쿼리는 사용자·글·댓글 수 세 번이다
+	// design.md 3.1, 4.1, 5.2, 6.4, 6.5, D6, Q12
+	public PostListResponse getPosts(Long userId, BoardType board, Long cursor, int size) {
+		User user = getUser(userId);
+		if (!accessChecker.canRead(user, board)) {
+			throw new BusinessException(ErrorCode.COMMUNITY_BOARD_NOT_FOUND);
+		}
+		List<CommunityPost> rows = postRepository.findPage(
+				board, userId, cursor == null ? Long.MAX_VALUE : cursor, PageRequest.of(0, size + 1));
+		boolean hasNext = rows.size() > size;
+		List<CommunityPost> page = hasNext ? rows.subList(0, size) : rows;
+
+		Map<Long, Long> commentCounts = countVisibleComments(page);
+		List<PostSummaryResponse> posts = page.stream()
+				.map(post -> PostSummaryResponse.of(post, userId, commentCounts.getOrDefault(post.getId(), 0L)))
+				.toList();
+		Long nextCursor = hasNext ? page.getLast().getId() : null;
+		return new PostListResponse(posts, nextCursor);
 	}
 
 	// 글 상세. 삭제된 글, 읽을 수 없는 게시판의 글, 남의 숨긴 글(관리자 포함)은 404다. 내 숨긴 글은 hidden: true로 보인다
@@ -89,6 +121,16 @@ public class CommunityPostService {
 			throw new BusinessException(ErrorCode.COMMUNITY_POST_NOT_FOUND);
 		}
 		return post;
+	}
+
+	// 글 id별 보이는 댓글 수. 글이 없으면 쿼리를 보내지 않는다 (빈 IN 목록 방지)
+	private Map<Long, Long> countVisibleComments(List<CommunityPost> posts) {
+		if (posts.isEmpty()) {
+			return Map.of();
+		}
+		List<Long> postIds = posts.stream().map(CommunityPost::getId).toList();
+		return commentRepository.countVisibleByPostIds(postIds).stream()
+				.collect(Collectors.toMap(PostCommentCount::postId, PostCommentCount::count));
 	}
 
 	private boolean isAuthor(CommunityPost post, Long userId) {

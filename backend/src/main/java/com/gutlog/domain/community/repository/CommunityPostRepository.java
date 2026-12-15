@@ -1,7 +1,9 @@
 package com.gutlog.domain.community.repository;
 
+import com.gutlog.domain.community.entity.BoardType;
 import com.gutlog.domain.community.entity.CommunityPost;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -9,9 +11,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
-/** 목록·집계 메서드는 쓰는 항목(C05~C08)에서 추가한다. */
+/** 집계 메서드는 쓰는 항목(C07~C08)에서 추가한다. */
 @Repository
 public interface CommunityPostRepository extends JpaRepository<CommunityPost, Long> {
 
@@ -28,4 +31,23 @@ public interface CommunityPostRepository extends JpaRepository<CommunityPost, Lo
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select p from CommunityPost p where p.id = :id")
 	Optional<CommunityPost> findByIdForUpdate(@Param("id") Long id);
+
+	/**
+	 * 게시판의 글을 id 내림차순(최신순)으로, cursor보다 작은 id부터 작성자와 함께 읽는다. (design.md 5.2, 6.4, 6.7)
+	 * 삭제한 글은 빼고, 숨긴 글은 viewerId가 작성자일 때만 넣는다.
+	 * 첫 페이지는 cursor에 Long.MAX_VALUE를 넘긴다. 다음 페이지 판단을 위해 pageable로 size + 1개를 읽는다.
+	 * 작성자는 다대일이라 fetch join과 개수 제한을 함께 써도 DB에서 잘린다.
+	 */
+	@Query("""
+			select p from CommunityPost p join fetch p.author
+			where p.board = :board
+			  and p.deletedAt is null
+			  and (p.hiddenAt is null or p.author.id = :viewerId)
+			  and p.id < :cursor
+			order by p.id desc
+			""")
+	List<CommunityPost> findPage(@Param("board") BoardType board,
+								 @Param("viewerId") Long viewerId,
+								 @Param("cursor") long cursor,
+								 Pageable pageable);
 }

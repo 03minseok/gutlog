@@ -60,7 +60,7 @@
       "테스트: 읽을 수 없는 게시판의 목록은 404, 잘못된 board 값과 size 범위 밖은 400이다",
       "./gradlew test 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "C06",

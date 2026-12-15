@@ -402,3 +402,121 @@
 - C06의 댓글 요청 DTO도 `CommunityText.strip`을 쓴다. 수정·삭제는 글처럼 잠금 전에 댓글을 읽지 않는다 (S4).
 - C07·C08에서 잠금을 오래 잡는 경로가 생기면 잠금 대기 초과가 500이 되는지 다시 본다 (S2).
 - C08을 시작하기 전에 관리자 판단 기준(DB / 토큰)을 개발자와 정한다.
+
+### 2026-12-16 · C05 글 목록
+
+**한 일**
+- `GET /api/community/posts?board=&cursor=&size=`를 만들었다. `CommunityPostController.getPosts`, `CommunityPostService.getPosts`, `CommunityPostRepository.findPage`, `CommunityCommentRepository.countVisibleByPostIds`, `PostSummaryResponse`, `PostListResponse`, `PostCommentCount`.
+- 목록 조건은 6.4 그대로다(`board = ? AND deleted_at IS NULL AND (hidden_at IS NULL OR author_id = 나) AND id < cursor ORDER BY id DESC`). 작성자를 fetch join하고 `size + 1`개를 읽어 다음 페이지를 판단한다. 첫 페이지는 cursor에 `Long.MAX_VALUE`를 넣는다(`:cursor is null`은 PostgreSQL에서 파라미터 타입 추론 문제가 날 수 있어 쓰지 않음).
+- 댓글 수는 이번 페이지 글 id로 `GROUP BY post_id` 한 번에 센다. 글이 없으면 보내지 않는다.
+- `size`는 `@Min(1) @Max(50)`이다. Spring 7에서 이 제약 위반은 `HandlerMethodValidationException`이라 기존 처리기로는 500이 되므로, `GlobalExceptionHandler`에 400 처리기를 추가했다(개발자 확인). 문구는 "한 번에 1~50개까지 조회할 수 있습니다."
+- 테스트: `CommunityPostListControllerTest` 51개(페이지·삭제/숨김·댓글 수·권한·요청 값·응답 필드·인증), `CommunityPostServiceQueryCountTest` 5개(글 1·5·20개와 다음 페이지 모두 쿼리 3번, 빈 게시판 2번). 커뮤니티 테스트 223개 통과.
+- 스테이징은 C05 파일만 했다.
+- 분류 뒤 S8을 고치고 `./gradlew test`(전체 1742개, 실패 0)를 통과했다. 완료 조건(최신순·nextCursor·이어 읽기, 삭제·숨김, commentCount, 쿼리 수, 404·400, 전체 테스트)을 모두 확인해 C05를 `passes: true`로 바꿨다.
+
+**셀프 리뷰**
+- S1: 숨긴 댓글의 작성자는 C06 댓글 목록에서 그 댓글을 보지만(4.2), 목록의 `commentCount`는 세지 않는다. 작성자에게는 숫자가 1 차이 날 수 있다. D6 문구 그대로다.
+- S2: 부모가 지워지거나 숨겨져도 답글 자신이 보이면 센다. 4.2에서 이때 부모 자리가 남고 답글이 보이기 때문이다. 테스트로 확인했다.
+- S3: id 커서의 한계. PostgreSQL에서 동시에 저장된 두 글은 큰 id가 먼저 커밋될 수 있어, 이미 첫 페이지를 받은 사람이 이어 읽을 때 늦게 커밋된 작은 id 글을 놓칠 수 있다. 새로고침하면 보인다. H2 테스트로는 재현하지 않았다.
+- S4: `HandlerMethodValidationException` 처리기는 전역이다. 나중에 같은 메서드에 `@Valid @RequestBody`와 파라미터 제약이 함께 붙으면 본문 검증 오류도 이 처리기를 지나고, 첫 오류 문구가 나간다.
+- S5: `cursor`는 검증하지 않는다. 0·음수·다른 게시판 글 id를 보내도 `id < cursor`만 걸리므로 빈 목록이나 그 게시판 글만 나온다. 새는 정보는 없다.
+- S6: size 범위 문구는 설계에 없어 Claude가 정했다.
+- S7: 새 테스트 파일이 C04 테스트의 도우미(signup·login·token)를 복사했다.
+- S8: 쿼리 수 테스트에 `java.time.LocalDateTime`을 전체 이름으로 적었다.
+- 확인한 것: 두 쿼리 모두 `deleted_at` 조건이 있다(6.7). 권한은 `canRead` 한 번, 거부는 CM001이다. 작성자 fetch join은 다대일이라 개수 제한이 SQL에서 걸린다.
+
+**리뷰어**
+
+> C05 글 목록 리뷰 결과입니다. 범위는 `git diff --cached`이고 기준은 docs/community/design.md입니다.
+>
+> ## 결론: 확정된 문제는 없습니다
+>
+> ### 확인한 항목
+> **권한 (3.1, Q4)**
+> - `CommunityPostService.getPosts`(60~64줄)는 DB에서 사용자 행을 읽은 뒤 `accessChecker.canRead(user, board)` 하나로 판단합니다. 거부는 404 `COMMUNITY_BOARD_NOT_FOUND`입니다. D2와 3.1의 "판단은 한 곳에서"에 맞습니다.
+> - 사용자 행을 읽고, 권한을 판단하고, 그다음 조회하는 순서입니다. 그래서 읽을 수 없는 게시판의 글 내용은 응답에 나가지 않습니다.
+> - 정보 게시판은 일반 사용자도 읽을 수 있습니다. 글쓰기가 아니라 읽기 권한으로 판단하기 때문입니다.
+>
+> **숨김·삭제 글 (4.1, 6.4, 6.7)**
+> - `CommunityPostRepository.findPage`의 조건은 6.4 문구와 같습니다: `deletedAt is null and (hiddenAt is null or author.id = :viewerId) and id < :cursor order by id desc`.
+> - 관리자도 남의 숨긴 글은 목록에 안 나옵니다. 4.1에 맞습니다.
+> - `mine` 값과 작성자 기준 숨김 판단 모두 토큰에서 받은 `userId`를 씁니다. 요청 값으로 바꿀 수 없습니다.
+>
+> **커서 (5.2, 6.4)**
+> - `size + 1`개를 읽어 다음 페이지가 있는지 판단합니다. `nextCursor`는 이번 페이지 마지막 글의 id이고, 다음 페이지가 없으면 null입니다.
+> - 커서는 `created_at`이 아니라 `id`입니다.
+> - `author`는 다대일 관계라 fetch join과 개수 제한을 같이 써도 DB에서 잘립니다. 메모리에서 페이지를 자르는 문제는 없습니다.
+>
+> **댓글 수 (D6, 6.5)**
+> - `countVisibleByPostIds`는 `GROUP BY post_id` 한 번으로 셉니다. 조건은 `deletedAt is null and hiddenAt is null`입니다.
+> - 이번 페이지에 글이 없으면 이 쿼리를 보내지 않습니다.
+> - 부모 댓글이 지워졌거나 숨겨져도 답글 자신이 보이면 셉니다. 4.2(답글이 보이면 부모 자리가 남음)와 맞습니다.
+>
+> **트랜잭션·동시성**
+> - 클래스에 `@Transactional(readOnly = true)`가 걸려 있고, 목록은 읽기만 하므로 잠금이 필요 없습니다.
+> - 글 조회와 댓글 수 조회 사이에 댓글이 지워지면 숫자가 1 정도 어긋날 수 있습니다. 읽기 전용 화면에 표시되는 값이라 문제로 보지 않습니다.
+>
+> **입력 검증·거부 응답**
+> - `board`가 없거나 잘못된 값이면 400 (`MissingServletRequestParameter`, `MethodArgumentTypeMismatch`).
+> - `size`나 `cursor`가 숫자가 아니면 400.
+> - `size`가 1~50 밖이면 `HandlerMethodValidationException`이 나고 400과 안내 문구가 갑니다. Spring Boot 4.1이고 컨트롤러에 `@Validated`가 없어서, 내장 메서드 검증이 이 예외를 던지는 게 맞습니다. 500으로 새지 않습니다.
+> - `createPost`·`updatePost`는 파라미터에 `@Min`/`@Max` 같은 제약이 없습니다. 그래서 `@Valid @RequestBody` 오류는 지금처럼 `MethodArgumentNotValidException`으로 처리됩니다.
+>
+> **응답 필드 (4.3, 5.2)**
+> - `PostSummaryResponse`에는 `id, board, title, author, mine, hidden, edited, commentCount, createdAt`만 있습니다. 5.2와 같습니다.
+> - 본문, `ibdType`, 사용자 id는 들어가지 않습니다.
+>
+> ## 의심 (확실하지 않은 것)
+>
+> 1. backend/src/main/java/com/gutlog/global/exception/GlobalExceptionHandler.java:50~55
+>    - `e.getAllErrors().getFirst()`는 오류 목록이 비어 있으면 `NoSuchElementException`을 던지고, 그러면 `Exception` 핸들러가 500을 돌려줍니다.
+>    - 지금은 쓰는 곳이 size 검증 하나라 목록이 빌 일은 없습니다. 다만 이 핸들러는 전역이라, 나중에 반환값 검증 등 다른 경로에서 이 예외가 나면 영향을 받습니다.
+>    - 재현 요청: 지금 코드로는 재현되지 않습니다.
+>
+> 2. 작성자 화면에서 댓글 수가 다르게 보일 수 있습니다 (D6, 4.2)
+>    - 목록의 `commentCount`는 숨긴 댓글을 세지 않습니다. 4.2에 따르면 숨긴 댓글의 작성자는 상세 화면에서 그 댓글을 `hidden: true`와 함께 봅니다.
+>    - 그래서 작성자는 목록의 숫자보다 상세의 댓글이 하나 더 많게 보일 수 있습니다. D6 문구 그대로라 결함은 아니고, 의도한 것인지 개발자 확인이 필요합니다.
+>    - 재현 요청: 내 댓글 1개가 숨겨진 글에서 `GET /api/community/posts?board=FREE` 응답의 `commentCount`가 0인 것을 확인합니다. 상세 화면 비교는 C06 댓글 목록 API가 생긴 뒤에 할 수 있습니다.
+>
+> 3. `cursor`가 0 이하인 경우 (`cursor=0`, `cursor=-1`)
+>    - 400이 아니라 빈 목록과 `nextCursor: null`이 옵니다. 설계 문서에 정해진 내용이 없어서 결함으로 보지 않았습니다.
+>
+> ## 코드 밖 사항
+> - 이번 스테이징에는 다음이 빠져 있습니다: `docs/community/features.json`의 C05 `passes` 값, `docs/community/progress.md`, 루트 CLAUDE.md가 요구하는 `docs/STATUS.md` 갱신. 커밋 전에 넣을 예정이 아니라면 추가해야 합니다.
+> - 지시받은 대로 테스트는 실행하지 않았습니다. 확인할 파일:
+>   - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\test\java\com\gutlog\domain\community\controller\CommunityPostListControllerTest.java
+>   - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\test\java\com\gutlog\domain\community\service\CommunityPostServiceQueryCountTest.java
+> - 두 테스트 파일의 시나리오 이름은 features.json C05의 완료 조건을 모두 다룹니다(내용을 줄 단위로 검증하지는 않았습니다).
+>
+> ## 본 파일
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\service\CommunityPostService.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\repository\CommunityPostRepository.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\repository\CommunityCommentRepository.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\controller\CommunityPostController.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\dto\response\PostSummaryResponse.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\global\exception\GlobalExceptionHandler.java
+
+**분류**
+| 지적 | 찾은 쪽 | 분류 | 이유·조치 |
+|---|---|---|---|
+| 숨긴 댓글의 작성자에게 목록 댓글 수와 상세 댓글 개수가 1 차이 난다 | 둘 다 (S1·리뷰어 의심 2) | 취향 | 개발자 결정으로 D6 그대로 둔다. 숨김·삭제 댓글은 보는 사람과 관계없이 세지 않는다 |
+| S2: 부모가 지워지거나 숨겨져도 보이는 답글은 센다 | 셀프 | 오탐 | 4.2와 맞는 동작을 확인한 것이다. 테스트가 있다 |
+| S3: 동시에 저장된 글이 id 순서와 다르게 커밋되면 이어 읽을 때 놓칠 수 있다 | 셀프 | 취향 | 6.4에서 id 커서를 고른 결정의 범위다. 새로고침하면 보인다 |
+| S4: 전역 처리기라 나중에 본문 검증과 파라미터 제약이 함께 붙으면 이 처리기를 지난다 | 셀프 | 취향 | 그때도 400과 첫 오류 문구가 나가므로 동작은 맞다. 지금 해당하는 메서드가 없다 |
+| `getAllErrors().getFirst()`가 빈 목록이면 500이 된다 | 리뷰어 (의심 1) | 오탐 | Spring은 검증 결과에 오류가 있을 때만 이 예외를 만든다. 기존 `MethodArgumentNotValidException` 처리기도 같은 방식이다 |
+| cursor 0·음수가 400이 아니라 빈 목록이다 | 둘 다 (S5·리뷰어 의심 3) | 취향 | 설계에 정해진 것이 없고 새는 정보가 없다. 다음 페이지가 없다는 결과와 같은 뜻이다 |
+| S6: size 범위 문구를 Claude가 정했다 | 셀프 | 취향 | 공통 응답 규칙대로 사용자에게 보여 줄 수 있는 한국어 문구다 |
+| S7: 테스트 도우미를 복사했다 | 셀프 | 취향 | 테스트 파일끼리 독립을 유지한다. C09 통합 테스트 때 공통으로 뽑을지 본다 |
+| S8: `java.time.LocalDateTime` 전체 이름 | 셀프 | 취향 | 간단해서 import로 고쳤다 |
+| features.json·progress.md·STATUS.md가 스테이징에 없다 | 리뷰어 (코드 밖) | 오탐 | 리뷰 뒤 완료 단계에서 넣는 순서다. STATUS.md는 C16 완료 조건이고 C03·C04도 항목마다 갱신하지 않았다 |
+
+**결정한 것**
+- 목록의 `commentCount`는 보는 사람과 관계없이 숨김·삭제 댓글을 세지 않는다. 숨긴 댓글의 작성자에게 상세의 댓글 개수와 1 차이 나도 그대로 둔다 (2026-12-16 개발자 결정, D6 유지).
+- `size` 범위 위반(`HandlerMethodValidationException`)은 `GlobalExceptionHandler`에서 400과 제약 문구로 처리한다 (2026-12-16 개발자 확인).
+- C05의 스테이징도 C05 파일만 한다.
+
+**다음 할 일**
+- 다음 세션은 C06(댓글·답글)을 진행한다. 요청 DTO는 `CommunityText.strip`을 쓰고, 수정·삭제는 잠금 전에 댓글을 읽지 않는다 (C04 S4). 댓글 목록은 한 번에 읽어 `parent_id`로 묶고 작성자를 fetch join한다 (6.6).
+- C13 프론트에서 댓글 수는 숨긴 내 댓글을 세지 않는다는 점을 감안한다.
+- C07·C08에서 잠금을 오래 잡는 경로가 생기면 잠금 대기 초과가 500이 되는지 다시 본다 (C04 S2).
+- C08을 시작하기 전에 관리자 판단 기준(DB / 토큰)을 개발자와 정한다.
