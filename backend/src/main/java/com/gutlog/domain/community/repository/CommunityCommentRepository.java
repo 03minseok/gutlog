@@ -1,15 +1,18 @@
 package com.gutlog.domain.community.repository;
 
 import com.gutlog.domain.community.entity.CommunityComment;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
-/** 조회·잠금 메서드는 쓰는 항목(C06~C08)에서 추가한다. */
+/** 신고·관리자용 메서드는 쓰는 항목(C07~C08)에서 추가한다. */
 @Repository
 public interface CommunityCommentRepository extends JpaRepository<CommunityComment, Long> {
 
@@ -27,4 +30,38 @@ public interface CommunityCommentRepository extends JpaRepository<CommunityComme
 			group by c.post.id
 			""")
 	List<PostCommentCount> countVisibleByPostIds(@Param("postIds") Collection<Long> postIds);
+
+	/**
+	 * 글의 댓글 목록을 만들 댓글과 답글을 작성자와 함께 한 번에 읽는다. id 오름차순(오래된 순)이다. (design.md 4.2, 5.3, 6.6, D5)
+	 * 지운 최상위 댓글은 보이는 답글이 있으면 자리를 남겨야 해서 함께 읽는다. 지운 답글은 어디에도 보이지 않으므로 뺀다 (6.7).
+	 * 숨김 여부와 자리 표시는 보는 사람에 따라 달라서 서비스가 판단한다.
+	 */
+	@Query("""
+			select c from CommunityComment c join fetch c.author
+			where c.post.id = :postId
+			  and (c.deletedAt is null or c.parent is null)
+			order by c.id
+			""")
+	List<CommunityComment> findAllForTree(@Param("postId") Long postId);
+
+	/**
+	 * 댓글 행을 SELECT ... FOR UPDATE로 잠그고 읽는다. 작성자의 수정·삭제에 쓴다. (design.md 6.1)
+	 * 잠금을 기다리는 사이에 커밋된 숨김·삭제를 잠근 뒤의 값으로 판단하도록, 조건은 id만 걸고
+	 * 삭제 여부는 서비스가 확인한다. 작성자·글을 fetch join하지 않는다 (조인한 행까지 잠기지 않게).
+	 */
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("select c from CommunityComment c where c.id = :id")
+	Optional<CommunityComment> findByIdForUpdate(@Param("id") Long id);
+
+	/**
+	 * 최상위 댓글의 지우지 않은 답글을 작성자와 함께 오래된 순으로 읽는다. 댓글 수정 응답의 replies에 쓴다. (design.md 5.3, 6.7)
+	 * 숨긴 답글은 보는 사람에 따라 달라서 서비스가 거른다.
+	 */
+	@Query("""
+			select c from CommunityComment c join fetch c.author
+			where c.parent.id = :parentId
+			  and c.deletedAt is null
+			order by c.id
+			""")
+	List<CommunityComment> findRepliesForTree(@Param("parentId") Long parentId);
 }

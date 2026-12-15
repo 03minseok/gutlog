@@ -602,3 +602,115 @@
 - C11 프론트는 `totalPages`로 페이지 번호 줄을 그린다. 보던 페이지가 글 삭제로 비면(`posts: []`이고 `page > totalPages`) 마지막 페이지로 옮긴다.
 - C07·C08에서 잠금을 오래 잡는 경로가 생기면 잠금 대기 초과가 500이 되는지 다시 본다 (C04 S2).
 - C08을 시작하기 전에 관리자 판단 기준(DB / 토큰)을 개발자와 정한다.
+
+### 2026-12-16 · C06 댓글·답글 작성·목록·수정·삭제
+
+**한 일**
+- 계획을 보여주고 개발자 확인을 받았다.
+- `CommunityCommentController`(`GET·POST /api/community/posts/{postId}/comments`, `PUT·DELETE /api/community/comments/{commentId}`), `CommunityCommentService`, `CommentCreateRequest`·`CommentUpdateRequest`(`CommunityText.strip` 뒤 `@NotBlank`·`@Size(max=1000)`), `CommentResponse`(`of`·`placeholder`)를 만들었다. `ErrorCode`에 CM003·CM004를 추가했다.
+- `CommunityCommentRepository`에 `findAllForTree`(작성자 fetch join, id 오름차순, 조건 `deleted_at IS NULL OR parent IS NULL`), `findByIdForUpdate`(`PESSIMISTIC_WRITE`, 조건은 id만, fetch join 없음), `findRepliesForTree`(수정 응답의 답글, `deleted_at IS NULL`)를 추가했다.
+- 목록·작성: 사용자 → 글(삭제 아님) → `canRead` → 남의 숨긴 글이면 404 CM002. 작성은 내 숨긴 글이면 400 CM005다. parentId는 없음·다른 글·지움·남의 숨김이면 404 CM003, 답글이면 400 CM004, 내 숨긴 댓글이면 400 CM005 순서로 판단한다.
+- 수정·삭제: 사용자 → 댓글 행 잠금 → 지움·작성자 아님·글이 보이지 않음이면 404 CM003 → (수정만) 댓글이나 글이 숨겨졌으면 400 CM005. 잠그기 전에 댓글을 읽지 않는다 (C04 S4).
+- 목록 조립은 보는 사람 기준이다. 보이는 답글이 있는 지운 댓글·남이 숨긴 댓글은 `content`·`author`가 null인 자리로 남기고, 없으면 뺀다.
+- 테스트: `CommunityCommentControllerTest` 97개(답글 구조 4, parentId 404 8, 순서 3, 삭제와 자리 6, 숨긴 댓글 8, 숨긴·삭제한 글 13, 게시판 권한 25, 작성자 아님 4, 수정 3, 검증 12, 작성자 표시 2, 인증 1, 동시성 8)와 `CommunityCommentServiceQueryCountTest` 4개(최상위 댓글 1·5·30개와 댓글 없음 모두 쿼리 3번). 커뮤니티 테스트 334개 통과(PC가 잠자기에 들어가 54분 걸렸다).
+- 동시성 테스트 확인: C04와 같이 다른 트랜잭션이 댓글 행을 잠그고 `hidden_at`·`deleted_at`을 채운 채 두고, H2 `information_schema.sessions.blocker_id`로 요청이 잠금을 기다리는 것을 확인한 뒤 커밋한다. `findByIdForUpdate`의 `@Lock`을 임시로 빼고 돌리면 동시성 테스트 8개 중 7개(숨김 중 수정, 삭제 중 수정, 숨김 중 삭제, 수정·삭제 경쟁 5회 중 4회)가 실패하는 것을 확인했고, 잠금을 되돌렸다.
+- 작업 트리가 깨끗한 상태에서 시작해 `git add -A`로 스테이징했다 (C06 파일 9개).
+- 분류 뒤 S9를 고쳤다. 완료 확인용 `./gradlew test`는 전체 1853개 통과(실패 0, 오류 0, 22분 37초).
+- 완료 조건 10개(답글 여러 개·답글의 답글 400, parentId 404, 오래된 순, 자리와 자리 사라짐, 숨긴 댓글, 숨긴·삭제한 글에 댓글, 정보 게시판·읽을 수 없는 게시판, 작성자 아님 404, 동시성, `./gradlew test`)를 모두 확인해 C06을 `passes: true`로 바꿨다.
+
+**셀프 리뷰**
+- S1: 답글을 달 때 부모 댓글을 잠그지 않는다. 확인과 INSERT 사이에 부모가 지워지거나 숨겨지면 그 밑에 답글이 생긴다. 화면에는 4.2대로 자리와 답글로 보이지만, 그 틈에서는 "자리만 남은 댓글에는 답글을 달 수 없다(404)"가 지켜지지 않는다.
+- S2: 댓글을 달 때 글을 잠그지 않는다(확인받은 판단 4). 그 사이 글이 숨겨지면 숨긴 글에 댓글이 생기고, 지워지면 아무도 못 보는 댓글이 된다.
+- S3: `findAllForTree`는 답글이 없는 지운 최상위 댓글도 읽는다. 자리 판단에 필요해 6.7의 예외로 주석에 적었다. 내용은 메모리에만 있고 응답에 나가지 않는다.
+- S4: 남의 글이 숨겨지면 그 글에 단 내 댓글을 지울 수도 없다(404, 확인받은 판단 1). 숨김이 풀릴 때까지 지울 방법이 없다.
+- S5: 글이 보이지 않을 때 `GET·POST /posts/{id}/comments`는 CM002(게시글), `PUT·DELETE /comments/{id}`는 CM003(댓글)으로 문구가 다르다.
+- S6: 자리 댓글에는 `createdAt`과 `hidden: true`(관리자 숨김)가 드러난다. 4.2의 "숨겨진 댓글입니다" 표시에 필요한 정보다.
+- S7: `getVisiblePost`가 글 상세용 `findByIdAndDeletedAtIsNull`(작성자 `@EntityGraph`)을 다시 써서 필요 없는 users join이 들어간다. 쿼리 수는 그대로 3번이다.
+- S8: 테스트 도우미(signup·login·동시성)를 세 번째로 복사했다. `cleanUp`의 `parent_id = null`은 이 클래스에만 있어, 다른 테스트가 답글을 만들면 그쪽 정리가 깨질 수 있다.
+- S9: 테스트에 `org.hamcrest.Matchers.contains`를 전체 이름으로 적었다.
+- S10: 동시성 테스트가 H2의 `information_schema.sessions.blocker_id`에 기댄다 (C04 S7과 같음).
+- 확인한 것: 잠금 쿼리는 id 조건만 걸고 fetch join이 없다. 잠금을 빼면 동시성 테스트가 실패한다. 목록 쿼리는 댓글 수와 관계없이 3번이다. 권한은 `canRead`로만 판단한다.
+
+**리뷰어**
+
+> C06 댓글·답글 변경분(`git diff --cached`)을 리뷰했습니다. 확정 문제는 없습니다. 설계와 다르게 동작하는 곳이나 권한 검사가 빠진 곳을 찾지 못했습니다. 설계 판단이 필요한 의심 1건과 참고 사항 2건을 아래에 적었습니다.
+>
+> ## 확정 문제
+> 없습니다.
+>
+> ## 설계와 대조해 확인한 것
+> - **게시판 권한 (3.1, 6.3)**
+>   - 목록·작성은 `getVisiblePost`가 `findByIdAndDeletedAtIsNull` 뒤에 `accessChecker.canRead`를 부릅니다.
+>   - 수정·삭제는 `getOwnCommentForUpdate`가 댓글에서 글로 따라가 `canRead`를 확인합니다.
+>   - 게시판이 요청에 드러나지 않는 6.3의 경로 세 가지(`GET /posts/{id}/comments`, `PUT·DELETE /comments/{id}`)가 모두 판단을 거칩니다. 판단은 `CommunityAccessChecker` 한 곳에서만 합니다. 역할·관리자 여부는 요청마다 `userRepository.findById`로 DB에서 읽습니다 (D2).
+> - **작성자 본인 확인 (3.2)**
+>   - 수정·삭제는 `isAuthor`가 아니면 404 CM003입니다. 관리자라고 예외를 두지 않습니다.
+>   - 숨긴 남의 댓글은 `isShown`이 작성자에게만 참입니다. 관리자도 일반 API로는 숨긴 남의 댓글을 볼 수 없습니다 (4.1).
+> - **거부 응답 (Q4, 4.1, 4.2, 5.3, D4, D8)**
+>   - 404인 경우: 남의 숨긴 글, 삭제된 글, 읽을 수 없는 게시판(모두 CM002). 다른 글의 댓글, 자리만 남은 댓글, 지운 댓글을 `parentId`로 넣은 경우(모두 CM003).
+>   - 400인 경우: 답글에 답글(CM004). 내 숨긴 글에 댓글, 내 숨긴 댓글에 답글, 숨긴 내 댓글 수정, 숨긴 내 글에 단 내 댓글 수정(모두 CM005).
+>   - 숨긴 내 댓글은 지울 수 있습니다 (D8).
+>   - 403은 쓰지 않습니다.
+> - **ErrorCode (5.6)**: CM003(404)과 CM004(400)의 이름·상태·코드·문구가 표와 같습니다.
+> - **동시성 (6.1, C04 S4)**
+>   - 수정·삭제는 `findByIdForUpdate`(PESSIMISTIC_WRITE, id 조건만)로 잠근 뒤 숨김·삭제를 판단합니다. 잠그기 전에 같은 댓글을 읽는 코드가 없어서 S4(먼저 읽은 예전 값으로 판단하는 문제)가 생기지 않습니다. fetch join이 없어 users 행도 잠기지 않습니다.
+>   - 글 행은 잠그지 않지만, 글에 쓰는 것이 없어 숨김·삭제를 덮어쓸 수 없습니다.
+>   - 잠그는 행은 댓글 한 줄뿐이라 교착 상태가 생길 순서 문제가 없습니다.
+>   - 작성 경로는 잠그지 않습니다. 확인과 INSERT 사이에 글·부모가 숨겨지거나 지워져도, 최종 상태는 "먼저 달고 나중에 숨김·삭제"와 같습니다. 4.2의 자리 규칙으로 처리되므로 문제로 보지 않습니다.
+> - **트랜잭션**: 클래스는 `readOnly`이고, 쓰는 메서드 세 개에는 `@Transactional`이 붙어 있습니다.
+> - **N+1 (6.6)과 소프트 삭제 (6.7)**
+>   - `findAllForTree` 한 번에 작성자를 fetch join합니다. 부모 id는 프록시 `getId()`로 읽어 추가 쿼리가 없습니다. 목록 쿼리는 사용자·글·댓글 세 번입니다.
+>   - 지운 답글은 쿼리에서 빠집니다. 지운 최상위 댓글은 자리 계산 때문에 함께 읽습니다.
+>   - 새 리포지토리 메서드에 모두 삭제 조건이나 서비스의 삭제 확인이 있습니다.
+> - **자리 표시 (4.2)**: `content`·`author`는 null, `mine`·`edited`는 false입니다. "보이는 답글"을 보는 사람 기준으로 계산하고, 답글이 없으면 자리도 빠집니다.
+> - **입력 검증 (D3)**: compact 생성자에서 `CommunityText.strip`이 먼저 실행되고 그다음 `@NotBlank`·`@Size(max=1000)`가 검사합니다. 글 DTO와 같은 방식입니다.
+>
+> ## 의심 (설계 판단 필요)
+> 1. **남의 글이 숨겨지면 그 글에 단 내 댓글을 지울 수 없습니다.**
+>    - 위치: `backend/src/main/java/com/gutlog/domain/community/service/CommunityCommentService.java`의 `getOwnCommentForUpdate` 안 `|| !isVisible(comment.getPost(), user)`
+>    - 4.1은 "글이 404이면 댓글 **목록·작성·신고**도 404"라고만 적었고 삭제는 말하지 않습니다. D8은 숨겨진 대상에 대해 작성자가 삭제할 수 있다고 하지만, 이 경우 숨겨진 대상은 내 댓글이 아니라 남의 글입니다.
+>    - 지금 동작: 글이 숨겨져 있는 동안 내 댓글을 지울 방법이 없습니다. 테스트 `ownCommentOnOthersHiddenPost`가 이 동작을 그대로 고정합니다.
+>    - 6.3("권한은 글을 찾은 뒤 그 글의 게시판으로")과 4.1의 취지로는 맞는 동작으로 보입니다. 다만 설계 문서에 명시된 결정이 아니므로 개발자 확인을 권합니다.
+>    - 재현: B가 A의 글에 댓글 → 글을 숨김 처리(DB) → B가 `DELETE /api/community/comments/{B의 댓글 id}` → 404 CM003
+>
+> ## 참고 (문제 아님)
+> - 같은 숨김 상황에서 글 쪽 경로는 CM002, 댓글 수정·삭제는 CM003으로 문구가 다릅니다. 둘 다 404라 Q4에 어긋나지 않습니다.
+> - 수정 응답의 `replies`는 `findRepliesForTree`로 따로 읽습니다. 답글 수와 관계없이 쿼리 한 번이라 N+1은 아닙니다.
+>
+> ## 관련 파일
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\service\CommunityCommentService.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\repository\CommunityCommentRepository.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\dto\response\CommentResponse.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\dto\request\CommentCreateRequest.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\dto\request\CommentUpdateRequest.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\controller\CommunityCommentController.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\global\exception\ErrorCode.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\docs\community\design.md
+
+**분류**
+| 지적 | 찾은 쪽 | 분류 | 이유·조치 |
+|---|---|---|---|
+| S1: 답글을 달 때 부모를 잠그지 않아, 그 틈에 지워지거나 숨겨진 부모 밑에 답글이 생길 수 있다 | 둘 다 (S1·리뷰어 동시성 확인) | 취향 | 최종 상태가 "먼저 달고 나중에 지움·숨김"과 같고 4.2의 자리 규칙으로 보인다. 부모를 잠그면 같은 댓글에 답글이 몰릴 때 차례로 기다리게 된다 |
+| S2: 댓글을 달 때 글을 잠그지 않는다 | 둘 다 (S2·리뷰어 동시성 확인) | 취향 | 계획에서 확인받은 판단 4다. INSERT만 하므로 글의 숨김·삭제를 덮어쓰지 않는다 |
+| S3: 답글 없는 지운 최상위 댓글도 읽는다 | 셀프 | 오탐 | 자리 판단에 필요해서 일부러 읽고, 주석에 적었다. 응답에는 나가지 않는다 |
+| 남의 글이 숨겨지면 그 글에 단 내 댓글을 지울 수 없다 | 둘 다 (S4·리뷰어 의심 1) | 취향 | 계획에서 확인받은 판단 1이다. 6.3·4.1대로 글이 보이지 않으면 그 글의 댓글은 모든 동작이 404다. 테스트 `ownCommentOnOthersHiddenPost`가 이 동작을 고정한다 |
+| 글이 보이지 않을 때 경로마다 CM002·CM003으로 문구가 다르다 | 둘 다 (S5·리뷰어 참고 1) | 취향 | 둘 다 404라 Q4에 맞다. 요청한 대상(글 경로는 글, 댓글 경로는 댓글)에 맞춘 문구다 |
+| S6: 자리 댓글에 `createdAt`·`hidden: true`가 드러난다 | 셀프 | 오탐 | 4.2의 "숨겨진 댓글입니다"·"삭제된 댓글입니다" 표시와 순서에 필요하다. 누가 썼는지는 드러나지 않는다 |
+| S7: 쓰지 않는 작성자 join | 셀프 | 취향 | 쿼리 수는 같고 한 줄 join이다. 메서드를 하나 더 만드는 것보다 단순함을 택했다 |
+| S8: 테스트 도우미 복사, 이 클래스에만 있는 `parent_id = null` 정리 | 셀프 | 취향 | C05 S7과 같다. C09 통합 테스트 때 공통으로 뽑을지 본다 |
+| S9: `org.hamcrest.Matchers.contains` 전체 이름 | 셀프 | 취향 | 간단해서 import로 고쳤다 |
+| S10: 동시성 테스트가 H2 전용이다 | 셀프 | 취향 | C04 S7과 같다. 테스트 DB를 PostgreSQL로 바꿀 때 고친다 |
+| 수정 응답의 `replies`를 따로 읽는다 | 리뷰어 (참고 2) | 오탐 | 리뷰어도 문제 아님으로 적었다. 답글 수와 관계없이 한 번이다 |
+
+**결정한 것**
+- 숨긴 내 글에 단 내 댓글은 수정 400, 삭제는 허용한다. 글이 숨겨지면 다른 사람이 그 글에 단 댓글은 수정·삭제 모두 404다 (2026-12-16 개발자 확인, 계획의 판단 1).
+- 최상위 댓글 수정 응답의 `replies`는 목록과 같은 규칙으로 지금 보이는 답글을 채운다. 작성 응답의 `replies`는 항상 `[]`다 (2026-12-16 개발자 확인, 판단 2).
+- 자리를 남길지 정하는 "보이는 답글"은 보는 사람 기준이다. 지운 댓글 밑에 내 숨긴 답글만 있으면 나에게만 자리와 답글이 보인다 (2026-12-16 개발자 확인, 판단 3).
+- 댓글 작성은 글 행을 잠그지 않는다 (2026-12-16 개발자 확인, 판단 4).
+- 완료 조건의 "숨긴 글·삭제한 글 (작성자 400, 다른 사람 404)"에서 400은 숨긴 글에만 해당한다. 삭제한 글은 4.1대로 작성자에게도 404다 (계획에 적어 확인받음).
+
+**다음 할 일**
+- 다음 세션은 C07(신고와 자동 숨김)을 진행한다. 신고 저장 전에 대상 행(글·댓글)을 `PESSIMISTIC_WRITE`로 잠근다 (6.1). 댓글 신고는 댓글 → 글 → 게시판 순서로 따라가며, 글이 숨겨지거나 지워진 댓글은 볼 수 없는 것으로 본다 (6.3). 이번에 만든 "보이는 댓글" 판단(`isShown`·`isVisible`)과 같은 규칙을 쓴다.
+- C07·C08에서 잠금을 오래 잡는 경로가 생기면 잠금 대기 초과가 500이 되는지 다시 본다 (C04 S2).
+- C08을 시작하기 전에 관리자 판단 기준(DB / 토큰)을 개발자와 정한다.
+- C13 프론트: 자리 댓글은 `deleted`면 "삭제된 댓글입니다", `hidden`이면 "숨겨진 댓글입니다"를 보여 주고 답글 버튼을 숨긴다. 댓글 작성자가 다른 사람의 숨긴 글을 볼 수 없으므로 그 댓글도 지울 수 없다는 점을 감안한다.
