@@ -33,21 +33,31 @@ public interface CommunityPostRepository extends JpaRepository<CommunityPost, Lo
 	Optional<CommunityPost> findByIdForUpdate(@Param("id") Long id);
 
 	/**
-	 * 게시판의 글을 id 내림차순(최신순)으로, cursor보다 작은 id부터 작성자와 함께 읽는다. (design.md 5.2, 6.4, 6.7)
-	 * 삭제한 글은 빼고, 숨긴 글은 viewerId가 작성자일 때만 넣는다.
-	 * 첫 페이지는 cursor에 Long.MAX_VALUE를 넘긴다. 다음 페이지 판단을 위해 pageable로 size + 1개를 읽는다.
-	 * 작성자는 다대일이라 fetch join과 개수 제한을 함께 써도 DB에서 잘린다.
+	 * 게시판의 한 페이지 글을 id 내림차순(최신순)으로 작성자와 함께 읽는다. (design.md 5.2, 6.4, 6.7)
+	 * 삭제한 글은 빼고, 숨긴 글은 viewerId가 작성자일 때만 넣는다. 조건은 countVisible과 같아야 한다.
+	 * 작성자는 다대일이라 fetch join과 offset·개수 제한을 함께 써도 DB에서 잘린다.
+	 * pageable의 offset은 int 범위 안이어야 한다. 서비스가 개수를 먼저 세어 범위 밖 page는 부르지 않는다.
 	 */
 	@Query("""
 			select p from CommunityPost p join fetch p.author
 			where p.board = :board
 			  and p.deletedAt is null
 			  and (p.hiddenAt is null or p.author.id = :viewerId)
-			  and p.id < :cursor
 			order by p.id desc
 			""")
 	List<CommunityPost> findPage(@Param("board") BoardType board,
 								 @Param("viewerId") Long viewerId,
-								 @Param("cursor") long cursor,
 								 Pageable pageable);
+
+	/**
+	 * viewerId가 이 게시판 목록에서 볼 수 있는 글 수. findPage와 같은 조건이다. (design.md 5.2, 6.4)
+	 * 숨긴 글은 작성자에게만 세어지므로 사람마다 다를 수 있다.
+	 */
+	@Query("""
+			select count(p) from CommunityPost p
+			where p.board = :board
+			  and p.deletedAt is null
+			  and (p.hiddenAt is null or p.author.id = :viewerId)
+			""")
+	long countVisible(@Param("board") BoardType board, @Param("viewerId") Long viewerId);
 }

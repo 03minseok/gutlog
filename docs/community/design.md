@@ -79,7 +79,7 @@ erDiagram
 
 | 테이블 | 제약·인덱스 | 이유 |
 |---|---|---|
-| `community_post` | 인덱스 `(board, id)` | 게시판별 최신순 커서 조회 |
+| `community_post` | 인덱스 `(board, id)` | 게시판별 최신순 페이지 조회 |
 | `community_comment` | 인덱스 `(post_id, id)` | 글의 댓글 조회, 댓글 수 집계 |
 | `community_report` | UNIQUE `(reporter_id, target_type, target_id)` | 같은 사람의 중복 신고 막기 (Q17) |
 | `community_report` | 인덱스 `(target_type, target_id, status)` | 자동 숨김 판단, 관리자 목록 |
@@ -174,7 +174,7 @@ erDiagram
 
 | 메서드 | 경로 | 요청 | 응답 `data` |
 |---|---|---|---|
-| GET | `/api/community/posts?board=FREE&cursor=123&size=20` | `board` 필수. `cursor`는 직전 응답의 `nextCursor`이고 처음에는 보내지 않는다. `size`는 1~50이고 기본값은 20 | `{ posts: [PostSummary], nextCursor }`. 다음이 없으면 `nextCursor: null` |
+| GET | `/api/community/posts?board=FREE&page=1&size=20` | `board` 필수. `page`는 1 이상이고 기본값은 1. `size`는 1~50이고 기본값은 20 | `{ posts: [PostSummary], page, size, totalCount, totalPages }`. 마지막 페이지보다 큰 `page`는 `posts: []`이고 개수는 그대로 온다. 글이 없으면 `totalPages: 0` |
 | GET | `/api/community/posts/{postId}` | | `PostDetail` |
 | POST | `/api/community/posts` | `{ board, title, content }` | `PostDetail` |
 | PUT | `/api/community/posts/{postId}` | `{ title, content }` (전체 교체, 게시판은 못 바꾼다, Q10) | `PostDetail` |
@@ -182,7 +182,8 @@ erDiagram
 
 - `PostSummary`: `id, board, title, author, mine, hidden, edited, commentCount, createdAt`
 - `PostDetail`: `PostSummary`에서 `commentCount`를 빼고 `content, editedAt`을 더한다.
-- 목록은 최신순(`id` 내림차순)이다 (Q12). `id < cursor`인 글을 `size + 1`개 읽어 다음 페이지가 있는지 판단한다.
+- 목록은 최신순(`id` 내림차순)이고 페이지 번호 방식이다 (Q12, 2026-12-16 커서 방식에서 변경). `page`가 1 미만이거나 `size`가 범위 밖이면 400이다.
+- 보는 사람 기준 개수(`totalCount`)를 먼저 세고, `page`가 범위 안일 때만 그 페이지의 글을 읽는다. `totalPages`는 `totalCount / size`를 올림한 값이다.
 - `title`, `content`는 앞뒤 공백을 지운 뒤 길이를 검사한다. 제목 1~100자, 본문 1~5000자다 (Q9).
 
 ### 5.3 댓글
@@ -257,9 +258,15 @@ erDiagram
 - 신고: 댓글을 신고할 때는 댓글 → 글 → 게시판 순으로 따라가서 판단한다. 글이 숨겨지거나 삭제된 댓글도 볼 수 없는 것으로 본다.
 - `parentId`: 부모 댓글이 같은 글에 속하는지 확인한다. 다른 글의 댓글 id를 넣어도 404다.
 
-### 6.4 커서와 숨긴 글
+### 6.4 페이지와 숨긴 글
 
-목록 조건은 `board = ? AND deleted_at IS NULL AND (hidden_at IS NULL OR author_id = 나) AND id < cursor`이다. 작성자에게만 숨긴 글이 보이므로 같은 게시판도 사람마다 페이지 내용이 다르다. 커서는 `id`라서 이 차이에 영향받지 않는다. 시각(`created_at`)을 커서로 쓰면 같은 시각의 글이 빠지거나 겹치므로 쓰지 않는다.
+목록과 개수는 같은 조건 `board = ? AND deleted_at IS NULL AND (hidden_at IS NULL OR author_id = 나)`을 쓴다. 작성자에게만 숨긴 글이 보이므로 같은 게시판도 사람마다 `totalCount`와 페이지 내용이 다르다. 두 쿼리의 조건이 다르면 페이지 번호와 실제 글이 어긋나므로 한쪽만 고치지 않는다.
+
+정렬은 `id` 내림차순이다. `id`는 겹치지 않아 페이지 경계에서 순서가 흔들리지 않는다. 시각(`created_at`)으로 정렬하면 같은 시각의 글 순서가 요청마다 달라질 수 있어 쓰지 않는다.
+
+페이지 번호 방식이라, 페이지를 넘기는 사이에 새 글이 생기면 앞 페이지의 마지막 글이 다음 페이지에 한 번 더 보이고, 글이 지워지면 하나를 건너뛸 수 있다. 이것은 받아들인다.
+
+`page`가 아주 크면 offset(`(page - 1) × size`)이 Hibernate의 `int` 범위를 넘는다. 개수를 먼저 세어 범위 밖이면 글 쿼리를 보내지 않는다.
 
 ### 6.5 댓글 수 N+1 (C05)
 
@@ -291,6 +298,6 @@ CLAUDE.md는 개발자가 수정한다. 루트 `CLAUDE.md` 동작 규칙에 추�
 - 게시판은 `FREE`(자유), `PATIENT`, `GUARDIAN`, `INFO`, `QUESTION`이다. 권한은 design.md 3.1 표를 따른다.
 - 관리자는 역할이 아니라 `authority = ADMIN`이다. 관리자는 모든 게시판을 읽고 쓴다.
 - 권한 없는 게시판, 숨겨진 남의 글, 삭제된 글은 모두 404다.
-- 목록은 커서 방식이다. `nextCursor`가 `null`이면 마지막 페이지다.
+- 목록은 페이지 번호 방식이다. `page`는 1부터이고, 응답의 `totalPages`로 마지막 페이지를 안다.
 - 대기 신고가 3건이 되면 자동으로 숨겨진다. 같은 대상을 다시 신고하면 409다.
 ```

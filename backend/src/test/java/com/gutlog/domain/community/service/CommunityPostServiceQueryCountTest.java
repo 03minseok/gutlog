@@ -30,9 +30,9 @@ import java.time.LocalDateTime;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 글 목록 조회의 실제 SQL 개수를 센다 (C05, design.md 6.5, D6).
+ * 글 목록 조회의 실제 SQL 개수를 센다 (C05, design.md 6.4, 6.5, D6).
  * 글마다 댓글 수를 따로 세거나 작성자를 지연 로딩으로 읽으면 페이지 크기만큼 쿼리가 늘어난다.
- * Hibernate 통계를 테스트에서만 켜고, 사용자 1 + 글(작성자 포함) 1 + 댓글 수 1 = 3번인지 확인한다.
+ * Hibernate 통계를 테스트에서만 켜고, 사용자 1 + 개수 1 + 글(작성자 포함) 1 + 댓글 수 1 = 4번인지 확인한다.
  */
 @DataJpaTest
 @Import({CommunityPostService.class, CommunityAccessChecker.class, ClockConfig.class})
@@ -77,43 +77,57 @@ class CommunityPostServiceQueryCountTest {
 
 	@ParameterizedTest(name = "글 {0}개")
 	@ValueSource(ints = {1, 5, 20})
-	@DisplayName("한 페이지를 읽을 때 글 수와 관계없이 쿼리는 3번이고, 댓글 수를 글마다 따로 세지 않는다")
+	@DisplayName("한 페이지를 읽을 때 글 수와 관계없이 쿼리는 4번이고, 댓글 수를 글마다 따로 세지 않는다")
 	void constantQueries(int postCount) {
 		savePostsByDifferentAuthors(postCount);
 		resetPersistenceContextAndStatistics();
 
-		PostListResponse result = postService.getPosts(viewer.getId(), BoardType.FREE, null, 20);
+		PostListResponse result = postService.getPosts(viewer.getId(), BoardType.FREE, 1, 20);
 
 		assertThat(result.posts()).hasSize(postCount);
+		assertThat(result.totalCount()).isEqualTo(postCount);
 		assertThat(result.posts()).extracting(PostSummaryResponse::commentCount).containsOnly(3L);
 		// 작성자 닉네임까지 응답에 들어간 뒤에 센다 (지연 로딩이 있으면 여기서 늘어난다)
 		assertThat(result.posts()).extracting(p -> p.author().nickname()).doesNotContainNull();
-		assertThat(statistics.getPrepareStatementCount()).isEqualTo(3);
+		assertThat(statistics.getPrepareStatementCount()).isEqualTo(4);
 	}
 
 	@Test
-	@DisplayName("다음 페이지(cursor 있음)도 3번이다")
+	@DisplayName("2페이지도 4번이다")
 	void secondPage() {
 		savePostsByDifferentAuthors(25);
 		resetPersistenceContextAndStatistics();
-		Long cursor = postService.getPosts(viewer.getId(), BoardType.FREE, null, 20).nextCursor();
-		em.clear();
-		statistics.clear();
 
-		PostListResponse result = postService.getPosts(viewer.getId(), BoardType.FREE, cursor, 20);
+		PostListResponse result = postService.getPosts(viewer.getId(), BoardType.FREE, 2, 20);
 
 		assertThat(result.posts()).hasSize(5);
-		assertThat(statistics.getPrepareStatementCount()).isEqualTo(3);
+		assertThat(result.totalPages()).isEqualTo(2);
+		assertThat(statistics.getPrepareStatementCount()).isEqualTo(4);
 	}
 
 	@Test
-	@DisplayName("글이 없는 게시판은 댓글 수 쿼리를 보내지 않아 2번이다")
+	@DisplayName("글이 없는 게시판은 글·댓글 수 쿼리를 보내지 않아 2번이다 (사용자·개수)")
 	void emptyBoard() {
 		resetPersistenceContextAndStatistics();
 
-		PostListResponse result = postService.getPosts(viewer.getId(), BoardType.FREE, null, 20);
+		PostListResponse result = postService.getPosts(viewer.getId(), BoardType.FREE, 1, 20);
 
 		assertThat(result.posts()).isEmpty();
+		assertThat(result.totalPages()).isZero();
+		assertThat(statistics.getPrepareStatementCount()).isEqualTo(2);
+	}
+
+	@ParameterizedTest(name = "page={0}")
+	@ValueSource(ints = {2, Integer.MAX_VALUE})
+	@DisplayName("마지막 페이지보다 큰 page는 글·댓글 수 쿼리를 보내지 않아 2번이다 (offset이 int를 넘는 page 포함)")
+	void beyondLastPage(int page) {
+		savePostsByDifferentAuthors(3);
+		resetPersistenceContextAndStatistics();
+
+		PostListResponse result = postService.getPosts(viewer.getId(), BoardType.FREE, page, 20);
+
+		assertThat(result.posts()).isEmpty();
+		assertThat(result.totalCount()).isEqualTo(3);
 		assertThat(statistics.getPrepareStatementCount()).isEqualTo(2);
 	}
 }

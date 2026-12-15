@@ -21,20 +21,21 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/community/posts")
 @RequiredArgsConstructor
 public class CommunityPostController {
+	private static final String PAGE_MESSAGE = "페이지는 1 이상이어야 합니다.";
 	private static final String SIZE_MESSAGE = "한 번에 1~50개까지 조회할 수 있습니다.";
 
 	private final CommunityPostService postService;
 
-	//목록 (최신순, 커서 방식). cursor는 직전 응답의 nextCursor이고 처음에는 보내지 않는다
-	//size 범위를 벗어나면 HandlerMethodValidationException으로 400이다
+	//목록 (최신순, 페이지 번호 방식). page는 1부터다
+	//page·size 범위를 벗어나면 HandlerMethodValidationException으로 400이다
 	@GetMapping
 	public ApiResponse<PostListResponse> getPosts(
 			@AuthenticationPrincipal Long userId,
 			@RequestParam BoardType board,
-			@RequestParam(required = false) Long cursor,
+			@RequestParam(defaultValue = "1") @Min(value = 1, message = PAGE_MESSAGE) int page,
 			@RequestParam(defaultValue = "20")
 			@Min(value = 1, message = SIZE_MESSAGE) @Max(value = 50, message = SIZE_MESSAGE) int size) {
-		return ApiResponse.success(postService.getPosts(userId, board, cursor, size));
+		return ApiResponse.success(postService.getPosts(userId, board, page, size));
 	}
 
 	//글쓰기

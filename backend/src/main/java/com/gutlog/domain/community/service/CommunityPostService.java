@@ -53,26 +53,28 @@ public class CommunityPostService {
 		return PostDetailResponse.of(post, userId);
 	}
 
-	// 게시판의 글 목록을 최신순으로 size개 준다. 읽을 수 없는 게시판이면 404 게시판 없음
-	// 삭제한 글은 빠지고, 숨긴 글은 내 글일 때만 hidden: true로 나온다. 다음 페이지가 없으면 nextCursor는 null이다
-	// 댓글 수는 이번 페이지 글 id로 한 번에 센다. 페이지 크기와 관계없이 쿼리는 사용자·글·댓글 수 세 번이다
+	// 게시판 글 목록의 page번째(1부터) 페이지를 최신순으로 size개 준다. 읽을 수 없는 게시판이면 404 게시판 없음
+	// 삭제한 글은 빠지고, 숨긴 글은 내 글일 때만 hidden: true로 나오고 totalCount에도 내 글일 때만 들어간다
+	// 개수를 먼저 세고, page가 마지막 페이지보다 크면 글을 읽지 않고 빈 목록을 준다 (큰 page의 offset이 int를 넘는 것도 막는다)
+	// 댓글 수는 이번 페이지 글 id로 한 번에 센다. 쿼리는 사용자·개수·글·댓글 수 네 번이다
 	// design.md 3.1, 4.1, 5.2, 6.4, 6.5, D6, Q12
-	public PostListResponse getPosts(Long userId, BoardType board, Long cursor, int size) {
+	public PostListResponse getPosts(Long userId, BoardType board, int page, int size) {
 		User user = getUser(userId);
 		if (!accessChecker.canRead(user, board)) {
 			throw new BusinessException(ErrorCode.COMMUNITY_BOARD_NOT_FOUND);
 		}
-		List<CommunityPost> rows = postRepository.findPage(
-				board, userId, cursor == null ? Long.MAX_VALUE : cursor, PageRequest.of(0, size + 1));
-		boolean hasNext = rows.size() > size;
-		List<CommunityPost> page = hasNext ? rows.subList(0, size) : rows;
+		long totalCount = postRepository.countVisible(board, userId);
+		long offset = (long) (page - 1) * size;
+		if (offset >= totalCount) {
+			return PostListResponse.of(List.of(), page, size, totalCount);
+		}
+		List<CommunityPost> rows = postRepository.findPage(board, userId, PageRequest.of(page - 1, size));
 
-		Map<Long, Long> commentCounts = countVisibleComments(page);
-		List<PostSummaryResponse> posts = page.stream()
+		Map<Long, Long> commentCounts = countVisibleComments(rows);
+		List<PostSummaryResponse> posts = rows.stream()
 				.map(post -> PostSummaryResponse.of(post, userId, commentCounts.getOrDefault(post.getId(), 0L)))
 				.toList();
-		Long nextCursor = hasNext ? page.getLast().getId() : null;
-		return new PostListResponse(posts, nextCursor);
+		return PostListResponse.of(posts, page, size, totalCount);
 	}
 
 	// 글 상세. 삭제된 글, 읽을 수 없는 게시판의 글, 남의 숨긴 글(관리자 포함)은 404다. 내 숨긴 글은 hidden: true로 보인다

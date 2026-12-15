@@ -57,6 +57,7 @@ class CommunityPostListControllerTest {
 	private static final String MSG_BOARD_NOT_FOUND = "게시판을 찾을 수 없습니다.";
 	private static final String MSG_BAD_REQUEST = "잘못된 요청입니다.";
 	private static final String MSG_SIZE = "한 번에 1~50개까지 조회할 수 있습니다.";
+	private static final String MSG_PAGE = "페이지는 1 이상이어야 합니다.";
 	private static final String TIME_PATTERN = "\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}";
 	private static final LocalDateTime NOW = LocalDateTime.of(2026, 12, 16, 9, 0);
 
@@ -94,75 +95,101 @@ class CommunityPostListControllerTest {
 	}
 
 	@Nested
-	@DisplayName("최신순 커서 페이지 (5.2, 6.4, Q12)")
+	@DisplayName("최신순 페이지 번호 (5.2, 6.4, Q12)")
 	class Paging {
 
 		@Test
-		@DisplayName("45개를 20개씩 읽으면 20·20·5개가 최신순으로 나오고, 마지막 nextCursor만 null이다. 빠지거나 겹치는 글이 없다")
+		@DisplayName("45개를 20개씩 읽으면 1·2·3페이지가 20·20·5개로 최신순이고, 빠지거나 겹치는 글이 없다. 개수와 페이지 수가 맞다")
 		void pagesInOrder() throws Exception {
 			List<Long> ids = savePosts("patient1", BoardType.FREE, 45);
 
-			Page first = list(patient1, "FREE", null, 20);
-			Page second = list(patient1, "FREE", first.nextCursor(), 20);
-			Page third = list(patient1, "FREE", second.nextCursor(), 20);
+			Page first = list(patient1, "FREE", 1, 20);
+			Page second = list(patient1, "FREE", 2, 20);
+			Page third = list(patient1, "FREE", 3, 20);
 
 			assertThat(first.ids()).hasSize(20);
 			assertThat(second.ids()).hasSize(20);
 			assertThat(third.ids()).hasSize(5);
-			assertThat(first.nextCursor()).isEqualTo(first.ids().getLast());
-			assertThat(second.nextCursor()).isEqualTo(second.ids().getLast());
-			assertThat(third.nextCursor()).isNull();
+			for (Page page : List.of(first, second, third)) {
+				assertThat(page.totalCount()).isEqualTo(45);
+				assertThat(page.totalPages()).isEqualTo(3);
+				assertThat(page.size()).isEqualTo(20);
+			}
+			assertThat(List.of(first.page(), second.page(), third.page())).containsExactly(1, 2, 3);
 			assertThat(concat(first, second, third)).containsExactlyElementsOf(descending(ids));
 		}
 
 		@Test
-		@DisplayName("글 수가 size로 나누어떨어지면 마지막 페이지(빈 페이지가 아니다)의 nextCursor가 null이다")
+		@DisplayName("글 수가 size로 나누어떨어지면 totalPages가 딱 맞고, 그다음 페이지는 빈 목록이다")
 		void exactMultiple() throws Exception {
 			List<Long> ids = savePosts("patient1", BoardType.FREE, 40);
 
-			Page first = list(patient1, "FREE", null, 20);
-			Page second = list(patient1, "FREE", first.nextCursor(), 20);
+			Page first = list(patient1, "FREE", 1, 20);
+			Page second = list(patient1, "FREE", 2, 20);
+			Page third = list(patient1, "FREE", 3, 20);
 
-			assertThat(first.nextCursor()).isNotNull();
+			assertThat(first.totalPages()).isEqualTo(2);
 			assertThat(second.ids()).hasSize(20);
-			assertThat(second.nextCursor()).isNull();
+			assertThat(third.ids()).isEmpty();
+			assertThat(third.totalCount()).isEqualTo(40);
+			assertThat(third.totalPages()).isEqualTo(2);
 			assertThat(concat(first, second)).containsExactlyElementsOf(descending(ids));
 		}
 
 		@Test
-		@DisplayName("size를 보내지 않으면 20개다")
-		void defaultSize() throws Exception {
+		@DisplayName("page·size를 보내지 않으면 1페이지 20개다")
+		void defaults() throws Exception {
 			List<Long> ids = savePosts("patient1", BoardType.FREE, 21);
 
 			mockMvc.perform(get(POSTS).param("board", "FREE").header("Authorization", patient1))
 					.andExpect(status().isOk())
 					.andExpect(jsonPath("$.success").value(true))
 					.andExpect(jsonPath("$.data.posts", hasSize(20)))
-					.andExpect(jsonPath("$.data.nextCursor").value(descending(ids).get(19)));
+					.andExpect(jsonPath("$.data.posts[0].id").value(descending(ids).getFirst()))
+					.andExpect(jsonPath("$.data.page").value(1))
+					.andExpect(jsonPath("$.data.size").value(20))
+					.andExpect(jsonPath("$.data.totalCount").value(21))
+					.andExpect(jsonPath("$.data.totalPages").value(2));
 		}
 
 		@Test
-		@DisplayName("글이 없는 게시판은 빈 목록과 nextCursor: null이다")
+		@DisplayName("글이 없는 게시판은 빈 목록과 totalCount: 0, totalPages: 0이다")
 		void emptyBoard() throws Exception {
 			listRequest(patient1, "FREE", null, null)
 					.andExpect(status().isOk())
 					.andExpect(jsonPath("$.data.posts", empty()))
-					.andExpect(jsonPath("$.data.nextCursor").value(nullValue()));
+					.andExpect(jsonPath("$.data.page").value(1))
+					.andExpect(jsonPath("$.data.totalCount").value(0))
+					.andExpect(jsonPath("$.data.totalPages").value(0));
+		}
+
+		@ParameterizedTest(name = "page={0}")
+		@ValueSource(ints = {2, 4, 1000, Integer.MAX_VALUE})
+		@DisplayName("마지막 페이지보다 큰 page는 200 빈 목록이고 개수는 그대로다. 아주 큰 page도 500이 아니다")
+		void beyondLastPage(int page) throws Exception {
+			savePosts("patient1", BoardType.FREE, 3);
+
+			listRequest(patient1, "FREE", page, 50)
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.data.posts", empty()))
+					.andExpect(jsonPath("$.data.page").value(page))
+					.andExpect(jsonPath("$.data.totalCount").value(3))
+					.andExpect(jsonPath("$.data.totalPages").value(1));
 		}
 
 		@Test
-		@DisplayName("가장 오래된 글의 id를 cursor로 보내면 빈 목록이다")
-		void cursorAtOldest() throws Exception {
-			List<Long> ids = savePosts("patient1", BoardType.FREE, 3);
+		@DisplayName("마지막 페이지가 꽉 차지 않아도 그 페이지의 글은 모두 나온다 (size 7, 글 15개 → 7·7·1)")
+		void partialLastPage() throws Exception {
+			List<Long> ids = savePosts("patient1", BoardType.FREE, 15);
 
-			Page page = list(patient1, "FREE", ids.getFirst(), 20);
-
-			assertThat(page.ids()).isEmpty();
-			assertThat(page.nextCursor()).isNull();
+			assertThat(readAll(patient1, "FREE", 7)).containsExactlyElementsOf(descending(ids));
+			Page last = list(patient1, "FREE", 3, 7);
+			assertThat(last.ids()).containsExactly(ids.getFirst());
+			assertThat(last.totalPages()).isEqualTo(3);
 		}
 
 		@Test
-		@DisplayName("다른 게시판의 글은 섞이지 않는다. 게시판마다 따로 이어 읽는다")
+		@DisplayName("다른 게시판의 글은 섞이지 않고 개수에도 들어가지 않는다")
 		void otherBoardsExcluded() throws Exception {
 			List<Long> free = new ArrayList<>();
 			List<Long> question = new ArrayList<>();
@@ -172,14 +199,16 @@ class CommunityPostListControllerTest {
 			}
 			savePost("patient1", BoardType.PATIENT, "환자");
 
-			Page freeFirst = list(patient1, "FREE", null, 4);
-			Page freeSecond = list(patient1, "FREE", freeFirst.nextCursor(), 4);
-			Page questionAll = list(patient1, "QUESTION", null, 50);
+			Page freeFirst = list(patient1, "FREE", 1, 4);
+			Page freeSecond = list(patient1, "FREE", 2, 4);
+			Page questionAll = list(patient1, "QUESTION", 1, 50);
 
 			assertThat(concat(freeFirst, freeSecond)).containsExactlyElementsOf(descending(free));
-			assertThat(freeSecond.nextCursor()).isNull();
+			assertThat(freeFirst.totalCount()).isEqualTo(6);
+			assertThat(freeFirst.totalPages()).isEqualTo(2);
 			assertThat(questionAll.ids()).containsExactlyElementsOf(descending(question));
-			listRequest(patient1, "FREE", null, 50)
+			assertThat(questionAll.totalCount()).isEqualTo(6);
+			listRequest(patient1, "FREE", 1, 50)
 					.andExpect(jsonPath("$.data.posts[*].board", hasSize(6)))
 					.andExpect(jsonPath("$.data.posts[?(@.board != 'FREE')]", empty()));
 		}
@@ -190,36 +219,41 @@ class CommunityPostListControllerTest {
 	class Visibility {
 
 		@Test
-		@DisplayName("삭제한 글은 작성자를 포함해 누구의 목록에도 없다")
+		@DisplayName("삭제한 글은 작성자를 포함해 누구의 목록과 totalCount에도 없다")
 		void deletedExcluded() throws Exception {
 			Long kept = savePost("patient1", BoardType.FREE, "남은 글");
 			saveDeletedPost("patient1", BoardType.FREE);
 
 			for (String token : List.of(patient1, patient2, admin1)) {
-				assertThat(list(token, "FREE", null, 20).ids()).containsExactly(kept);
+				Page page = list(token, "FREE", 1, 20);
+				assertThat(page.ids()).containsExactly(kept);
+				assertThat(page.totalCount()).isEqualTo(1);
 			}
 		}
 
 		@Test
-		@DisplayName("숨긴 글은 작성자의 목록에만 hidden: true로 나온다. 다른 사람(관리자 포함)의 목록에는 없다")
+		@DisplayName("숨긴 글은 작성자의 목록과 totalCount에만 hidden: true로 들어간다. 다른 사람(관리자 포함)에게는 없다")
 		void hiddenOnlyForAuthor() throws Exception {
 			Long visible = savePost("patient2", BoardType.FREE, "보이는 글");
 			Long hidden = saveHiddenPost("patient1", BoardType.FREE);
 
 			listRequest(patient1, "FREE", null, null)
 					.andExpect(jsonPath("$.data.posts", hasSize(2)))
+					.andExpect(jsonPath("$.data.totalCount").value(2))
 					.andExpect(jsonPath("$.data.posts[0].id").value(hidden))
 					.andExpect(jsonPath("$.data.posts[0].hidden").value(true))
 					.andExpect(jsonPath("$.data.posts[0].mine").value(true))
 					.andExpect(jsonPath("$.data.posts[1].id").value(visible))
 					.andExpect(jsonPath("$.data.posts[1].hidden").value(false));
 			for (String token : List.of(patient2, guardian1, other1, admin1)) {
-				assertThat(list(token, "FREE", null, 20).ids()).containsExactly(visible);
+				Page page = list(token, "FREE", 1, 20);
+				assertThat(page.ids()).containsExactly(visible);
+				assertThat(page.totalCount()).isEqualTo(1);
 			}
 		}
 
 		@Test
-		@DisplayName("숨긴·삭제한 글이 섞여 있어도 작성자와 다른 사람 모두 이어 읽을 때 빠지거나 겹치지 않는다")
+		@DisplayName("숨긴·삭제한 글이 섞여 있어도 작성자와 다른 사람 모두 페이지를 끝까지 읽을 때 빠지거나 겹치지 않고, 개수가 사람마다 맞다")
 		void pagingAcrossHidden() throws Exception {
 			List<Long> authorSees = new ArrayList<>();
 			List<Long> othersSee = new ArrayList<>();
@@ -242,6 +276,9 @@ class CommunityPostListControllerTest {
 			assertThat(readAll(patient1, "FREE", 7)).containsExactlyElementsOf(descending(authorSees));
 			assertThat(readAll(patient2, "FREE", 7)).containsExactlyElementsOf(descending(patient2Sees));
 			assertThat(readAll(admin1, "FREE", 7)).containsExactlyElementsOf(descending(othersSee));
+			assertThat(list(patient1, "FREE", 1, 7).totalCount()).isEqualTo(authorSees.size());
+			assertThat(list(patient2, "FREE", 1, 7).totalCount()).isEqualTo(patient2Sees.size());
+			assertThat(list(admin1, "FREE", 1, 7).totalCount()).isEqualTo(othersSee.size());
 		}
 	}
 
@@ -301,11 +338,10 @@ class CommunityPostListControllerTest {
 				}
 			}
 
-			String firstBody = listRequest(patient1, "FREE", null, 4)
+			String firstBody = listRequest(patient1, "FREE", 1, 4)
 					.andExpect(status().isOk())
 					.andReturn().getResponse().getContentAsString();
-			Number cursor = JsonPath.read(firstBody, "$.data.nextCursor");
-			String secondBody = listRequest(patient1, "FREE", cursor.longValue(), 4)
+			String secondBody = listRequest(patient1, "FREE", 2, 4)
 					.andExpect(status().isOk())
 					.andReturn().getResponse().getContentAsString();
 
@@ -392,9 +428,20 @@ class CommunityPostListControllerTest {
 					.andExpect(jsonPath("$.message").value(MSG_SIZE));
 		}
 
+		@ParameterizedTest(name = "page={0}")
+		@ValueSource(strings = {"0", "-1", "-2147483648"})
+		@DisplayName("page가 1 미만이면 400과 안내 문구다")
+		void pageBelowOne(String page) throws Exception {
+			mockMvc.perform(get(POSTS).param("board", "FREE").param("page", page).header("Authorization", patient1))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.success").value(false))
+					.andExpect(jsonPath("$.data").value(nullValue()))
+					.andExpect(jsonPath("$.message").value(MSG_PAGE));
+		}
+
 		@ParameterizedTest(name = "{0}={1}")
-		@CsvSource({"size, abc", "size, 1.5", "cursor, abc", "cursor, 1.5"})
-		@DisplayName("size·cursor가 숫자가 아니면 400이다")
+		@CsvSource({"size, abc", "size, 1.5", "page, abc", "page, 1.5", "page, 99999999999"})
+		@DisplayName("page·size가 정수가 아니거나 int 범위를 넘으면 400이다")
 		void notNumber(String name, String value) throws Exception {
 			mockMvc.perform(get(POSTS).param("board", "FREE").param(name, value).header("Authorization", patient1))
 					.andExpect(status().isBadRequest())
@@ -407,10 +454,10 @@ class CommunityPostListControllerTest {
 		void sizeBoundary(int size) throws Exception {
 			savePosts("patient1", BoardType.FREE, 51);
 
-			Page page = list(patient1, "FREE", null, size);
+			Page page = list(patient1, "FREE", 1, size);
 
 			assertThat(page.ids()).hasSize(size);
-			assertThat(page.nextCursor()).isNotNull();
+			assertThat(page.totalPages()).isEqualTo((51 + size - 1) / size);
 		}
 	}
 
@@ -439,7 +486,7 @@ class CommunityPostListControllerTest {
 					.andReturn().getResponse().getContentAsString();
 
 			Map<String, Object> data = JsonPath.read(body, "$.data");
-			assertThat(data.keySet()).containsExactlyInAnyOrder("posts", "nextCursor");
+			assertThat(data.keySet()).containsExactlyInAnyOrder("posts", "page", "size", "totalCount", "totalPages");
 			Map<String, Object> row = JsonPath.read(body, "$.data.posts[0]");
 			assertThat(row.keySet()).containsExactlyInAnyOrder(
 					"id", "board", "title", "author", "mine", "hidden", "edited", "commentCount", "createdAt");
@@ -486,23 +533,27 @@ class CommunityPostListControllerTest {
 
 	// ---- 도우미 ----
 
-	/** 한 페이지의 글 id(순서대로)와 nextCursor */
-	private record Page(List<Long> ids, Long nextCursor) {
+	/** 한 페이지의 글 id(순서대로)와 페이지 정보 */
+	private record Page(List<Long> ids, int page, int size, long totalCount, long totalPages) {
 	}
 
-	private Page list(String token, String board, Long cursor, Integer size) throws Exception {
-		String body = listRequest(token, board, cursor, size)
+	private Page list(String token, String board, Integer page, Integer size) throws Exception {
+		String body = listRequest(token, board, page, size)
 				.andExpect(status().isOk())
 				.andReturn().getResponse().getContentAsString();
 		List<Number> ids = JsonPath.read(body, "$.data.posts[*].id");
-		Number next = JsonPath.read(body, "$.data.nextCursor");
-		return new Page(ids.stream().map(Number::longValue).toList(), next == null ? null : next.longValue());
+		return new Page(
+				ids.stream().map(Number::longValue).toList(),
+				JsonPath.<Number>read(body, "$.data.page").intValue(),
+				JsonPath.<Number>read(body, "$.data.size").intValue(),
+				JsonPath.<Number>read(body, "$.data.totalCount").longValue(),
+				JsonPath.<Number>read(body, "$.data.totalPages").longValue());
 	}
 
-	private ResultActions listRequest(String token, String board, Long cursor, Integer size) throws Exception {
+	private ResultActions listRequest(String token, String board, Integer page, Integer size) throws Exception {
 		MockHttpServletRequestBuilder request = get(POSTS).param("board", board).header("Authorization", token);
-		if (cursor != null) {
-			request.param("cursor", cursor.toString());
+		if (page != null) {
+			request.param("page", page.toString());
 		}
 		if (size != null) {
 			request.param("size", size.toString());
@@ -510,19 +561,20 @@ class CommunityPostListControllerTest {
 		return mockMvc.perform(request);
 	}
 
-	/** nextCursor가 null이 될 때까지 이어 읽은 글 id. 같은 글이 두 번 나오면 그대로 남겨 겹침을 잡는다. */
+	/**
+	 * 1페이지부터 totalPages까지 읽은 글 id. 같은 글이 두 번 나오면 그대로 남겨 겹침을 잡는다.
+	 * 모든 페이지의 totalPages가 같고, 마지막 페이지 다음은 빈 목록인지도 확인한다.
+	 */
 	private List<Long> readAll(String token, String board, int size) throws Exception {
-		List<Long> ids = new ArrayList<>();
-		Long cursor = null;
-		for (int guard = 0; guard < 100; guard++) {
-			Page page = list(token, board, cursor, size);
+		Page first = list(token, board, 1, size);
+		List<Long> ids = new ArrayList<>(first.ids());
+		for (int p = 2; p <= first.totalPages(); p++) {
+			Page page = list(token, board, p, size);
+			assertThat(page.totalPages()).isEqualTo(first.totalPages());
 			ids.addAll(page.ids());
-			if (page.nextCursor() == null) {
-				return ids;
-			}
-			cursor = page.nextCursor();
 		}
-		throw new AssertionError("nextCursor가 끝나지 않는다");
+		assertThat(list(token, board, (int) first.totalPages() + 1, size).ids()).isEmpty();
+		return ids;
 	}
 
 	/** 글 id → commentCount (size 50으로 한 페이지에 다 읽는다) */

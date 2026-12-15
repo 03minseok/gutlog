@@ -520,3 +520,85 @@
 - C13 프론트에서 댓글 수는 숨긴 내 댓글을 세지 않는다는 점을 감안한다.
 - C07·C08에서 잠금을 오래 잡는 경로가 생기면 잠금 대기 초과가 500이 되는지 다시 본다 (C04 S2).
 - C08을 시작하기 전에 관리자 판단 기준(DB / 토큰)을 개발자와 정한다.
+
+### 2026-12-16 · C05 글 목록을 페이지 번호 방식으로 변경
+
+**한 일**
+- 개발자 요청으로 글 목록을 커서 방식에서 페이지 번호 방식(디시인사이트 같은 페이지 번호 줄)으로 바꿨다. 앞 세션의 커서 방식 C05는 커밋 `0c5fcbd`에 있다.
+- features.json: 개발자 확인을 받은 수정안대로 C05의 내용·완료 조건(1·2·5번)과 C11의 내용·첫 조건(무한 스크롤 → 페이지 번호)을 고쳤다. C05는 `passes: false`로 돌렸다.
+- design.md: 5.2(요청 `page`, 응답 `{ posts, page, size, totalCount, totalPages }`), 6.4(페이지와 숨긴 글), 2장 인덱스 설명, 7장 CLAUDE.md 제안 문구를 고쳤다.
+- 코드: `page`(기본 1, `@Min(1)`, 문구 "페이지는 1 이상이어야 합니다.")를 받고 `cursor`를 뺐다. `CommunityPostRepository.findPage`를 offset 방식으로 바꾸고 같은 조건의 `countVisible`을 추가했다. 서비스는 사용자 → `canRead` → 개수 → (범위 안일 때만) 글 → 댓글 수 순서로 쿼리 4번이다. 범위 밖 page는 글 쿼리 없이 빈 목록이라 offset이 int를 넘는 page도 500이 아니다.
+- 테스트: `CommunityPostListControllerTest`의 페이지·숨김·요청 값 테스트를 페이지 방식으로 다시 썼다(45개 → 20·20·5, 40개 → 2페이지와 빈 3페이지, 범위 밖 page 2·4·1000·`Integer.MAX_VALUE`, 15개를 7개씩, 사람마다 다른 totalCount, page 0·음수 400, page 문자·소수·int 초과 400). `CommunityPostServiceQueryCountTest`는 4번(1·5·20개, 2페이지), 빈 게시판·범위 밖 page 2번이다. 커뮤니티 테스트 233개 통과.
+- 분류 뒤 고칠 것이 없어 `./gradlew test`(전체 1752개, 실패 0)를 통과했다. 바뀐 완료 조건(페이지 순서·totalCount·totalPages·범위 밖 page, 삭제·숨김과 totalCount, commentCount, 쿼리 수, 404·400, 전체 테스트)을 모두 확인해 C05를 다시 `passes: true`로 바꿨다.
+
+**셀프 리뷰**
+- P1: 개수 쿼리와 글 쿼리가 따로라, READ COMMITTED에서 둘 사이에 글이 생기거나 지워지면 한 응답 안에서 `totalCount`와 `posts`가 하나 어긋날 수 있다.
+- P2: offset 방식이라 뒤쪽 페이지일수록 DB가 앞 행을 건너뛰며 읽고, 요청마다 게시판 전체 count가 나간다. 지금 규모에서는 문제없지만 글이 아주 많아지면 커서 방식보다 느리다.
+- P3: 페이지를 넘기는 사이에 새 글이 생기면 앞 페이지 마지막 글이 다시 보이고, 지워지면 하나를 건너뛴다. 6.4에 받아들인다고 적었다.
+- P4: 목록 조건이 `findPage`와 `countVisible` 두 JPQL에 똑같이 들어 있다. 한쪽만 고치면 페이지와 개수가 어긋난다. 주석과 6.4에 적었고, 숨김·삭제 테스트가 사람마다 totalCount를 확인한다.
+- P5: `page`·`size`는 `int`, `totalCount`·`totalPages`는 `long`이다. JSON에서는 차이가 없다.
+- P6: `page=2147483647`은 200 빈 목록, `99999999999`(int 초과)는 400이다. 테스트로 확인했다.
+- P7: page 문구는 설계에 없어 Claude가 정했다.
+- P8: features.json 문구는 확인받은 수정안 그대로 고쳤고, C05는 `passes: false`로 돌렸다.
+- 확인한 것: 권한 판단(`canRead` → CM001)과 댓글 수 집계는 바뀌지 않았다. 정렬은 `id desc` 하나라 페이지 경계에서 흔들리지 않는다. 마지막 페이지가 꽉 차지 않아도 빠지는 글이 없다.
+
+**리뷰어**
+
+> ## 리뷰 결과: C05 글 목록을 커서 방식에서 페이지 번호 방식으로 바꾼 변경 (git diff --cached)
+>
+> **결론: 고쳐야 할 문제는 없습니다.**
+>
+> ### 확인한 것
+> - **권한 검사**: `CommunityPostService.getPosts`(61~65행)는 사용자를 DB에서 읽은 뒤 `accessChecker.canRead`를 먼저 부릅니다. 개수나 글을 읽기 전에 막으므로 읽을 수 없는 게시판이면 쿼리 없이 404 `COMMUNITY_BOARD_NOT_FOUND`입니다. 설계 3.1, D2와 맞습니다. 관리자도 남의 숨긴 글이 목록과 `totalCount`에서 빠집니다(4.1).
+> - **두 쿼리의 조건**: `CommunityPostRepository.findPage`와 `countVisible`의 조건이 글자 하나까지 같습니다. `board`, `deletedAt is null`, `(hiddenAt is null or author.id = :viewerId)`입니다. 6.4, 6.7과 맞습니다.
+> - **정렬**: `order by p.id desc`라서 페이지 경계에서 순서가 흔들리지 않습니다(6.4).
+> - **큰 page 값**: offset을 `(long)(page - 1) * size`로 계산해 넘침이 없습니다. `offset >= totalCount`이면 글 쿼리를 보내지 않습니다. 그 밖의 경우 offset은 실제 글 수보다 작아서 int 범위 안입니다. 그래서 `Integer.MAX_VALUE` 페이지를 요청해도 500이 아닙니다(6.4).
+> - **입력 검증**: `page`는 `@Min(1)`, 기본값 1입니다. 정수가 아니거나 int 범위를 넘으면 타입 변환이 실패해 400입니다(5.2).
+> - **트랜잭션**: 클래스에 `@Transactional(readOnly = true)`가 붙어 있고 쓰기가 없습니다. 잠금은 필요 없습니다.
+> - **N+1**: 쿼리는 사용자·개수·글·댓글 수 네 번입니다. 빈 페이지이면 댓글 수 쿼리를 보내지 않습니다(6.5).
+> - **응답**: `PostListResponse.of`의 `totalPages`는 올림 계산이고, 글이 0개면 0입니다. 5.2와 맞습니다.
+> - **남은 cursor 참조**: 프론트엔드 코드에는 `nextCursor`나 `cursor`를 쓰는 곳이 없습니다.
+>
+> ### 의심 (결함은 아님, 참고용)
+> 1. **개수와 글 목록이 어긋날 수 있음**
+>    - 위치: `backend/src/main/java/com/gutlog/domain/community/service/CommunityPostService.java:66~71`
+>    - 내용: 개수(`countVisible`)와 글 목록(`findPage`)을 두 번에 나눠 읽습니다. 기본 격리 수준(READ COMMITTED, PostgreSQL 포함)에서는 그 사이에 커밋된 글 작성·삭제·숨김이 글 목록 쪽에만 보일 수 있습니다.
+>    - 결과: 응답 안에서 `totalCount`와 `posts`가 한 글 정도 어긋납니다. 예를 들어 `totalPages: 2`인데 2페이지가 비어 있을 수 있습니다.
+>    - 판단: 6.4는 페이지를 넘기는 사이에 생기는 어긋남을 받아들인다고 했습니다. 요청 하나 안의 어긋남도 같은 성격이라 결함으로 보지 않았습니다.
+>    - 재현: 글 21개인 FREE 게시판에서 A가 `GET /api/community/posts?board=FREE&page=2&size=20`을 보내고, 개수 쿼리와 글 쿼리 사이에 B가 글 1개를 `DELETE /api/community/posts/{id}`로 지웁니다.
+> 2. **서비스를 직접 부를 때 0으로 나누기**
+>    - 위치: `backend/src/main/java/com/gutlog/domain/community/dto/response/PostListResponse.java:52~54`
+>    - 내용: `size`가 0이면 0으로 나눠 예외가 납니다.
+>    - 판단: 컨트롤러의 `@Min(1)`이 막으므로 HTTP 요청으로는 재현되지 않습니다. 서비스를 다른 곳에서 직접 부를 때만 해당합니다.
+>
+> ### 참고
+> - `docs/community/features.json`에서 C05가 `passes: false`로 돌아가 있습니다. 테스트를 통과한 뒤 다시 true로 바꿔야 합니다.
+> - `docs/community/progress.md`에는 커서 방식 기록(409~507행)만 있고, 이번 방식 변경을 적은 항목은 없습니다.
+>
+> 지시대로 테스트는 돌리지 않았습니다.
+
+- 참고(Claude): 리뷰어가 적은 `PostListResponse.java:52~54`는 실제 파일(23줄)과 맞지 않는다. diff 출력의 줄 번호로 보인다.
+
+**분류**
+| 지적 | 찾은 쪽 | 분류 | 이유·조치 |
+|---|---|---|---|
+| 개수와 글 쿼리 사이에 커밋된 변경으로 한 응답 안에서 `totalCount`와 `posts`가 어긋날 수 있다 | 둘 다 (P1·리뷰어 의심 1) | 취향 | 6.4에서 받아들인 페이지 간 어긋남과 같은 성격이다. 읽기 전용 화면이고 다음 요청에서 맞춰진다. 한 스냅샷으로 맞추려면 격리 수준을 올려야 해서 득보다 비용이 크다 |
+| P2: offset·count 성능 | 셀프 | 취향 | 페이지 번호 방식을 고른 결정의 대가다. 지금 규모에서는 문제없다 |
+| P3: 페이지를 넘기는 사이의 중복·건너뜀 | 셀프 | 오탐 | 6.4에 받아들인다고 적은 결정이다 |
+| P4: 두 JPQL에 같은 조건이 중복된다 | 셀프 | 취향 | 주석·6.4에 적었고 테스트가 어긋남을 잡는다 |
+| P5: `int`와 `long` 필드가 섞여 있다 | 셀프 | 취향 | JSON에서는 차이가 없다 |
+| P6: 아주 큰 page와 int 초과 page | 셀프 | 오탐 | 맞는 동작을 확인한 것이다. 테스트가 있다 |
+| P7: page 문구를 Claude가 정했다 | 셀프 | 취향 | 사용자에게 보여 줄 수 있는 한국어 문구다 |
+| P8: features.json 수정과 `passes: false` | 셀프 | 오탐 | 개발자가 확인한 수정안 그대로다 |
+| `size`가 0이면 0으로 나눈다 | 리뷰어 (의심 2) | 오탐 | `getPosts`는 컨트롤러에서만 부르고, 컨트롤러가 `@Min(1)`로 막는다 |
+| `passes`와 progress.md 기록이 아직 없다 | 리뷰어 (참고) | 오탐 | 리뷰 뒤 완료 단계에서 넣는 순서다 |
+
+**결정한 것**
+- Q12 변경: 글 목록은 커서 방식 무한 스크롤에서 페이지 번호 방식으로 바꾼다 (2026-12-16 개발자 결정). 응답에 `totalCount`·`totalPages`를 넣고, `page`는 1부터, 마지막 페이지보다 큰 page는 200 빈 목록이다.
+- features.json의 C05·C11 문구는 Claude가 제안하고 개발자가 확인한 뒤 Claude가 고쳤다 (2026-12-16).
+
+**다음 할 일**
+- 다음 세션은 C06(댓글·답글)을 진행한다. 요청 DTO는 `CommunityText.strip`을 쓰고, 수정·삭제는 잠금 전에 댓글을 읽지 않는다 (C04 S4). 댓글 목록은 한 번에 읽어 `parent_id`로 묶고 작성자를 fetch join한다 (6.6).
+- C11 프론트는 `totalPages`로 페이지 번호 줄을 그린다. 보던 페이지가 글 삭제로 비면(`posts: []`이고 `page > totalPages`) 마지막 페이지로 옮긴다.
+- C07·C08에서 잠금을 오래 잡는 경로가 생기면 잠금 대기 초과가 500이 되는지 다시 본다 (C04 S2).
+- C08을 시작하기 전에 관리자 판단 기준(DB / 토큰)을 개발자와 정한다.
