@@ -92,6 +92,10 @@ gutlog/
 - 날짜당 한 줄이다. `PUT /api/record/sleep/{date}`는 등록·수정 겸용이다. 날짜는 **일어난 날**이다. (15일 밤에 자서 16일에 일어나면 16일)
 - `sleepMinutes`는 분 단위 정수다. 30분 단위, 30 ~ 1440. 낮잠은 제외한 총 수면 시간이다.
 
+**커뮤니티**
+- 설계: `docs/community/design.md` / 진행: `docs/community/progress.md`
+- 관리자는 역할(Role)이 아니라 권한 `authority = ADMIN`이다. 역할은 PATIENT·GUARDIAN·OTHER뿐이다.
+
 기능을 끝내면 docs/STATUS.md를 갱신한다.
 
 
