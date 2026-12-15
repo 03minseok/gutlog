@@ -200,3 +200,82 @@
 - 다음 세션은 C03(게시판×역할 권한 판단과 게시판 목록 API)을 진행한다.
 - C04와 C06에서 수정·삭제를 만들 때 6.1의 행 잠금과 동시성 테스트(수정하는 사이에 숨김·삭제가 커밋돼도 풀리지 않는다)를 꼭 넣는다.
 - 위 동시성 테스트는 개발자 승인을 받아 features.json의 C04·C06 완료 조건에 추가했다.
+
+### 2026-12-15 · C03 게시판×역할 권한 판단과 게시판 목록 API
+
+**한 일**
+- 계획을 보여주고 개발자 확인을 받았다.
+- `CommunityAccessChecker`(`canRead`, `canWrite`), `CommunityBoardService`, `CommunityBoardController`(`GET /api/community/boards`), `BoardResponse`를 만들었다.
+- 처음에는 Checker에 `getUser(userId)`를 두었으나, 개발자 지적으로 기존 서비스처럼 서비스가 `userRepository.findById`로 직접 읽도록 바꿨다. Checker는 받은 `User`로 판단만 한다.
+- 테스트: `CommunityAccessCheckerTest` 71개(3.1 표 40칸, 역할 3가지 관리자 × 게시판 5 × 읽기·쓰기 30, 표 칸 수 확인 1), `CommunityBoardControllerTest` 11개(환자, 연결 안 된 보호자, 연결된 보호자, 기타, 역할 3가지 관리자, 로그인 뒤 DB 권한 올림·내림, 토큰 없음 401, 사용자 행 없음 404).
+- 기존 테스트 확인: 첫 실행은 중간에 멈췄고(killed), 두 번째 실행은 도중에 `build/test-results/test`가 지워져 Gradle 오류(`in-progress-results-generic.bin` 없음)로 끝났다. 지운 쪽은 확인하지 못했다. 새 코드를 넣고 다시 돌린 `./gradlew test`는 전체 1618개 통과(실패 0, 오류 0, 13분 29초).
+- 작업 트리에 이번 작업과 무관한 파일(`.idea/`, zip 2개, `design-cleanup-prompt.md`, 수정된 `CLAUDE.md`·`SKILL.md`)이 있어, 개발자 확인을 받고 `git add -A` 대신 C03 파일 6개만 스테이징했다.
+
+**셀프 리뷰**
+- S1: 관리자 판단 기준이 API마다 다르다. 커뮤니티는 DB의 `authority`(D2), `/api/admin/**`은 토큰의 권한(`SecurityConfig`)으로 본다. 관리자에서 내려간 사용자는 토큰이 만료될 때까지 관리자 API를 계속 쓸 수 있고, 반대로 새로 관리자가 된 사용자는 다시 로그인해야 관리자 API를 쓴다. C08(관리자 신고 처리)에서 드러난다.
+- S2: Checker를 부르지 않는 서비스를 막는 장치가 없다. C04~C07의 각 서비스가 부르는지는 C09 통합 테스트로만 잡힌다 (6.3).
+- S3: `canRead`·`canWrite`는 `user`가 null이면 NPE(500)다. 지금은 부르는 곳이 `orElseThrow`로 읽은 값만 넘겨서 null이 오지 않는다.
+- S4: `CommunityBoardControllerTest.expectBoards`는 응답 첫 줄의 필드 수(2개)만 확인한다. 나머지 줄에 다른 필드가 섞여도 통과한다. 다만 모든 줄이 같은 `BoardResponse`라 실제로 달라질 일은 없다.
+- S5: design.md 5.6의 ErrorCode(`CM001`~)를 이번에 추가하지 않았다. C03에는 쓰는 곳이 없어 C04부터 넣는다 (계획대로).
+- 확인한 것: `GuardianOwnRecordInterceptor`는 `/api/record/**`, `/api/my-medicines/**`에만 걸려 `/api/community/**`에는 걸리지 않는다 (Q6). `switch`가 모든 `BoardType`을 다루므로 게시판이 추가되면 컴파일 오류로 드러난다.
+
+**리뷰어**
+
+> 문제는 없습니다. 커밋을 막을 문제는 찾지 못했습니다. 커뮤니티 테스트(`./gradlew test --tests 'com.gutlog.domain.community.*'`)는 통과했습니다. 전체 테스트는 다시 돌리지 않았습니다.
+>
+> **설계 대조 결과 (스테이징된 6개 파일)**
+> - **권한 표 (3.1):** `CommunityAccessChecker.canRead`와 `canWrite`가 표 40칸과 모두 같습니다.
+>   - OTHER는 자유·정보·질문 게시판만 읽습니다.
+>   - 환자 게시판과 보호자 게시판은 서로 읽지 못합니다.
+>   - 정보 게시판 글쓰기는 관리자만 됩니다.
+>   - 관리자는 역할과 상관없이 모든 게시판을 읽고 씁니다.
+>   - `switch`가 `default` 없이 모든 게시판을 다뤄서, 게시판이 추가되면 컴파일 오류로 드러납니다.
+> - **관리자 판단 근거 (D2):** `CommunityBoardService.getBoards`가 요청마다 `userRepository.findById`로 사용자 행을 읽어 역할과 관리자 여부를 함께 판단합니다. 토큰의 권한은 쓰지 않습니다. 로그인 뒤 DB에서 권한을 올리거나 내리는 테스트가 이를 확인합니다.
+> - **목록 응답 (5.1):** 순서는 `BoardType`에 적힌 순서인 FREE, PATIENT, GUARDIAN, INFO, QUESTION입니다. 읽을 수 없는 게시판은 빠지고, 정보 게시판은 `canWrite: false`로 나옵니다. 응답에는 `board`, `canWrite` 두 필드만 있습니다.
+> - **미연결 보호자 (Q6):** `WebConfig`의 인터셉터는 `/api/record/**`, `/api/my-medicines/**`에만 걸려 `/api/community/**`에는 닿지 않습니다. 연결된 보호자와 연결 안 된 보호자의 결과가 같다는 테스트도 있습니다.
+> - **거부 응답:** 이 API에는 거부할 경우가 없습니다. 토큰이 없으면 401입니다. 토큰의 사용자가 DB에 없으면 404 `USER_NOT_FOUND`이고, 기존 서비스들과 같은 방식입니다. `/api/admin/**`에 해당하지 않아 403은 나오지 않습니다.
+> - **트랜잭션·동시성:** 읽기만 하는 API이고 클래스에 `@Transactional(readOnly = true)`가 걸려 있어 문제없습니다. 작성자 본인 확인(3.2)은 이번 범위에 없습니다.
+>
+> **의심 (확실하지 않거나 다음 단계에서 터질 수 있는 것)**
+> 1. **관리자 판단이 두 갈래입니다** (`CommunityAccessChecker.java:41`, `SecurityConfig.java:38`). 이번 코드는 설계대로 맞습니다. 다만 커뮤니티는 DB를 보고 `/api/admin/**`은 토큰을 봅니다. 그래서 관리자에서 내려간 사용자는 토큰이 만료될 때까지 관리자 API를 계속 씁니다.
+>    - 재현:
+>      1. 관리자로 로그인합니다.
+>      2. `update users set authority='USER'`
+>      3. 같은 토큰으로 `PATCH /api/admin/community/reports/POST/1/hide`를 보내면 Security를 통과합니다.
+>    - 설계 5.5("Security가 ADMIN만 통과")와 D2가 서로 다른 기준을 씁니다. C08 전에 개발자 결정이 필요합니다. 셀프 리뷰 S1과 같은 내용입니다.
+> 2. **checker가 예외가 아니라 `false`를 돌려줍니다** (`CommunityAccessChecker.java:20`, `:33`). C04~C07의 각 서비스가 `false`를 404로 바꾸는 일을 빠뜨려도 컴파일이나 단위 테스트에서 잡히지 않습니다(6.3). 이번 diff에는 이 함수를 부르는 곳이 `getBoards` 하나뿐이라 지금 문제는 아닙니다. 셀프 리뷰 S2와 같은 내용입니다.
+>
+> **참고**
+> - `docs/community/progress.md`는 수정만 되어 있고 스테이징되지 않았습니다. 리뷰어 칸이 아직 진행 중이라 일부러 뺀 것으로 보입니다. 그대로 커밋하면 C03 기록이 빠지니 함께 커밋할지 확인해 주세요.
+>
+> 리뷰한 파일:
+> - `c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\service\CommunityAccessChecker.java`
+> - `c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\service\CommunityBoardService.java`
+> - `c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\controller\CommunityBoardController.java`
+> - `c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\dto\response\BoardResponse.java`
+> - `c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\test\java\com\gutlog\domain\community\controller\CommunityBoardControllerTest.java`
+> - `c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\test\java\com\gutlog\domain\community\service\CommunityAccessCheckerTest.java`
+
+- 참고(Claude): 리뷰어에게는 두 줄만 넘겼지만, 리뷰어가 작업 트리의 이 노트(셀프 리뷰가 적힌 상태)를 직접 읽었다. 리뷰어의 의심 1·2가 셀프 리뷰 S1·S2와 겹치는 것은 독립적으로 찾은 결과라고 보기 어렵다. 다음 항목부터는 셀프 리뷰를 적은 노트도 리뷰어가 볼 수 있다는 점을 감안해야 한다.
+
+**분류**
+| 지적 | 찾은 쪽 | 분류 | 이유·조치 |
+|---|---|---|---|
+| 관리자 판단이 커뮤니티(DB)와 `/api/admin/**`(토큰)로 갈린다 | 둘 다 (S1·리뷰어 1) | 취향 (이번 범위 밖) | C03 코드는 D2대로다. 어긋나는 것은 설계 5.5와 D2 사이이고, 실제로 드러나는 곳은 C08이다. 개발자에게 물어 C08을 시작하기 전에 기준을 정하기로 했다. 이번에는 고치지 않는다 |
+| Checker가 `false`를 돌려줘 서비스가 404 변환을 빠뜨려도 잡히지 않는다 | 둘 다 (S2·리뷰어 2) | 오탐 | 이번 diff에서 부르는 곳은 `getBoards` 하나이고 거부할 경우가 없다. 문구가 부르는 곳마다 달라 `boolean`으로 둔 것은 설계(Q4)에 따른 선택이다. 빠뜨림은 C04~C07 완료 조건의 404 테스트와 C09 통합 테스트가 잡는다 |
+| `user`가 null이면 NPE | 셀프 (S3) | 오탐 | 부르는 곳이 `orElseThrow`로 읽은 값만 넘겨 null이 올 수 없다 |
+| `expectBoards`가 첫 줄의 필드 수만 본다 | 셀프 (S4) | 취향 | 모든 줄이 같은 `BoardResponse`라 줄마다 필드가 달라질 수 없다. 고치지 않는다 |
+| design.md 5.6의 ErrorCode를 추가하지 않았다 | 셀프 (S5) | 오탐 | 계획대로 쓰는 항목(C04)부터 넣는다 |
+| `progress.md`가 스테이징되지 않았다 | 리뷰어 (참고) | 오탐 | 리뷰 범위를 코드로 한정하려고 일부러 뺐다. 커밋할 때 함께 넣는다 |
+
+**결정한 것**
+- 사용자 행은 Checker가 아니라 각 서비스가 `userRepository.findById` + `USER_NOT_FOUND`로 읽는다. Checker는 `User`를 받아 판단만 한다 (2026-12-15 개발자 결정).
+- C03의 스테이징·커밋은 C03 파일만 한다 (2026-12-15 개발자 확인).
+- 관리자 판단 기준이 커뮤니티(DB)와 `/api/admin/**`(토큰)로 갈리는 문제는 C08을 시작하기 전에 개발자와 정한다. C03에서는 `SecurityConfig`를 건드리지 않는다 (2026-12-15 개발자 결정).
+- 분류 결과 진짜 문제가 없어 코드는 고치지 않았다. 테스트는 위의 `./gradlew test` 통과 결과(1618개)를 그대로 쓴다.
+- 완료 조건 5개(표 40가지, 관리자의 역할 무관, 역할별 게시판 목록과 canWrite, 미연결 보호자, `./gradlew test`)를 모두 확인해 C03을 `passes: true`로 바꿨다.
+
+**다음 할 일**
+- 다음 세션은 C04(글 작성·상세·수정·삭제)를 진행한다. 사용자는 서비스가 `userRepository`로 읽고 `CommunityAccessChecker`로 판단하며, 거부는 문구에 맞는 ErrorCode(5.6)의 404로 바꾼다. 6.1의 행 잠금과 동시성 테스트를 넣는다.
+- C08을 시작하기 전에 관리자 판단 기준(DB / 토큰)을 개발자와 정한다.
+- 리뷰어가 작업 트리의 노트를 읽을 수 있다. 셀프 리뷰를 먼저 적는 순서 규칙과 리뷰어의 독립성이 부딪히는지 개발자에게 알린다.

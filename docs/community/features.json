@@ -30,7 +30,7 @@
       "테스트: 환자와 연결되지 않은 GUARDIAN도 같은 결과를 받는다 (Q6)",
       "./gradlew test 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "C04",
