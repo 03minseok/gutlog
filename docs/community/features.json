@@ -47,7 +47,7 @@
       "동시성 테스트: 수정하는 사이에 숨김·삭제가 커밋돼도 풀리지 않는다",
       "./gradlew test 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "C05",

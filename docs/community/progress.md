@@ -281,3 +281,124 @@
 **다음 할 일**
 - 다음 세션은 C04(글 작성·상세·수정·삭제)를 진행한다. 사용자는 서비스가 `userRepository`로 읽고 `CommunityAccessChecker`로 판단하며, 거부는 문구에 맞는 ErrorCode(5.6)의 404로 바꾼다. 6.1의 행 잠금과 동시성 테스트를 넣는다.
 - C08을 시작하기 전에 관리자 판단 기준(DB / 토큰)을 개발자와 정한다.
+
+### 2026-12-16 · C04 글 작성·상세·수정·삭제
+
+**한 일**
+- 계획을 보여주고 개발자 확인을 받았다.
+- `CommunityPostController`(`POST /api/community/posts`, `GET·PUT·DELETE /api/community/posts/{postId}`), `CommunityPostService`, `PostCreateRequest`·`PostUpdateRequest`(생성자에서 `strip()` 뒤 `@NotBlank`·`@Size` 검사), `AuthorResponse`, `PostDetailResponse`(시각은 `@JsonFormat`으로 `yyyy-MM-ddTHH:mm:ss`)를 만들었다.
+- `CommunityPostRepository`에 `findByIdAndDeletedAtIsNull`(`@EntityGraph`로 작성자 함께)과 `findByIdForUpdate`(`PESSIMISTIC_WRITE`, 조건은 id만, fetch join 없음)를 추가했다. `ErrorCode`에 CM001·CM002·CM005를 추가했다.
+- 수정·삭제는 행을 잠근 뒤 삭제 → 게시판(`canRead`) → 작성자 순으로 404를 판단하고, 수정만 숨김이면 400이다. 시각은 `Clock`으로 얻는다.
+- 테스트: `CommunityPostControllerTest` 60개(글쓰기 권한 20, 읽을 수 없는 게시판 7, 작성자 아님 2, 수정 3, 삭제 2, 숨김 6, 검증 9, 작성자 표시 3, 인증 1, 동시성 7). 커뮤니티 테스트 159개 통과.
+- 동시성 테스트 확인: 다른 트랜잭션이 글 행을 잠그고 `hidden_at`·`deleted_at`을 채운 채 두고, H2 `information_schema.sessions.blocker_id`로 PUT이 잠금을 기다리는 것을 확인한 뒤 커밋한다. 잠금(`@Lock`)을 임시로 빼고 돌리면 동시성 테스트 3개(숨김 중 수정, 삭제 중 수정, 수정·삭제 경쟁 5회 중 1회)가 실패하는 것을 확인했고, 잠금을 되돌렸다.
+- C03 결정과 같이 `git add -A` 대신 C04 파일 9개만 스테이징했다 (`.idea/`, zip 2개, `design-cleanup-prompt.md` 제외).
+- 분류 뒤 보이지 않는 문자 처리(`CommunityText`)를 고치고 테스트 8개를 더했다. 완료 확인용 `./gradlew test`는 전체 1686개 통과(실패 0, 오류 0, 12분 16초).
+- 완료 조건 10개(쓰기 권한 404, 읽을 수 없는 게시판 404, 작성자 아님 404, 수정의 edited·게시판 유지, 삭제 표시와 모두에게 404, 숨긴 글의 작성자·다른 사람 결과, 길이·공백 검증, author 필드, 동시성, `./gradlew test`)를 모두 확인해 C04를 `passes: true`로 바꿨다.
+
+**셀프 리뷰**
+- S1: `createdAt`은 auditing이 시스템 시간대의 `LocalDateTime.now()`로, `editedAt`·`deletedAt`은 `Clock`(Asia/Seoul)으로 채운다. 서버가 UTC로 돌면 `editedAt`이 `createdAt`보다 9시간 앞서 보인다. 원인은 기존 `BaseTimeEntity`지만 작성 시각이 사용자에게 보이는 첫 기능이 커뮤니티다.
+- S2: 잠금 대기 시간이 넘으면 H2는 예외를 던지고 `GlobalExceptionHandler`의 일반 `Exception` 처리로 500이 된다. 지금은 잠금을 짧게 잡는 경로만 있다. C07·C08에서 잠금을 오래 잡으면 드러날 수 있다.
+- S3: 수정·삭제도 `canRead`를 확인하므로, 역할이 PATIENT인 관리자가 보호자 게시판에 쓴 뒤 일반 사용자로 바뀌면 자기 글을 고치거나 지울 수 없다(404). 반대로 정보 게시판에 쓴 글은 `canWrite`가 없어져도 고칠 수 있다. 설계 3.2(작성자 본인만)와 6.3(글의 게시판으로 판단)만으로는 이 경우가 정해지지 않는다.
+- S4: 같은 트랜잭션에서 글을 먼저 읽은 뒤 `findByIdForUpdate`를 부르면 Hibernate는 이미 관리 중인 엔티티를 새로 고치지 않아 예전 `hidden_at`으로 판단한다. 지금 서비스는 잠금 전에 글을 읽지 않는다. C06·C07에서 순서를 지켜야 한다.
+- S5: `@Size`는 UTF-16 단위로 세므로 이모지는 2자다. 이모지 100개 제목은 400이다. 더 엄격한 쪽이라 DB 오류는 없다.
+- S6: `strip()`은 U+200B(폭 없는 공백) 같은 문자를 지우지 않아, 그런 문자로만 된 제목·본문이 `@NotBlank`를 통과한다.
+- S7: 동시성 테스트 1·2는 H2의 `information_schema.sessions.blocker_id`에 기대므로 테스트 DB를 PostgreSQL로 바꾸면 고쳐야 한다. 기다리는 세션이 PUT의 세션인지는 확인하지 않는다(테스트 안에 다른 세션이 없다).
+- S8: `@JsonFormat`은 커뮤니티 응답에만 붙였다. 다른 API와 방식이 다르지만 그쪽 시각은 사용자가 입력한 값이라 소수점 이하 초가 없다.
+- 확인한 것: 잠금 쿼리는 id 조건만 걸고 fetch join이 없다. 판단 순서(삭제 → 게시판 → 작성자 → 숨김) 때문에 남의 숨긴 글은 400이 아니라 404다. 잠금을 빼면 동시성 테스트가 실패한다.
+
+**리뷰어**
+
+> ## 결론
+> `git diff --cached`(C04: 글 작성, 상세, 수정, 삭제)에서 설계와 어긋나는 문제는 찾지 못했다. 아래 "의심" 2건은 확실하지 않은 것이라 따로 적는다.
+>
+> `./gradlew test --rerun` 결과: BUILD SUCCESSFUL, 전체 1678개 중 실패 0, 에러 0. `CommunityPostControllerTest`는 60개가 모두 통과했다(동시성 7개 포함).
+>
+> ## 중점 항목 확인 결과 (모두 문제 없음)
+>
+> **1. 역할·게시판별 권한 (3.1)**
+> - 게시판 판단은 서비스가 직접 하지 않고 모두 `CommunityAccessChecker`만 부른다. DB의 `User`를 넘기므로 D2와 맞다.
+> - 글쓰기는 `canWrite`로 판단하고, 안 되면 `COMMUNITY_BOARD_NOT_FOUND`(404)다. 일반 사용자가 INFO에 쓰는 경우도 같다.
+> - 상세, 수정, 삭제는 글을 찾은 뒤 그 글의 게시판으로 `canRead`를 판단한다(6.3). 거부는 `COMMUNITY_POST_NOT_FOUND`(404)다.
+>
+> **2. 작성자 본인 확인 (3.2)**
+> - 수정과 삭제는 `getOwnPostForUpdate`에서 작성자 본인만 통과한다. 관리자도 남의 글이면 404다.
+> - 남의 숨긴 글도 같은 작성자 확인에서 404가 된다(4.1).
+>
+> **3. 거부 응답 (Q4, D8)**
+> - 남의 숨긴 글 상세는 404다. 관리자도 마찬가지다.
+> - 내 숨긴 글은 상세에 `hidden: true`로 보이고, 수정은 400(`COMMUNITY_HIDDEN_CONTENT`), 삭제는 허용된다.
+> - 삭제된 글은 누구에게나 404다.
+> - ErrorCode CM001, CM002, CM005의 상태와 문구가 5.6 표와 같다.
+>
+> **4. 동시성 (6.1)**
+> - 수정과 삭제는 `findByIdForUpdate`로 행을 잠근 뒤 숨김·삭제 여부를 판단한다.
+> - 잠금 조건이 id뿐이라, 기다리는 사이 커밋된 `deleted_at`도 서비스가 잠근 뒤의 값으로 판단한다.
+> - 수정 중 숨김이 들어오면 400, 삭제가 들어오면 404이고, 숨김·삭제는 덮어써지지 않는다. 테스트로 확인했다.
+>
+> **5. 트랜잭션**
+> - 클래스는 `readOnly`이고, 쓰는 메서드에만 `@Transactional`이 붙어 있다.
+> - 수정·삭제는 잠금, 판단, 변경이 한 트랜잭션 안에서 일어난다.
+> - 잠근 글의 작성자(LAZY)는 앞서 `getUser`로 읽은 같은 사용자라서 응답을 만들 때 추가 쿼리가 나가지 않는다.
+>
+> **6. 응답 필드 (4.3, 5.2)**
+> - `PostDetail` 필드가 설계와 일치한다.
+> - `author`에는 `nickname`, `role`, `admin` 세 개만 있고, `ibdType`과 사용자 id는 없다.
+>
+> **7. 검증 (Q9)**
+> - record의 compact constructor에서 `strip()`한 뒤 `@NotBlank`, `@Size`를 검사하므로 "앞뒤 공백을 지운 뒤 길이 검사"와 맞다.
+>
+> ## 의심 (확실하지 않음)
+>
+> **의심 1. 줄바꿈 없는 공백(NBSP)만 있는 제목이 통과한다**
+> - 위치: `backend/src/main/java/com/gutlog/domain/community/dto/request/PostCreateRequest.java:81-88`, `PostUpdateRequest.java:114-121`
+> - 무엇이 깨지나: `String.strip()`은 `Character.isWhitespace` 기준이라 U+00A0(NBSP)를 지우지 않는다. `@NotBlank`도 이 문자를 공백으로 보지 않는다. 그래서 NBSP만 있는 제목이나 본문이 저장되고, 화면에는 빈 제목처럼 보인다.
+> - 관련 설계: 5.2 "앞뒤 공백을 지운 뒤 길이를 검사한다", Q9 "제목 1~100자"
+> - 재현: `POST /api/community/posts {"board":"FREE","title":"\u00a0","content":"본문"}` 를 보내면 200이 온다.
+> - 실제 입력 경로에서 문제가 될지는 개발자가 판단할 일이다.
+>
+> **의심 2. 이모지가 섞이면 100자 전에 400이 날 수 있다**
+> - 위치: `PostCreateRequest.java:74, 78`, `PostUpdateRequest.java:107, 111`
+> - 무엇이 깨지나: `@Size`는 UTF-16 단위로 센다. 그래서 이모지 1개가 2자로 계산된다. 예를 들어 이모지 60개(코드포인트 60)인 제목도 120으로 세어져 400이다. 반대로 DB(PostgreSQL varchar)는 문자 수로 세므로 넘치는 일은 없다. 설계의 "자"를 무엇으로 셀지 정해지지 않은 부분이다.
+> - 관련 설계: Q9 "제목 1~100자, 본문 1~5000자"
+> - 재현: `POST /api/community/posts {"board":"FREE","title":"😀"를 60번 반복,"content":"본문"}` 를 보내면 400 "제목은 100자 이하로 입력해주세요."가 온다.
+>
+> ## 참고 (문제 아님)
+> - `findByIdForUpdate`는 작성자를 fetch join하지 않는다. 주석에 적힌 이유(PostgreSQL에서 `FOR UPDATE`가 조인된 `users` 행까지 잠그는 것을 피함)가 타당하다.
+> - C07에서 관리자 숨김 처리를 만들 때도 같은 행을 잠가야 한다(6.1). 그래야 지금의 수정·삭제 잠금과 짝이 맞는다.
+>
+> ## 관련 파일
+> - `c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\service\CommunityPostService.java`
+> - `c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\repository\CommunityPostRepository.java`
+> - `c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\dto\request\PostCreateRequest.java`
+> - `c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\dto\request\PostUpdateRequest.java`
+> - `c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\dto\response\PostDetailResponse.java`
+> - `c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\dto\response\AuthorResponse.java`
+> - `c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\global\exception\ErrorCode.java`
+> - `c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\test\java\com\gutlog\domain\community\controller\CommunityPostControllerTest.java`
+> - 테스트 로그: `C:\Users\myhome\AppData\Local\Temp\claude\s\231588862176\scratchpad\test.log`
+
+- 참고(Claude): 리뷰어가 적은 줄 번호(`PostCreateRequest.java:81-88` 등)는 실제 파일(31줄)과 맞지 않는다. diff 출력의 줄 번호로 보인다. 리뷰어의 전체 테스트(1678개)는 리뷰어가 돌린 것이라, 완료 확인용 `./gradlew test`는 따로 돌린다.
+
+**분류**
+| 지적 | 찾은 쪽 | 분류 | 이유·조치 |
+|---|---|---|---|
+| S1: `createdAt`(시스템 시간대)과 `editedAt`(`Clock`)의 시계가 다르다 | 셀프 | 취향 (이번 범위 밖) | 원인은 기존 `BaseTimeEntity`이고 바꾸면 모든 엔티티에 영향이 간다. 배포 서버 시간대를 정할 때 함께 본다 |
+| S2: 잠금 대기 시간 초과가 500이 된다 | 셀프 | 오탐 | 이번 항목에는 잠금을 오래 잡는 경로가 없다. C07·C08에서 잠금 경로를 만들 때 다시 본다 |
+| S3: 관리자에서 내려간 사람이 다른 역할 게시판에 쓴 자기 글을 고치거나 지울 수 없다 | 셀프 | 취향 | 개발자 결정으로 지금대로 404를 둔다. 권한 판단을 "글의 게시판으로"(6.3) 한 규칙으로 유지하고, 관리자 강등은 드물다 |
+| S4: 글을 먼저 읽고 잠그면 예전 값으로 판단한다 | 셀프 | 오탐 | 지금 서비스는 잠금 전에 글을 읽지 않는다. C06·C07에서 순서를 지킨다 |
+| 이모지가 2자로 세어져 100자 전에 400이 난다 | 둘 다 (S5·리뷰어 의심 2) | 취향 | 규칙보다 엄격한 쪽이라 DB 오류는 없다. 브라우저의 `maxLength`·`length`도 UTF-16 단위로 세므로, C12에서 이것으로 길이를 안내하면 서버 판단과 맞는다 |
+| 보이지 않는 문자(NBSP·U+200B)만 있는 제목·본문이 통과한다 | 둘 다 (S6·리뷰어 의심 1) | 진짜 문제 | 개발자 결정으로 막는다. `CommunityText.strip`이 `strip()`의 공백에 더해 유니코드 공백(Z)·서식 문자(Cf)·한글 채움 문자·점자 빈칸을 앞뒤에서 지운다. 두 요청 DTO가 이것을 쓴다. 테스트 8개(보이지 않는 문자 7가지가 글쓰기·수정 모두 400, 앞뒤만 지우고 가운데는 남김)를 추가했고 커뮤니티 테스트 167개 통과 |
+| S7: 동시성 테스트가 H2 전용이다 | 셀프 | 취향 | 테스트 DB는 H2(`src/test/resources/application.yaml`)다. PostgreSQL로 바꿀 때 고친다 |
+| S8: `@JsonFormat`이 커뮤니티 응답에만 있다 | 셀프 | 취향 | 다른 API의 시각은 사용자가 입력한 값이라 소수점 이하 초가 없다. 형식은 공통 규칙과 같다 |
+| C07의 숨김 처리도 같은 행을 잠가야 한다 | 리뷰어 (참고) | 오탐 | design.md 6.1에 이미 적혀 있다. C07에서 구현한다 |
+
+**결정한 것**
+- S3: 관리자에서 내려간 사람이 자기 역할로 읽을 수 없는 게시판에 쓴 글은 수정·삭제도 404로 둔다 (2026-12-16 개발자 결정).
+- 제목·본문(C06의 댓글 포함)은 앞뒤의 보이지 않는 문자(유니코드 공백, 서식 문자, 한글 채움 문자, 점자 빈칸)도 공백처럼 지운 뒤 검사한다. 그런 문자로만 된 값은 400이다 (2026-12-16 개발자 결정).
+- C04의 스테이징은 C03과 같이 C04 파일만 한다.
+
+**다음 할 일**
+- 다음 세션은 C05(글 목록, 커서·댓글 수·작성자에게만 보이는 숨긴 글)를 진행한다. `AuthorResponse`를 다시 쓰고, 목록 쿼리에 `deleted_at IS NULL`과 `(hidden_at IS NULL OR author_id = 나)`를 넣는다 (6.4, 6.7).
+- C06의 댓글 요청 DTO도 `CommunityText.strip`을 쓴다. 수정·삭제는 글처럼 잠금 전에 댓글을 읽지 않는다 (S4).
+- C07·C08에서 잠금을 오래 잡는 경로가 생기면 잠금 대기 초과가 500이 되는지 다시 본다 (S2).
+- C08을 시작하기 전에 관리자 판단 기준(DB / 토큰)을 개발자와 정한다.

@@ -47,7 +47,11 @@ public enum ErrorCode {
     PATIENT_ALREADY_LINKED(HttpStatus.CONFLICT, "G006", "이미 보호자가 연결된 환자입니다."),
     GUARDIAN_ACCESS_NOT_FOUND(HttpStatus.NOT_FOUND, "G007", "기록을 찾을 수 없습니다."),
     GUARDIAN_CONSENT_REQUIRED(HttpStatus.CONFLICT, "G008", "건강정보 공개에 동의한 뒤 기록을 공개할 수 있습니다."),
-    CONSENT_DOCUMENT_OUTDATED(HttpStatus.BAD_REQUEST, "G009", "동의 문서가 바뀌었습니다. 새 문서를 확인해 주세요.");
+    CONSENT_DOCUMENT_OUTDATED(HttpStatus.BAD_REQUEST, "G009", "동의 문서가 바뀌었습니다. 새 문서를 확인해 주세요."),
+
+    COMMUNITY_BOARD_NOT_FOUND(HttpStatus.NOT_FOUND, "CM001", "게시판을 찾을 수 없습니다."),
+    COMMUNITY_POST_NOT_FOUND(HttpStatus.NOT_FOUND, "CM002", "게시글을 찾을 수 없습니다."),
+    COMMUNITY_HIDDEN_CONTENT(HttpStatus.BAD_REQUEST, "CM005", "숨겨진 글이나 댓글에는 할 수 없는 작업입니다.");
 
     private final HttpStatus status;
     private final String code;
