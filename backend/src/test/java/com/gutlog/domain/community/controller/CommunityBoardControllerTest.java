@@ -1,7 +1,7 @@
 package com.gutlog.domain.community.controller;
 
-import com.gutlog.domain.guardian.entity.GuardianLink;
-import com.gutlog.domain.guardian.repository.GuardianLinkRepository;
+import com.gutlog.domain.guardian.link.entity.GuardianLink;
+import com.gutlog.domain.guardian.link.repository.GuardianLinkRepository;
 import com.gutlog.domain.user.entity.User;
 import com.gutlog.domain.user.repository.UserRepository;
 import com.jayway.jsonpath.JsonPath;

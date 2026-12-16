@@ -1,6 +1,6 @@
 package com.gutlog.global.config;
 
-import com.gutlog.domain.guardian.interceptor.GuardianOwnRecordInterceptor;
+import com.gutlog.domain.guardian.access.interceptor.GuardianOwnRecordInterceptor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
