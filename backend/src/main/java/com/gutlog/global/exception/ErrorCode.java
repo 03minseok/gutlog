@@ -53,7 +53,10 @@ public enum ErrorCode {
     COMMUNITY_POST_NOT_FOUND(HttpStatus.NOT_FOUND, "CM002", "게시글을 찾을 수 없습니다."),
     COMMUNITY_COMMENT_NOT_FOUND(HttpStatus.NOT_FOUND, "CM003", "댓글을 찾을 수 없습니다."),
     COMMUNITY_REPLY_DEPTH(HttpStatus.BAD_REQUEST, "CM004", "답글에는 답글을 달 수 없습니다."),
-    COMMUNITY_HIDDEN_CONTENT(HttpStatus.BAD_REQUEST, "CM005", "숨겨진 글이나 댓글에는 할 수 없는 작업입니다.");
+    COMMUNITY_HIDDEN_CONTENT(HttpStatus.BAD_REQUEST, "CM005", "숨겨진 글이나 댓글에는 할 수 없는 작업입니다."),
+    COMMUNITY_DUPLICATE_REPORT(HttpStatus.CONFLICT, "CM006", "이미 신고했습니다."),
+    COMMUNITY_SELF_REPORT(HttpStatus.BAD_REQUEST, "CM007", "내 글이나 댓글은 신고할 수 없습니다."),
+    COMMUNITY_REPORT_DETAIL_REQUIRED(HttpStatus.BAD_REQUEST, "CM008", "신고 사유를 입력해 주세요.");
 
     private final HttpStatus status;
     private final String code;

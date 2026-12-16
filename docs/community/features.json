@@ -90,7 +90,7 @@
       "동시성 테스트: 같은 사람이 같은 대상을 동시에 두 번 신고해도 신고는 1건이다",
       "./gradlew test 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "C08",

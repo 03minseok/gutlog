@@ -714,3 +714,141 @@
 - C07·C08에서 잠금을 오래 잡는 경로가 생기면 잠금 대기 초과가 500이 되는지 다시 본다 (C04 S2).
 - C08을 시작하기 전에 관리자 판단 기준(DB / 토큰)을 개발자와 정한다.
 - C13 프론트: 자리 댓글은 `deleted`면 "삭제된 댓글입니다", `hidden`이면 "숨겨진 댓글입니다"를 보여 주고 답글 버튼을 숨긴다. 댓글 작성자가 다른 사람의 숨긴 글을 볼 수 없으므로 그 댓글도 지울 수 없다는 점을 감안한다.
+
+### 2026-12-16 · C07 신고 접수와 자동 숨김
+
+**한 일**
+- 계획을 보여주고 개발자 확인을 받았다. 시작할 때 작업 트리에 개발자가 다른 세션에서 진행 중인 보호자 패키지 이동이 있어, 개발자 지시대로 C07 파일만 골라 스테이징했다 (패키지 이동은 그 세션이 `9775888`로 커밋).
+- `CommunityReportController`(`POST /api/community/reports`, `data: null`), `CommunityReportService`, `ReportCreateRequest`를 만들었다. `ReportCreateRequest`는 `@NotNull` 세 개와 `detail`의 `@Size(max=200)`를 건다. compact 생성자에서 OTHER면 `CommunityText.strip`, 아니면 `null`로 바꾼다. `ErrorCode`에 CM006·CM007·CM008을 추가했다.
+- `CommunityReportRepository`에 `existsByReporterIdAndTargetTypeAndTargetId`(상태와 관계없이), `countByTargetTypeAndTargetIdAndStatus`를 추가했다.
+- 판단 순서: OTHER인데 detail이 비면 400 CM008 → 대상 행을 `findByIdForUpdate`로 잠근 뒤 볼 수 없으면 404(글 CM002, 댓글 CM003) → 내 글·댓글이면 400 CM007 → 이미 신고했으면 409 CM006 → 저장하고 PENDING 수가 3 이상이면 대상의 `hide`.
+- 댓글 신고는 댓글 행만 잠그고, 댓글 → 글 → 게시판 순으로 따라간다. 보이는 판단(`isShown`·`isVisible`)은 댓글 서비스와 같은 규칙을 신고 서비스에 복사했다.
+- 테스트: `CommunityReportControllerTest` 104개.
+  - 신고 접수 14, detail 17, 입력 검증 11, 중복 5, 자기 신고 3, 볼 수 없는 대상 25, 자동 숨김 9, 동시성 20
+  - 동시성 20개의 구성
+    - 대상 잠금을 둘이 함께 기다리는 경우 4개: 서로 다른 2명, 같은 사람 2번 × 글·댓글
+    - 동시 출발 경쟁 15개: 서로 다른 2명 글·댓글 각 5회, 같은 사람 5회
+    - 수정 중 3번째 신고 1개
+- 동시성 테스트 확인: 다른 트랜잭션이 대상 행을 잠근 채, 요청 둘이 모두 잠금을 기다리는 것을 H2 `information_schema.sessions.blocker_id`로 확인한 뒤 커밋한다. 신고 서비스만 `findById`(잠금 없음)로 잠시 바꾸면 동시성 20개 중 14개가 실패하는 것을 확인했고(경쟁 10개, 잠금 대기 4개), 되돌렸다. 같은 사람 동시 신고 경쟁 5개는 잠금이 없어도 UNIQUE가 막아 통과한다 (6.2대로).
+- 커뮤니티 테스트 438개 통과(9분 42초).
+- 분류 뒤 리뷰어 의심 2에 따라 주석을 추가하고, S8의 필요 없는 UPDATE 한 줄을 지웠다. design.md 6.3에 숨긴 글 작성자 예외를 적었다.
+- 완료 확인용 `./gradlew test`는 전체 1957개 통과(실패 0, 오류 0, 31분 22초).
+- 완료 조건 6개(각 사유 신고·OTHER detail 400, 409·400·404, 3건 자동 숨김, 서로 다른 2명 동시 신고, 같은 사람 동시 두 번, `./gradlew test`)를 모두 확인해 C07을 `passes: true`로 바꿨다.
+
+**셀프 리뷰**
+- S1: 같은 대상에 신고가 몰리면 행 잠금을 차례로 기다리고, 잠금 대기 시간을 넘기면 500이다 (C04 S2와 같음). 신고 트랜잭션은 짧다.
+- S2: 댓글 신고는 댓글 행만 잠그고 글 행은 잠그지 않는다. 확인과 INSERT 사이에 글이 숨겨지거나 지워지면 보이지 않게 된 글의 댓글에 신고가 저장된다. 최종 상태는 "먼저 신고, 나중에 숨김"과 같다.
+- S3: 자동 숨김은 신고를 PENDING으로 둔 채 숨긴다. 5.5의 restore는 ACCEPTED만 DISMISSED로 바꾸므로, 관리자가 자동 숨김 대상에 restore를 누르면 PENDING 3건이 남아 다음 신고 1건으로 바로 다시 숨겨진다. D10의 "되살리면 대기 신고가 0건"과 어긋난다. C07 코드가 아니라 C08 설계의 틈이다.
+- S4: 중복 검사는 상태와 관계없이 본다. 기각 뒤 작성자가 글을 나쁘게 고쳐도 같은 사람은 다시 신고할 수 없다. UNIQUE(Q17)와 같은 범위다.
+- S5: `isShown`·`isVisible`을 댓글 서비스에서 복사했다(확인받음). 한쪽만 고치면 어긋날 수 있어 주석에 "같은 규칙"이라고 적었다.
+- S6: 관리자도 신고할 수 있고 관리자의 신고도 3건에 든다. 설계에 언급이 없다.
+- S7: detail 길이 문구("200자 이하로 입력해주세요.")와 CM008 문구("입력해 주세요.")의 띄어쓰기가 다르다. 기존 DTO 문구와 design 5.6 문구를 각각 따랐다.
+- S8: 테스트 도우미를 네 번째로 복사했다. `Duplicate.afterHandled`에 필요 없는 `hidden_at = null` UPDATE가 남아 있다.
+- S9: 동시성 테스트가 H2 `information_schema.sessions.blocker_id`에 기댄다 (C04 S7과 같음).
+- 확인한 것: 잠금은 기존 `findByIdForUpdate`(id 조건만, fetch join 없음)를 쓰고, 빼면 동시성 테스트 14개가 실패한다. 판단 순서는 CM008 → 404 → CM007 → CM006이고, 숨긴 내 글·댓글은 400이다. 기타가 아닌 사유의 detail은 DTO에서 null이 된다.
+
+**리뷰어**
+
+> C07 신고 리뷰 결과 (범위: git diff --cached, 기준: docs/community/design.md)
+>
+> 확정된 결함은 없다. 아래 의심 1번은 개발자가 정해 줘야 한다.
+>
+> ## 결함 (확정)
+> 없음.
+>
+> ## 점검 항목별 결과
+>
+> 1. **역할·게시판 권한**: 문제 없다 (3.1, 6.3).
+>    - 글 신고와 댓글 신고 모두 `CommunityAccessChecker.canRead`로 판단한다 (`CommunityReportService.java:105`).
+>    - 댓글은 댓글 → 글 → 게시판 순으로 따라간다 (`:73-76`). 글이 삭제됐으면 404다.
+>    - 관리자는 DB의 `authority`로 판단한다 (D2).
+>    - 일반 API에서는 관리자도 남의 숨긴 글을 볼 수 없고 404다 (4.1).
+>
+> 2. **작성자 본인 확인**: 문제 없다 (3.2).
+>    - 자기 신고는 보이는지 확인한 뒤에 400 CM007로 막는다. 그래서 숨겨진 내 글·댓글은 404가 아니라 400이다. 설계와 맞다.
+>
+> 3. **거부 응답 규칙**: 문제 없다.
+>    - 403을 쓰지 않는다.
+>    - 볼 수 없는 대상은 404, 중복은 409 CM006, OTHER인데 detail이 비면 400 CM008이다.
+>    - 판단 순서(detail 400 → 404 → 자기 신고 400 → 중복 409)는 대상이 있는지 드러내지 않는다.
+>    - 글이 404여서 댓글 신고가 막힐 때는 CM003 문구가 나간다. 상태 코드는 4.1과 같은 404라 문제 아니다.
+>
+> 4. **동시성**: 설계대로다 (6.1, 6.2, C04 S4).
+>    - 대상 행을 `findByIdForUpdate`로 먼저 잠근 뒤, 같은 트랜잭션 안에서 중복 확인 → 저장 → PENDING 수 세기 → 숨김 순서로 한다.
+>    - 잠그기 전에 대상 엔티티를 읽지 않는다. 그래서 잠근 뒤에 예전 값으로 판단하는 문제(C04 S4)가 없다.
+>    - 숨김은 잠근 행에만 쓴다. 댓글 신고에서 글 행은 읽기만 하고 고치지 않으므로, Hibernate가 모든 컬럼을 UPDATE해서 숨김·삭제를 덮어쓰는 일이 없다.
+>    - 잠그는 행이 하나뿐이라 잠금 순서가 엇갈려 생기는 교착은 없다.
+>    - 중복 신고가 경쟁해서 지나가더라도 UNIQUE 제약과 `GlobalExceptionHandler`가 409를 돌려준다.
+>
+> 5. **트랜잭션**: 문제 없다.
+>    - 클래스는 `readOnly = true`이고, `report()`만 쓰기 트랜잭션으로 덮어쓴다.
+>    - id 생성이 IDENTITY라 `save` 때 INSERT가 바로 나간다. 그래서 이어지는 count가 방금 저장한 신고를 포함해 센다.
+>
+> 6. **DTO**: 문제 없다 (D11, 5.4).
+>    - detail은 사유가 OTHER일 때만 compact constructor에서 앞뒤 공백을 지우고, 아니면 null로 바꾼다.
+>    - `@Size(max=200)`는 공백을 지운 값에 걸린다.
+>    - 공백만 보내면 빈 문자열이 되어 CM008이다.
+>
+> ## 의심 (개발자 확인 필요)
+>
+> 1. **숨긴 내 글에 남이 단 댓글을 글 작성자가 신고할 수 있다**
+>    - 위치: `CommunityReportService.java:74-76`. 테스트 `CommunityReportControllerTest.java:175-183`이 이 동작을 고정한다.
+>    - 내용: `isVisible`은 글 작성자에게 숨긴 글을 보이는 것으로 친다. 그래서 숨긴 글의 작성자는 그 글에 달린 남의 댓글을 신고할 수 있다 (200).
+>    - 설계와 다른 점:
+>      - 6.3에는 "글이 숨겨지거나 삭제된 댓글도 볼 수 없는 것으로 본다"고 작성자 예외 없이 적혀 있다. progress.md 713행도 같다.
+>      - D8은 숨겨진 대상에 작성자가 할 수 있는 일을 "보기와 삭제만"으로 정했다. 숨긴 글에는 댓글 쓰기도 400으로 막는다 (4.2).
+>      - 반면 progress.md 713행에는 "`isShown`·`isVisible`과 같은 규칙을 쓴다"는 말도 있다. 그대로 따르면 지금 코드가 맞다. 문서 안에서 두 지시가 서로 어긋난다.
+>    - 정해야 할 것: 200으로 둘지, 404나 400 CM005로 바꿀지.
+>    - 재현: patient1의 글을 숨긴 상태(hidden_at 채움)에서 patient2가 그 글에 단 댓글 id로, patient1 토큰으로 `POST /api/community/reports {"targetType":"COMMENT","targetId":<댓글id>,"reason":"SPAM"}` → 지금은 200. 6.3을 글자 그대로 읽으면 404여야 한다.
+>
+> 2. **자동 숨김이 READ COMMITTED 격리 수준에 기대고 있다** (PostgreSQL 전환 때 주의)
+>    - 위치: `CommunityReportService.java:94`
+>    - 내용: 잠금을 얻은 뒤의 count가 먼저 커밋된 다른 사람의 신고를 볼 수 있는 것은, 문장마다 새 스냅샷을 잡는 READ COMMITTED이기 때문이다.
+>    - 격리 수준을 REPEATABLE READ 이상으로 올리면 이렇게 된다. 2번째 신고는 대상 행을 고치지 않으므로, 3번째 신고는 잠금을 얻은 뒤에도 트랜잭션을 시작할 때(getUser 시점)의 스냅샷으로 센다. 그러면 2건만 보여 숨기지 않는다. 6.1의 경쟁이 다시 생긴다.
+>    - H2와 PostgreSQL의 기본값은 READ COMMITTED라 지금은 문제가 없다.
+>    - 재현(격리 수준을 바꿨을 때만): 신고 1건이 있는 글에 서로 다른 두 사람이 동시에 `POST /api/community/reports {"targetType":"POST","targetId":<글id>,"reason":"SPAM"}` → 숨겨지지 않는다.
+>
+> 3. **잠금 대기 시간을 넘기면 500이 된다** (C04 S2에서 이어진 확인 항목)
+>    - 위치: `CommunityReportService.java:61`, `:73`
+>    - 내용: 신고는 잠근 채로 쿼리 3번(exists, insert, count)을 한다. 그래도 짧아서 지금 당장 문제는 아니다.
+>    - 같은 대상에 신고가 몰리면 잠금 대기를 넘긴 요청이 일반 `Exception` 처리로 500이 된다. progress.md의 "C07·C08에서 다시 본다"는 항목을 이번에 닫을지 정해야 한다.
+>    - 재현: 대상 행을 다른 트랜잭션이 H2 잠금 제한 시간보다 오래 잡고 있는 동안 `POST /api/community/reports ...` → 500.
+>
+> ## 관련 파일
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\service\CommunityReportService.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\dto\request\ReportCreateRequest.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\repository\CommunityReportRepository.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\controller\CommunityReportController.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\global\exception\ErrorCode.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\test\java\com\gutlog\domain\community\controller\CommunityReportControllerTest.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\docs\community\design.md (3.1, 3.2, 4.1, 4.2, 5.4, 6.1~6.3, D8, D10, D11)
+> - c:\Users\myhome\Desktop\gutlog\gutlog\docs\community\progress.md (713행)
+
+**분류**
+| 지적 | 찾은 쪽 | 분류 | 이유·조치 |
+|---|---|---|---|
+| 잠금 대기 시간을 넘기면 500 | 둘 다 (S1·리뷰어 의심 3) | 취향 | 개발자 결정: 받아들이고 닫는다. 신고는 쿼리 3~4번이라 지금 규모에서 넘기기 어렵다. C04 S2부터 이어진 항목도 함께 닫는다 |
+| S2: 댓글 신고 때 글 행을 잠그지 않는다 | 셀프 | 취향 | 글에 쓰지 않아 숨김·삭제를 덮어쓰지 않는다. 최종 상태가 "먼저 신고, 나중에 숨김"과 같다. C06 판단 4와 같은 이유다 |
+| S3: restore가 PENDING을 남겨 바로 다시 숨겨질 수 있다 | 셀프 | 진짜 문제 (C08 설계) | C07 코드는 D10대로다. 개발자 결정으로 C08 계획 때 restore의 범위를 정한다 |
+| S4: 기각 뒤에도 같은 사람은 다시 신고할 수 없다 | 셀프 | 오탐 | Q17·UNIQUE 제약과 같은 범위로 설계된 동작이다 |
+| S5: 보이는 판단 복사 | 셀프 | 취향 | 계획에서 확인받았다. 주석에 같은 규칙임을 적었다 |
+| S6: 관리자의 신고도 3건에 든다 | 셀프 | 취향 | 관리자도 일반 API에서는 한 명의 사용자다. 관리자는 C08 hide로 바로 숨길 수 있다 |
+| S7: 문구의 띄어쓰기 차이 | 셀프 | 취향 | 기존 DTO 문구와 design 5.6 문구를 각각 그대로 따랐다 |
+| S8: 테스트 도우미 복사, 필요 없는 UPDATE 한 줄 | 셀프 | 취향 | UPDATE 한 줄은 지웠다. 도우미 공통화는 C09 때 본다 (C06 S8과 같음) |
+| S9: 동시성 테스트가 H2 전용 | 셀프 | 취향 | C04 S7과 같다. 테스트 DB를 PostgreSQL로 바꿀 때 고친다 |
+| 숨긴 내 글에 남이 단 댓글을 글 작성자가 신고할 수 있다 | 리뷰어 (의심 1) | 취향 | 개발자 결정: 200으로 둔다. 작성자에게는 글과 댓글이 보인다(C06). design.md 6.3에 예외를 적었다 |
+| 자동 숨김이 READ COMMITTED에 기댄다 | 리뷰어 (의심 2) | 진짜 문제 (잠재) | 지금은 문제없다. 개발자 결정으로 count 위에 격리 수준 전제를 주석으로 적었다 |
+
+**결정한 것**
+- 사유가 OTHER가 아니면 detail은 길이와 관계없이 무시하고 접수한다. DTO에서 null로 바꾼다 (2026-12-16 개발자 확인).
+- 보이는 판단(`isShown`·`isVisible`)은 신고 서비스에 복사하고 C04·C06 코드는 건드리지 않는다 (2026-12-16 개발자 확인).
+- 숨긴 글의 작성자는 그 글에 다른 사람이 단 댓글을 신고할 수 있다(200). design.md 6.3에 적었다 (2026-12-16 개발자 결정).
+- 잠금 대기 초과로 500이 되는 것은 받아들이고 닫는다. C04 S2부터 미뤄 온 확인 항목도 여기서 닫는다 (2026-12-16 개발자 결정).
+- 자동 숨김의 READ COMMITTED 전제는 서비스 주석으로 남긴다 (2026-12-16 개발자 결정).
+
+**다음 할 일**
+- 다음 세션은 C08(관리자 신고 목록과 처리)을 진행한다. 관리자 처리도 대상 행을 `findByIdForUpdate`로 잠근다 (6.1).
+- C08 계획 때 정할 것:
+  - 관리자 판단 기준(DB / 토큰)
+  - S3: 자동 숨김된 대상(신고가 PENDING)에 restore를 누르면 PENDING이 남는다. restore가 PENDING도 DISMISSED로 바꿀지, PENDING이 있으면 restore를 막고 dismiss를 쓰게 할지 정한다.
+- C14 프론트: 신고 응답은 `data: null`이다. 3건째로 숨겨져도 신고한 사람에게 따로 알려 주지 않는다. 다시 불러오면 404이므로 목록으로 돌아간다.
