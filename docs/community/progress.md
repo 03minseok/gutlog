@@ -852,3 +852,150 @@
   - 관리자 판단 기준(DB / 토큰)
   - S3: 자동 숨김된 대상(신고가 PENDING)에 restore를 누르면 PENDING이 남는다. restore가 PENDING도 DISMISSED로 바꿀지, PENDING이 있으면 restore를 막고 dismiss를 쓰게 할지 정한다.
 - C14 프론트: 신고 응답은 `data: null`이다. 3건째로 숨겨져도 신고한 사람에게 따로 알려 주지 않는다. 다시 불러오면 404이므로 목록으로 돌아간다.
+
+### 2026-12-17 · C08 관리자 신고 목록과 처리
+
+**한 일**
+- 계획을 보여주고 개발자 확인을 받았다. 설계에 없던 네 가지를 물어 정했다 (아래 "결정한 것").
+- `AdminCommunityReportController`(`GET /api/admin/community/reports?status=PENDING|HIDDEN`, `PATCH .../{targetType}/{targetId}/hide|dismiss|restore`, 처리 응답 `data: null`)와 `AdminCommunityReportService`, `AdminReportTargetResponse`, `AdminReportView`를 만들었다. `ErrorCode`에 CM009 `REPORT_TARGET_NOT_FOUND`(404), CM010 `COMMUNITY_ADMIN_REQUIRED`(403)를 추가했다.
+- 글·댓글 엔티티가 `ReportTarget`(isHidden·hide·unhide)을 구현하게 해서 처리 코드가 대상 종류와 관계없이 숨기고 풀게 했다. 메서드는 원래 있던 것이다.
+- 리포지토리: 신고 `findAllByTargetTypeAndTargetIdAndStatusIn`, `countOpenByTargetAndReason`(대상·사유별 GROUP BY), `findOpenOtherDetails`. 글 `findAllWithAuthorByIdIn`, 댓글 `findAllWithAuthorAndPostByIdIn`.
+- 처리 순서: DB 관리자 확인(403) → 대상 행 `findByIdForUpdate`(없으면 404) → hide·dismiss는 PENDING이 없으면 404, restore는 숨겨지지 않았으면 404 → 상태 변경. 404 판단은 모두 바꾸기 전에 한다.
+- 목록: 기각되지 않은 신고를 대상·사유별로 한 번에 세고, 기타 상세·글·댓글을 한 번씩 읽어 대상별로 묶는다. PENDING은 `pendingCount > 0`, HIDDEN은 `hidden`인 줄만 남긴다. 마지막 신고 시각 내림차순(같으면 신고 id 내림차순).
+- design.md 3.2, 5.5, 5.6에 이번 결정을 적었다.
+- 테스트: `AdminCommunityReportControllerTest` 98개, `AdminCommunityReportServiceQueryCountTest` 5개.
+  - 관리자만 23 (일반 사용자 403 12, 토큰 없음 401 4, DB에서 관리자가 아니게 된 토큰 403 4, 역할과 무관 3)
+  - 처리 대기 목록 17, 숨김 목록 4, hide 7, dismiss 5, restore 4, 처리 뒤 다시 숨김 5, 404·400 19, 동시성 14
+  - 동시성 14개의 구성: 3번째 신고와 dismiss가 잠금을 함께 기다림 2(글·댓글), 동시 출발 5회 / 3번째 신고와 hide가 잠금을 함께 기다림 2, 동시 출발 5회
+  - 쿼리 수: 대상 수(글·댓글 각 1·5·20)와 관계없이 5번, 신고된 댓글이 없으면 4번, 신고가 없으면 2번
+- 동시성 테스트 확인: 처리 서비스만 `findById`(잠금 없음)로 잠시 바꾸면 동시성 14개 중 13개가 실패하는 것을 확인했고 되돌렸다.
+- 커뮤니티 테스트 541개 통과(8분 49초).
+- 분류에서 코드를 고칠 진짜 문제는 없었다. design.md 5.5에 관리자 자기 글 처리와 목록 크기에 대한 결정을 적었다.
+- 완료 확인용 `./gradlew test`는 전체 2060개 통과(실패 0, 오류 0, 31분 22초).
+- 완료 조건 7개(일반 사용자 403, PENDING 묶음·건수와 HIDDEN 목록, hide·dismiss·restore 상태와 처리자·시각, 처리 뒤 새 3건으로 다시 숨김, 404, 신고와 dismiss 동시성, `./gradlew test`)를 모두 확인해 C08을 `passes: true`로 바꿨다.
+
+**셀프 리뷰**
+- S1: 숨김 확정한 대상의 ACCEPTED 신고는 기각되지 않은 채 남는다. 그래서 목록 집계가 지금까지 숨김 확정된 모든 대상의 신고를 매번 세고, 글·댓글 IN 목록도 함께 커진다. 페이지도 없다.
+- S2: 목록 필터를 메모리에서 한다. PENDING 목록도 숨김 확정만 된 대상(대기 0건)까지 읽은 뒤 버린다. S1과 같은 뿌리다.
+- S3: 관리자가 자기 글·댓글에 쌓인 신고를 직접 dismiss·restore해 되살릴 수 있다. 설계에 언급이 없다.
+- S4: 자동 숨김된 대상에는 restore와 dismiss의 결과가 같다 (이번 결정으로 restore도 PENDING을 DISMISSED로 바꾼다). 전제 조건만 다르다. C15 화면에서 버튼 구분을 정해야 한다.
+- S5: HIDDEN 목록도 5.5대로 마지막 신고 시각 순이다. 숨긴 시각 순이 아니다.
+- S6: 403이 두 모양이다. 토큰이 USER면 Security의 본문 없는 403, 토큰은 ADMIN인데 DB가 USER면 본문 있는 403(CM010). 상태 코드는 같다.
+- S7: 대상 행이 없는 신고는 목록에서 조용히 빠진다. API로는 생길 수 없고 테스트도 없다.
+- S8: 글·댓글 엔티티에 `implements ReportTarget`을 붙였다. 동작은 바뀌지 않는다.
+- S9: 테스트 도우미를 다섯 번째로 복사했다. 동시성 테스트가 H2 `blocker_id`에 기댄다 (C07 S8·S9와 같음).
+- 확인한 것: 처리 세 개 모두 잠그기 전에 대상을 읽지 않는다. 잠금을 빼면 동시성 테스트 13개가 실패한다. 404 판단은 바꾸기 전에 한다. 목록 쿼리는 대상 수와 관계없이 5번이다. restore는 이전 처리자를 덮어쓰고 예전에 DISMISSED된 신고는 건드리지 않는다.
+
+**리뷰어**
+
+> C08 관리자 신고 관리 리뷰 결과입니다 (범위: git diff --cached).
+>
+> 설계 문서 3.1, 3.2, 5.5, 6.1, D10과 어긋나는 확정 버그는 찾지 못했습니다. 의심 항목과 문서·운영 쪽 문제는 아래에 적었습니다.
+>
+> ## 확인한 것 (문제 없음)
+>
+> **권한**
+> - 토큰 검사: SecurityConfig의 `/api/admin/**` `hasRole("ADMIN")`이 먼저 거릅니다. JwtFilter는 `ROLE_` + authority로 권한을 만듭니다.
+> - DB 검사: 서비스의 `getAdmin`이 `users.authority`를 다시 봅니다. 토큰은 ADMIN이지만 DB에서 관리자가 아니면 `COMMUNITY_ADMIN_REQUIRED`(403)를 냅니다. 3.2의 2026-12-17 결정과 같습니다.
+> - 목록·hide·dismiss·restore 모두 `getAdmin`을 가장 먼저 부릅니다.
+>
+> **잠금**
+> - hide, dismiss, restore 모두 `findByIdForUpdate`로 대상 행을 잠근 뒤에 숨김 상태와 신고를 읽고 씁니다.
+> - 신고 접수(`CommunityReportService`)도 같은 행을 먼저 잠그므로 처리와 자동 숨김이 차례로 실행됩니다 (6.1). 두 쪽 모두 대상 행을 먼저 잠그므로 교착도 없습니다.
+> - 대상은 잠근 뒤에만 읽습니다. 그래서 Hibernate의 전체 컬럼 UPDATE가 작성자의 삭제(`deleted_at`)를 덮어쓰는 문제(6.1 둘째 문단)가 없습니다.
+>
+> **트랜잭션**
+> - 클래스는 `readOnly=true`이고, 처리 메서드 3개는 `@Transactional`로 덮어씁니다.
+>
+> **처리 동작**
+> - hide: PENDING만 ACCEPTED로 바꾸고, 이미 숨겨진 대상은 처음 숨긴 시각을 그대로 둡니다.
+> - dismiss: PENDING만 DISMISSED로 바꿉니다.
+> - restore: PENDING과 ACCEPTED를 모두 DISMISSED로 바꿉니다 (D10, 5.5 표).
+> - 404 조건(대기 신고가 없는 hide·dismiss, 숨겨지지 않은 대상의 restore)과 `handled_by`·`handled_at` 기록도 5.5와 같습니다.
+> - 작성자가 지운 대상도 처리할 수 있습니다.
+>
+> **목록 응답**
+> - `reasonCounts`는 사유 5개를 0건까지 채웁니다.
+> - `otherDetails`는 오래된 순이고 신고자는 담지 않습니다.
+> - 댓글의 `postId`·`board`는 댓글이 달린 글의 값입니다.
+> - 숨김·삭제된 대상의 내용도 보입니다.
+> - 작성자 표시에 사용자 id나 `ibdType`이 들어가지 않습니다 (4.3).
+>
+> **잘못된 요청**
+> - `status` 누락, 잘못된 `status`, 잘못된 `targetType`은 `MissingServletRequestParameterException` 또는 `MethodArgumentTypeMismatchException`이 되어 400입니다.
+>
+> ## 의심 (확실하지 않거나 설계에 정해지지 않은 것)
+>
+> 1. **AdminCommunityReportService.java:61-86 (getTargets): 목록 한 줄의 값이 서로 다른 시점에서 올 수 있음**
+>    - 무엇이 문제인지: 신고 집계, 기타 상세, 글, 댓글을 잠금 없이 쿼리 4번으로 따로 읽습니다. READ COMMITTED에서는 그 사이에 다른 관리자의 처리가 커밋될 수 있습니다. 그러면 `pendingCount`는 처리 전 값이고 `hidden`은 처리 후 값인 줄이 나옵니다.
+>    - 결과: PENDING 목록에서 방금 기각된 대상이 `pendingCount: 3, hidden: false`로 보이고, 그 대상을 누르면 404 `REPORT_TARGET_NOT_FOUND`가 옵니다.
+>    - 관련 절: 5.5에 이 경우에 대한 규칙이 없습니다. 영향은 작습니다.
+>    - 재현: 관리자 A의 `GET /api/admin/community/reports?status=PENDING`이 집계 쿼리와 글 쿼리 사이에 있을 때, 관리자 B가 `PATCH /api/admin/community/reports/POST/{id}/dismiss`를 커밋합니다.
+>
+> 2. **AdminCommunityReportService.java:63, 73-74, 82-85: PENDING 목록도 숨겨진 대상을 모두 읽음**
+>    - 무엇이 문제인지: 집계 쿼리는 `status in (PENDING, ACCEPTED)`로 전체 테이블을 대상·사유별로 묶습니다. 숨김 확정된 대상의 ACCEPTED 신고는 restore 전까지 계속 쌓입니다. 그런데 view 필터는 글·댓글 엔티티를 다 읽은 뒤에야 걸립니다.
+>    - 결과: PENDING 목록을 볼 때도 지금까지 숨김 확정된 모든 대상의 신고를 세고 그 글·댓글 행을 읽습니다. 시간이 지날수록 커집니다.
+>    - 관련 절: 5.5는 "페이지는 나누지 않는다"고만 하므로 설계 위반은 아닙니다. 쿼리 조건을 view별로 나누면 줄일 수 있습니다.
+>    - 재현: 숨김 확정된 대상이 많은 상태에서 `GET /api/admin/community/reports?status=PENDING`을 부르고 쿼리 로그를 봅니다.
+>
+> 3. **잠금 대기 시간 초과가 500이 됨 (progress.md C04 S2, 아직 열려 있음)**
+>    - 무엇이 문제인지: 이번에 같은 대상 행을 잠그는 경로가 3개 늘었습니다. 잠금 대기가 시간을 넘으면 예외가 `GlobalExceptionHandler`의 일반 `Exception` 처리로 가서 500이 됩니다. 루트 CLAUDE.md는 "동시 요청 충돌"을 409로 정해 두었습니다.
+>    - 관련 절: progress.md는 "C07·C08에서 다시 본다"고 적었는데, 이번 변경에서 정리되지 않았습니다.
+>    - 재현: 한 트랜잭션이 `POST /api/community/reports`로 대상 행을 잠그고 있는 동안 `PATCH /api/admin/community/reports/POST/{id}/hide`를 동시에 보내 잠금 대기를 넘깁니다.
+>
+> 4. **관리자가 자기 글·댓글의 신고를 처리할 수 있음 (설계에 정해지지 않음)**
+>    - 무엇이 문제인지: 3.2는 일반 신고에서만 작성자 본인을 막습니다. 관리자 처리에서는 작성자 확인이 없습니다. 그래서 관리자가 자기 글에 쌓인 신고를 dismiss해 숨김을 풀 수 있습니다.
+>    - 관련 절: 설계에 정해 두지 않은 부분이라 개발자에게 확인이 필요합니다.
+>    - 재현: 관리자 X가 쓴 글이 3건 신고로 자동 숨겨진 뒤, X가 `PATCH /api/admin/community/reports/POST/{X의 글 id}/dismiss`를 보내면 200이 오고 숨김이 풀립니다.
+>
+> 5. **AdminCommunityReportService.java:204 근처 (getAdmin): 토큰의 사용자가 DB에 없으면 403이 아니라 404**
+>    - 무엇이 문제인지: 이 경우 404 `USER_NOT_FOUND`(U001)가 나갑니다. 관리자 API 거부 응답이 403과 404 두 가지가 됩니다.
+>    - 관련 절: 3.2와 5.5에 이 경우가 없습니다. 기존 서비스들과 같은 패턴이라 의도한 것일 수 있습니다.
+>
+> ## 문서·절차
+>
+> 6. **docs/community/design.md의 "2026-12-17 개발자 결정" 기록이 progress.md에 없음**
+>    - 해당 결정: 3.2의 DB 재확인, 5.5의 restore가 PENDING까지 기각, 5.5의 목록에서 기각 신고 제외와 `otherDetails` 추가.
+>    - progress.md에는 "C08을 시작하기 전에 관리자 판단 기준(DB / 토큰)을 개발자와 정한다"가 아직 열린 항목으로 남아 있습니다 (522, 604, 715줄 등). S3(restore가 PENDING을 남기는 틈, 741줄)에도 결론이 없습니다.
+>    - 실제로 개발자가 결정했는지 저는 확인할 수 없습니다. progress.md에 결정과 날짜를 남기고 열린 항목을 닫아야 합니다.
+>
+> 7. **docs/STATUS.md와 docs/community/progress.md가 스테이징되지 않음**
+>    - 루트 CLAUDE.md는 "기능을 끝내면 docs/STATUS.md를 갱신한다"고 정합니다. 커밋 전에 두 파일의 갱신이 필요합니다.
+>
+> ## 관련 파일
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\service\AdminCommunityReportService.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\controller\AdminCommunityReportController.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\repository\CommunityReportRepository.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\domain\community\service\CommunityReportService.java (잠금 순서 비교용)
+> - c:\Users\myhome\Desktop\gutlog\gutlog\backend\src\main\java\com\gutlog\global\config\SecurityConfig.java
+> - c:\Users\myhome\Desktop\gutlog\gutlog\docs\community\design.md
+> - c:\Users\myhome\Desktop\gutlog\gutlog\docs\community\progress.md
+
+**분류**
+| 지적 | 찾은 쪽 | 분류 | 이유·조치 |
+|---|---|---|---|
+| 목록이 숨김 확정된 대상까지 매번 읽고 메모리에서 거른다, 페이지 없음 | 둘 다 (S1·S2·리뷰어 의심 2) | 취향 | 개발자 결정: 지금은 둔다. 쿼리는 대상 수와 관계없이 5번이다. design.md 5.5에 쌓이면 view별 쿼리 분리·페이지를 검토한다고 적었다 |
+| 관리자가 자기 글·댓글의 신고를 처리할 수 있다 | 둘 다 (S3·리뷰어 의심 4) | 취향 | 개발자 결정: 그대로 둔다. 처리자가 기록된다. design.md 5.5에 적었다 |
+| 잠금 대기 초과로 500 | 리뷰어 (의심 3) | 오탐 | C07에서 받아들이고 닫았다 (2026-12-16 개발자 결정). 리뷰어는 C04 때의 열린 항목을 봤다 |
+| 목록 한 줄의 값이 서로 다른 시점에서 올 수 있다 | 리뷰어 (의심 1) | 취향 | 관리자 화면의 잠깐의 어긋남이다. 처리는 잠근 뒤에 다시 판단하므로 상태는 깨지지 않는다. 404가 오면 화면이 목록을 다시 읽는다 (C15) |
+| 사용자 행이 없으면 403이 아니라 404 | 리뷰어 (의심 5) | 취향 | 기존 서비스 전체의 `USER_NOT_FOUND` 패턴과 같다 |
+| design.md의 결정이 progress.md에 없다 | 리뷰어 (문서 6) | 진짜 문제 (문서) | 이 세션에서 개발자가 답한 결정이다. 아래 "결정한 것"에 적고 C07에서 넘어온 열린 항목(관리자 판단 기준, S3)을 닫았다 |
+| STATUS.md·progress.md가 스테이징되지 않았다 | 리뷰어 (문서 7) | progress.md는 진짜 문제, STATUS.md는 오탐 | progress.md는 이 기록과 함께 커밋한다. STATUS.md는 커뮤니티 기능 전체가 끝나는 C16의 완료 조건이다 (보호자도 G25에서 갱신) |
+| S4: 자동 숨김된 대상에는 restore와 dismiss의 결과가 같다 | 셀프 | 취향 | 개발자 결정(restore가 PENDING도 기각)의 결과다. C15에서 버튼을 나눌 때 본다 |
+| S5: HIDDEN 목록도 마지막 신고 시각 순 | 셀프 | 취향 | design.md 5.5에 적힌 순서 그대로다 |
+| S6: 403이 두 모양 | 셀프 | 오탐 | 루트 CLAUDE.md의 "403은 본문 없이 올 수 있다. 상태 코드로 판단"과 맞다 |
+| S7: 대상 행이 없는 신고는 목록에서 빠진다 | 셀프 | 취향 | API로는 생길 수 없는 데이터다 |
+| S8: 엔티티에 `implements ReportTarget` | 셀프 | 취향 | 원래 있던 메서드에 인터페이스만 붙였다. 동작은 같다 |
+| S9: 테스트 도우미 복사, H2 전용 동시성 테스트 | 셀프 | 취향 | C07 S8·S9와 같다. 도우미 공통화는 C09, H2 의존은 테스트 DB를 PostgreSQL로 바꿀 때 본다 |
+
+**결정한 것**
+- 관리자 신고 API의 관리자 판단: Security가 토큰으로 거른 뒤 서비스가 DB의 `users.authority`로 다시 확인한다. 토큰은 ADMIN인데 DB에서 관리자가 아니면 403 CM010 `COMMUNITY_ADMIN_REQUIRED` (2026-12-17 개발자 결정). C07 "다음 할 일"의 관리자 판단 기준 항목을 닫는다.
+- C07 S3: restore는 ACCEPTED와 PENDING을 모두 DISMISSED로 바꾼다. D10의 "되살리면 대기 신고 0건"을 지킨다 (2026-12-17 개발자 결정).
+- 목록의 `reasonCounts`·`lastReportedAt`은 기각되지 않은 신고(PENDING·ACCEPTED)로 센다. `pendingCount`는 PENDING만 센다 (2026-12-17 개발자 결정).
+- 목록에 `otherDetails`(기타 사유 상세, 오래된 순, 신고자 없음)를 넣는다 (2026-12-17 개발자 결정).
+- 관리자는 자기 글·댓글의 신고도 처리할 수 있다 (2026-12-17 개발자 결정).
+- 목록의 view별 쿼리 분리와 페이지는 지금 하지 않는다 (2026-12-17 개발자 결정).
+
+**다음 할 일**
+- 다음 세션은 C09(커뮤니티 API 전체 권한 통합 테스트)를 진행한다. 테스트 도우미 공통화(C06 S8, C07 S8, C08 S9)를 함께 본다.
+- C15 프론트: 처리 응답은 `data: null`이라 처리 뒤 목록을 다시 읽는다. 처리 중 404(`처리할 신고를 찾을 수 없습니다.`)가 오면 다른 관리자가 먼저 처리한 것이므로 안내 후 목록을 다시 읽는다. 자동 숨김된 대상에는 기각과 되살리기의 결과가 같으니 버튼 구분을 정한다. 403은 본문이 없을 수 있다.

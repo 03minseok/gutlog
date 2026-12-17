@@ -12,7 +12,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-/** 신고·관리자용 메서드는 쓰는 항목(C07~C08)에서 추가한다. */
 @Repository
 public interface CommunityCommentRepository extends JpaRepository<CommunityComment, Long> {
 
@@ -64,4 +63,11 @@ public interface CommunityCommentRepository extends JpaRepository<CommunityComme
 			order by c.id
 			""")
 	List<CommunityComment> findRepliesForTree(@Param("parentId") Long parentId);
+
+	/**
+	 * 관리자 신고 목록의 대상 댓글을 작성자·글과 함께 한 번에 읽는다. 글은 postId와 게시판을 채우는 데 쓴다. (design.md 5.5)
+	 * 관리자는 숨기거나 지운 댓글의 내용도 보므로 숨김·삭제 조건을 걸지 않는다. ids가 비어 있으면 부르지 않는다.
+	 */
+	@Query("select c from CommunityComment c join fetch c.author join fetch c.post where c.id in :ids")
+	List<CommunityComment> findAllWithAuthorAndPostByIdIn(@Param("ids") Collection<Long> ids);
 }

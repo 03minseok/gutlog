@@ -20,7 +20,7 @@ import java.time.LocalDateTime;
 @Table(name = "community_comment",
 		indexes = @Index(name = "idx_community_comment_post_id", columnList = "post_id, id"))
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class CommunityComment extends BaseTimeEntity {
+public class CommunityComment extends BaseTimeEntity implements ReportTarget {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;

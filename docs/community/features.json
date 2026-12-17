@@ -104,7 +104,7 @@
       "동시성 테스트: 자동 숨김을 만드는 신고와 관리자의 dismiss가 동시에 와도 대상의 숨김 상태와 신고 상태가 서로 맞는다",
       "./gradlew test 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "C09",

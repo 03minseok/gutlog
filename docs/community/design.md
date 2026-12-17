@@ -124,7 +124,7 @@ erDiagram
 |---|---|---|
 | 글·댓글 수정, 삭제 | 작성자 본인만 (관리자도 남의 글은 못 고친다) | 404 |
 | 신고 | 작성자가 아닌 사람만 | 400 `COMMUNITY_SELF_REPORT` |
-| 관리자 신고 처리 | `authority = ADMIN` | 403 (Security의 `/api/admin/**`) |
+| 관리자 신고 처리 | `authority = ADMIN`. 토큰으로 Security가, DB의 `users.authority`로 서비스가 한 번 더 확인한다 (2026-12-17 개발자 결정) | 403 (Security의 `/api/admin/**`. 토큰은 ADMIN인데 DB에서 관리자가 아니면 `COMMUNITY_ADMIN_REQUIRED`) |
 
 ## 4. 보이는 규칙
 
@@ -218,9 +218,16 @@ erDiagram
 | GET | `/api/admin/community/reports?status=HIDDEN` | 지금 숨겨져 있는 대상 목록 (되살리기용) |
 | PATCH | `/api/admin/community/reports/{targetType}/{targetId}/hide` | 숨김 확정. 대상을 숨기고(이미 숨겨져 있으면 그대로) 대기 신고를 `ACCEPTED`로 바꾼다 |
 | PATCH | `/api/admin/community/reports/{targetType}/{targetId}/dismiss` | 기각. 숨김을 풀고 대기 신고를 `DISMISSED`로 바꾼다 |
-| PATCH | `/api/admin/community/reports/{targetType}/{targetId}/restore` | 되살리기. 숨김을 풀고 `ACCEPTED` 신고를 `DISMISSED`로 바꾼다 |
+| PATCH | `/api/admin/community/reports/{targetType}/{targetId}/restore` | 되살리기. 숨김을 풀고 기각되지 않은 신고(`ACCEPTED`와, 자동 숨김 뒤 처리 전인 `PENDING`)를 `DISMISSED`로 바꾼다. `PENDING`도 바꿔야 대기 신고가 0건이 되어 다음 신고 1건으로 바로 다시 숨겨지지 않는다 (D10, 2026-12-17 개발자 결정) |
 
-- 목록 한 줄(대상별로 묶는다, Q19): `targetType, targetId, postId, board, title(글일 때), content, author, hidden, deleted, pendingCount, reasonCounts, lastReportedAt`. 마지막 신고가 최근인 순서다.
+- 목록 한 줄(대상별로 묶는다, Q19): `targetType, targetId, postId, board, title(글일 때), content, author, hidden, deleted, pendingCount, reasonCounts, otherDetails, lastReportedAt`. 마지막 신고가 최근인 순서다. 페이지는 나누지 않는다.
+  - `pendingCount`는 `PENDING` 신고 수다. `reasonCounts`·`otherDetails`·`lastReportedAt`은 기각되지 않은 신고(`PENDING`·`ACCEPTED`)로 만든다. 예전에 기각된 신고는 빠진다 (2026-12-17 개발자 결정).
+  - `reasonCounts`에는 사유 5개가 0건까지 모두 들어간다. `otherDetails`는 기타 사유의 상세 내용을 오래된 순으로 담고, 신고자는 담지 않는다 (2026-12-17 개발자 결정).
+  - 댓글이면 `postId`·`board`는 댓글이 달린 글의 값이다. 관리자는 숨기거나 지운 대상의 내용도 본다.
+  - `PENDING` 목록은 대기 신고가 있는 대상(자동 숨김된 대상 포함), `HIDDEN` 목록은 지금 숨겨진 대상(자동 숨김·숨김 확정 모두)이다.
+- 처리 응답의 `data`는 `null`이다. 처리는 신고 접수와 같은 대상 행을 잠근다 (6.1).
+- 관리자는 자기 글·댓글에 들어온 신고도 처리할 수 있다. 처리자(`handled_by`)가 남는다 (2026-12-17 개발자 결정).
+- 목록은 기각되지 않은 신고를 모두 읽은 뒤 view별로 거른다. 숨김 확정된 대상이 많이 쌓이면 view별 쿼리 분리와 페이지를 검토한다 (2026-12-17 개발자 결정).
 - 처리할 때 바뀐 신고마다 `handled_by`, `handled_at`을 기록한다. 되살리기는 이전 처리자를 덮어쓴다.
 - 대기 신고가 없는 대상에 hide·dismiss를 하거나, 숨겨지지 않은 대상에 restore를 하면 404 `REPORT_TARGET_NOT_FOUND`다.
 - 작성자가 지운 대상도 목록에 `deleted: true`로 남고, 처리도 할 수 있다.
@@ -238,6 +245,7 @@ erDiagram
 | `COMMUNITY_SELF_REPORT` | 400 | CM007 | 내 글이나 댓글은 신고할 수 없습니다. |
 | `COMMUNITY_REPORT_DETAIL_REQUIRED` | 400 | CM008 | 신고 사유를 입력해 주세요. |
 | `REPORT_TARGET_NOT_FOUND` | 404 | CM009 | 처리할 신고를 찾을 수 없습니다. |
+| `COMMUNITY_ADMIN_REQUIRED` | 403 | CM010 | 권한이 없습니다. |
 
 ## 6. 구현 함정
 

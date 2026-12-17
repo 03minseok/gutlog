@@ -11,10 +11,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
-/** 집계 메서드는 쓰는 항목(C07~C08)에서 추가한다. */
 @Repository
 public interface CommunityPostRepository extends JpaRepository<CommunityPost, Long> {
 
@@ -60,4 +60,11 @@ public interface CommunityPostRepository extends JpaRepository<CommunityPost, Lo
 			  and (p.hiddenAt is null or p.author.id = :viewerId)
 			""")
 	long countVisible(@Param("board") BoardType board, @Param("viewerId") Long viewerId);
+
+	/**
+	 * 관리자 신고 목록의 대상 글을 작성자와 함께 한 번에 읽는다. (design.md 5.5)
+	 * 관리자는 숨기거나 지운 글의 내용도 보므로 숨김·삭제 조건을 걸지 않는다. ids가 비어 있으면 부르지 않는다.
+	 */
+	@Query("select p from CommunityPost p join fetch p.author where p.id in :ids")
+	List<CommunityPost> findAllWithAuthorByIdIn(@Param("ids") Collection<Long> ids);
 }
