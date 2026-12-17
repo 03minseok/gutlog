@@ -166,6 +166,7 @@ Google **Material Symbols Rounded** (weight 500). 기본 20~22px, 활성·선택
 | **RecordSection** (카테고리, 기록 탭·상세) | 식사·배변·복약을 서로 다른 카테고리 배경색(meal-bg · bowel-bg · med-bg) 사각형(rounded-card, px-3 pt-2 pb-3)으로 묶고 그 안에 흰 기록 카드. 헤더: 28px **흰** 아이콘 박스(rounded-inner, 카테고리색 아이콘) + 제목 16/700 + ›(아이콘·제목·›를 누르면 그 기록의 상세 화면, 44px) + "N회" 13 gray-500 + 배지, 오른쪽 끝 TextLink(식사·배변 `add` "＋ 추가", 복약 `sheet` "내 약 관리 ›"). 로딩 Skeleton, 오류 ErrorRow, 빈 상태 EmptyState. |
 | **DailyValueSection** (하루 한 값, 기록 탭 수면·체중) | 흰 카드(1px gray-200, rounded-card, px-3 pt-2 pb-3). 헤더는 RecordSection과 같되 아이콘 박스가 gray-100 면 + gray-700. 아이콘·이름을 누르면 그 기록 화면(추이). 본문은 보는 날의 입력 폼이 바로 있다(날짜당 한 줄이라 입력 화면을 따로 두지 않는다). 기록이 있으면 값이 채워지고 아래에 "기록 삭제"(확인창). 보기만이면 입력 대신 `DailyValueRow`(gray-100 rounded-control min-h-11 한 줄 — 설명 15 gray-700 + 오른쪽 값 15/700, 없으면 "기록 없음" 13/600 gray-500). |
 | **ListGroup + MenuRow · DateRow** | 흰 카드 한 장(1px gray-200, rounded-card) 안에 줄을 쌓고 줄 사이 1px gray-200. **MenuRow**: 아이콘 22 gray-700 + 이름 15/600 + 오른쪽 값 13 gray-500 + › (min-h 52, 줄 전체를 누름, hover gray-50, focus 안쪽) — 마이페이지 메뉴, 프로필 시트 메뉴. **DateRow**: 날짜 15 gray-700 + "오늘·어제" 13 gray-500 / 아래 배지 / 오른쪽 값 15/600 + 수정·삭제 IconButton (min-h 56) — 체중·수면 날짜별 목록. |
+| **Pagination** | 페이지 번호 줄 ‹ 1 2 3 4 5 › (가운데 정렬, gap 4). 번호는 지금 페이지를 가운데에 두고 최대 5개, h-11 min-w-11 rounded-control 15 tabular-nums. **지금 페이지 = ink 면 + 흰 글자 700**(달력의 "보고 있는 날"과 같은 지금 위치 표시, `aria-current="page"`), 나머지 gray-700 500 + hover gray-100. ‹ › 는 IconButton(gray-700), 첫·마지막 페이지에서 비활성(gray-400). 페이지가 1개 이하면 그리지 않는다. 커뮤니티 글 목록. |
 | **MoreButton** | 카드가 많아지는 섹션(복약)은 앞의 2개만 보여주고 아래에 "더보기 (N개) ⌄"(h-11, rounded-control, 흰 반투명 면, 13/600 gray-700, aria-expanded). 펼치면 "접기 ⌃". |
 
 ### 헤더
@@ -185,6 +186,7 @@ Google **Material Symbols Rounded** (weight 500). 기본 20~22px, 활성·선택
 | **BleedingBadge** | rounded-full px-2 py-0.5, 13/600 blood 글자 + `water_drop` FILL 14. 기본 blood-bg 면, 이미 blood-bg인 카드 안에서는 흰 면 + blood-border 테두리(`onTint`). |
 | **GuardianWrittenBadge** | rounded-full px-2 py-0.5, 13/600 sky-800 글자 + `supervisor_account` 14 + "보호자 작성". 기본 sky-50 면, 혈변 카드 안에서는 흰 면 + sky-100 테두리(`onTint`). 마지막으로 저장한 사람이 보호자인 기록에 붙이고, 환자·보호자 화면 모두, 연결을 해제한 뒤에도 보인다. 붙는 곳: 식사 카드(음식 아래), 배변 카드(통증 칩 옆), 복약 날짜 카드(회차 버튼 아래, 하루 여러 번이면 "보호자 작성 · 1·2회차" — 지금 체크된 회차만), 약 관리의 약 카드(복용 방식 줄 아래), 체중·수면 날짜별 목록(날짜 아래), 체중·수면 입력(이미 있는 기록 안내 위), 보기만인 수면·체중 한 줄(값 왼쪽). |
 | **StatusChip** | rounded-full px-2 py-0.5 13/600. `neutral` gray-100 면 + gray-700(혈변 카드 안에서는 흰 면, `onTint`) — 통증 칩 "통증 1 · 약함", 복용 중단, 비활성, "n회 남음". `ok` ok-bg + ok + 아이콘 — "다 먹음". |
+| **RoleBadge** (`features/community/AuthorLine`) | 커뮤니티 작성자 배지. rounded-full px-2 py-0.5 13/600. 환자·보호자 = gray-100 면 + gray-700 "환자"·"보호자". 관리자 = 역할 대신 sky-100 면 + sky-800 + `verified` 14 FILL "관리자". 기타(OTHER)는 배지 없음. |
 | **ChangedMark** | "바뀜" 13/600 sky-700 — 저장 전 바꾼 공개 범위 줄. |
 
 ### 상태
@@ -193,7 +195,7 @@ Google **Material Symbols Rounded** (weight 500). 기본 20~22px, 활성·선택
 | **EmptyState** | 점선 1px gray-300, rounded-card, 흰 60% 면(gray-50 위든 카테고리 면 위든 같은 값), 가운데 15 gray-500. 동작이 있으면 아래 "＋ ○○ 기록하기"(15/600 sky-700, 44px)를 두고 위 12 · 아래 2 패딩, 문구만 있으면 위아래 12. 검색·필터 결과 없음, 그래프 빈 상태, 약 목록 빈 상태도 이 상자다. 통계 "준비 중"만 아이콘이 들어간 큰 변형(py-8). |
 | **Skeleton** | 흰 카드(1px gray-200, rounded-card) 안 회색 막대(gray-100 rounded-inner, animate-pulse). `SkeletonCards`(개수·높이). |
 | **ErrorRow** | 불러오기 실패 한 줄: 1px error-border + error-bg 상자, FieldHint(error) + 오른쪽 "다시 시도"(`refresh`). |
-| **NotFound / FullScreenStatus** | 찾을 수 없음 화면, 전체 화면 "불러오는 중…"(15 gray-500) / 실패 ErrorRow. |
+| **NotFound / FullScreenStatus** | 찾을 수 없음 화면(설명 문구를 바꿀 수 있다: 기록 "삭제되었거나 볼 수 없는 기록이에요.", 커뮤니티 글 "삭제되었거나 숨겨진 글이에요."), 전체 화면 "불러오는 중…"(15 gray-500) / 실패 ErrorRow. |
 
 ### 겹치는 것
 | 컴포넌트 | 규칙 |
@@ -378,7 +380,14 @@ Google **Material Symbols Rounded** (weight 500). 기본 20~22px, 활성·선택
 ### 커뮤니티 (`/community`)
 - 하단 탭 "커뮤니티"(`forum`). 환자와 연결되지 않은 보호자도 들어온다(초대 코드 입력 화면의 "커뮤니티 둘러보기"). 이때 홈·기록·통계·마이페이지 탭을 누르면 초대 코드 입력 화면으로 간다.
 - **게시판 선택**: gray-50 바탕. TabHeader "커뮤니티" → ListGroup 한 장에 게시판마다 MenuRow(게시판 아이콘 + 이름). 서버가 주는 읽을 수 있는 게시판만, 서버 순서(자유 · 환자 · 보호자 · 정보 · 질문) 그대로 그린다. 글쓰기 권한이 없는 게시판은 오른쪽 값에 "읽기만". 불러오는 중 SkeletonCards, 실패 ErrorRow.
-- **게시판 글 목록** (`/community/{FREE|PATIENT|GUARDIAN|INFO|QUESTION}`): PageHeader(뒤로 = 게시판 선택), 하단 탭 보임. 목록은 C11에서 만든다.
+- **게시판 글 목록** (`/community/{FREE|PATIENT|GUARDIAN|INFO|QUESTION}?page=N`): PageHeader(게시판 이름, 뒤로 = 게시판 선택), 하단 탭 보임, gray-50 바탕.
+  - "글 N개"(13 gray-500) → 흰 카드 한 장(1px gray-200, rounded-card) 안에 글 줄을 쌓고 줄 사이 1px gray-200 → Pagination. 최신순 20개씩.
+  - 글 줄(줄 전체가 상세 링크, px-4 py-3, hover gray-50, focus 안쪽): 제목 15/600 ink 두 줄까지 → 작성자 줄(닉네임 13/600 gray-700 + RoleBadge + 시각 13 gray-500 + "· 수정됨", 오른쪽 끝 `chat_bubble` 14 + 댓글 수). 시각은 오늘이면 "13:05", 올해면 "12월 18일", 그 전이면 "2025. 12. 18.". 숨겨진 내 글은 제목 앞에 StatusChip `visibility_off` "숨김".
+  - 페이지는 주소에 둬서 상세에서 돌아와도 보던 페이지다. 페이지를 바꾸면 맨 위로. 보던 페이지가 글 삭제로 비면 마지막 페이지로 옮긴다.
+  - 빈 게시판 EmptyState "아직 글이 없어요"(문구만). 읽을 수 없는 게시판(주소로 들어온 경우)은 NotFound "게시판을 찾을 수 없어요" / "볼 수 없는 게시판이에요." → "게시판 목록으로".
+- **글 상세** (`/community/posts/{id}`): PageHeader(게시판 이름, 뒤로 = 목록에서 왔으면 보던 페이지, 아니면 그 게시판 목록). 흰 카드(p-4): 제목 18/700 → 작성자 줄(시각 "12월 18일 (금) 13:05", 올해가 아니면 앞에 연도) → 1px gray-200 선 → 본문 15 ink(줄바꿈 그대로).
+  - 숨겨진 내 글: 카드 위 gray-100 rounded-control 안내 — `visibility_off` 16 + "**숨겨진 글이에요.** 나에게만 보이고 다른 사람에게는 보이지 않아요."(13 gray-700).
+  - 404(지워짐·숨겨짐·읽을 수 없음): NotFound "글을 찾을 수 없어요" / "삭제되었거나 숨겨진 글이에요." → "글 목록으로". 보던 중 바뀐 것은 앱으로 돌아올 때 다시 받아 알아챈다(목록도 같다). 주기적으로 확인하지는 않는다.
 
 ## 파일
 - `frontend/src/index.css` — 토큰(`@theme`)과 `border-control`·`focus-ring`·`focus-field` 유틸리티

@@ -137,7 +137,7 @@
       "브라우저 확인: 보던 글이 삭제되거나 숨겨지면 안내 후 게시판 목록으로 돌아간다",
       "npm run lint, npm run build 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "C12",

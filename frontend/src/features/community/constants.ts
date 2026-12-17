@@ -6,6 +6,12 @@ export const COMMUNITY_PATH = '/community'
 /** 게시판 하나의 글 목록 화면 */
 export const communityBoardPath = (board: BoardType) => `${COMMUNITY_PATH}/${board}`
 
+/** 글 상세 화면 */
+export const communityPostPath = (postId: number) => `${COMMUNITY_PATH}/posts/${postId}`
+
+/** 게시판 글 목록 한 페이지의 글 수 (서버 기본값과 같다) */
+export const POSTS_PAGE_SIZE = 20
+
 /** 게시판 표시 이름과 아이콘 (design.md 2장 enum) */
 export const BOARD_INFO: Record<BoardType, { label: string; icon: string }> = {
   FREE: { label: '자유게시판', icon: 'chat' },
