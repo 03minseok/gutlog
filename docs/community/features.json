@@ -115,7 +115,7 @@
       "테스트: 환자 게시판 글의 id를 다른 경로(댓글 목록, 댓글 수정, 신고)에 넣어도 보호자·기타에게 404다",
       "./gradlew test --rerun 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "C10",
