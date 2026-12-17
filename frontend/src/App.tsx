@@ -6,6 +6,9 @@ import { AdminMedicineFormPage } from './features/admin/AdminMedicineFormPage'
 import { AdminMedicinesPage } from './features/admin/AdminMedicinesPage'
 import { BowelDetailPage } from './features/bowel/BowelDetailPage'
 import { BowelFormPage } from './features/bowel/BowelFormPage'
+import { CommunityBoardPage } from './features/community/CommunityBoardPage'
+import { CommunityBoardsPage } from './features/community/CommunityBoardsPage'
+import { COMMUNITY_PATH } from './features/community/constants'
 import { GUARDIAN_CONNECT_PATH, GUARDIAN_PATIENTS_PATH, MY_GUARDIAN_PATH } from './features/guardian/paths'
 import { GuardianConnectPage } from './features/guardian/GuardianConnectPage'
 import { GuardianPatientsPage } from './features/guardian/GuardianPatientsPage'
@@ -52,6 +55,13 @@ export default function App() {
                 {/* 보호자의 초대 코드 입력: 연결 전에도 들어올 수 있어야 해서 아래 가드 밖에 둔다. */}
                 <Route element={<FullScreenLayout />}>
                   <Route path={GUARDIAN_CONNECT_PATH} element={<GuardianConnectPage />} />
+                </Route>
+
+                {/* 커뮤니티: 환자와 연결되지 않은 보호자도 쓸 수 있어서(Q6) 아래 가드 밖에 두되 하단 탭은 보인다.
+                    여기서 홈·기록 탭을 누르면 아래 가드가 지금처럼 코드 입력 화면으로 보낸다. */}
+                <Route element={<TabLayout />}>
+                  <Route path={COMMUNITY_PATH} element={<CommunityBoardsPage />} />
+                  <Route path={`${COMMUNITY_PATH}/:board`} element={<CommunityBoardPage />} />
                 </Route>
 
                 {/* 연결된 환자가 없는 보호자는 어디로 가든 코드 입력 화면으로 보낸다. */}

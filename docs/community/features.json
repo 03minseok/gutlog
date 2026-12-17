@@ -126,7 +126,7 @@
       "브라우저 확인: 환자 계정의 기존 홈·기록·통계·마이페이지가 그대로 동작한다",
       "npm run lint, npm run build 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "C11",

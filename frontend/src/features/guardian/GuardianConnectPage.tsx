@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from 'react-router'
 import { guardianApi } from '../../api/guardian'
 import { messageOf } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
@@ -11,6 +11,7 @@ import { Field } from '../../components/Field'
 import { InputBox } from '../../components/InputBox'
 import { NoticeBox } from '../../components/NoticeBox'
 import { useToast } from '../../components/toast/ToastContext'
+import { COMMUNITY_PATH } from '../community/constants'
 import { useRecordOwner } from './RecordOwnerContext'
 
 const CODE_LENGTH = 6
@@ -111,7 +112,15 @@ export function GuardianConnectPage() {
         <FieldHint>코드는 환자가 받은 뒤 10분 동안 쓸 수 있어요. 3번 틀리면 1분 동안 입력할 수 없어요.</FieldHint>
       </form>
 
-      <div className="mt-auto flex justify-center">
+      {/* 연결 전에도 커뮤니티는 쓸 수 있다(Q6). 이 화면에는 하단 탭이 없어서 들어가는 길을 둔다. */}
+      <div className="mt-auto flex flex-col items-center">
+        <Link
+          to={COMMUNITY_PATH}
+          className="flex h-11 items-center gap-1 rounded-control px-3 text-body font-semibold text-sky-700 hover:text-sky-800 focus-ring"
+        >
+          <Icon name="forum" size={18} />
+          커뮤니티 둘러보기
+        </Link>
         <button type="button" onClick={logout} className="h-11 rounded-control px-3 text-body font-semibold text-gray-500 hover:text-ink">
           로그아웃
         </button>

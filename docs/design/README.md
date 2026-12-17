@@ -25,7 +25,7 @@
 - **터치 영역 최소 44px** (`h-11`). 주요 버튼·입력칸 48px (`h-12`).
 - 본문 대비 4.5:1 이상, **누를 수 있는 컨트롤의 비선택 테두리·비선택 아이콘 등 UI 경계는 3:1 이상**(gray-400). (아래 표의 대비 값은 계산한 값)
 - 숫자는 `tabular-nums`. 시간은 24시간 `HH:mm`, 날짜는 `10월 13일 (화)` / `10월 13일 화요일` 형식으로 화면 전체가 같게 쓴다. (`lib/date.ts`)
-- 하단 탭: 홈 / 기록 / 통계 / 마이페이지. 로그인·회원가입 화면에는 없다. 기록 입력 화면에는 보인다.
+- 하단 탭: 홈 / 기록 / 통계 / 커뮤니티 / 마이페이지. 로그인·회원가입·보호자 초대 코드 입력 화면에는 없다. 기록 입력 화면에는 보인다.
 - 고정 하단 영역(버튼·탭)은 `env(safe-area-inset-bottom)`을 반영한다.
 
 ## 디자인 토큰
@@ -121,7 +121,8 @@ Google **Material Symbols Rounded** (weight 500). 기본 20~22px, 활성·선택
 | 체중 / 수면 | `monitor_weight` / `bedtime` (gray-700) |
 | 오류 / 안내 / 충족 | `error` / `info` / `check_circle` |
 | 삭제 | `delete` |
-| 탭 | `home` · `edit_note` · `bar_chart` · `person` |
+| 탭 | `home` · `edit_note` · `bar_chart` · `forum` · `person` |
+| 게시판 | 자유 `chat` · 환자 `group` · 보호자 `supervisor_account` · 정보 `menu_book` · 질문 `help` |
 | 기타 | `close`, `arrow_back_ios_new`, `chevron_left/right`, `calendar_today`, `schedule`, `add`, `remove`, `refresh`, `history`, `search`, `tune`, `visibility(_off)`, `radio_button_unchecked`, `check` |
 | 보호자 연결 | 보호자 `supervisor_account` · 연결 해제 `link_off` · 복사 `content_copy` |
 
@@ -176,7 +177,7 @@ Google **Material Symbols Rounded** (weight 500). 기본 20~22px, 활성·선택
 | **SheetHeader** | 16/700 + X 44(열리면 여기에 포커스) | 모든 아래 시트 |
 | **OwnerBand** | sky-100 띠, px-4 py-2, `person` 18 + "**{환자}**님의 기록으로 저장돼요"(13 sky-800, 이름 700) | FormHeader 바로 아래(보호자 '수정 가능') |
 | **LogoMark** | 48×48 rounded-control sky-100 면에 "것"(18/700 ink). 앱 이름이 바뀌면 여기만 고친다 | 로그인 |
-| **BottomTabBar** | 흰 면, border-t gray-200, 4열, 항목 min-h 48, 아이콘 22 + 라벨 11. 활성 sky-700 + FILL + 700, 비활성 gray-500. 아래 padding max(20px, safe-area) | 탭 화면·입력 화면 |
+| **BottomTabBar** | 흰 면, border-t gray-200, 5열, 항목 min-h 48, 아이콘 22 + 라벨 11. 활성 sky-700 + FILL + 700, 비활성 gray-500. 아래 padding max(20px, safe-area) | 탭 화면·입력 화면 |
 
 ### 배지
 | 컴포넌트 | 규칙 |
@@ -347,7 +348,7 @@ Google **Material Symbols Rounded** (weight 500). 기본 20~22px, 활성·선택
 - 위: 48px 아이콘 상자(rounded-control, sky-100 면 + sky-700 `supervisor_account`) → 제목 "환자와 연결하기"(title) → 안내 15 gray-500.
 - 입력칸 Field + InputBox "초대 코드": 영문 대문자·숫자만 6자리까지(입력하면서 대문자로 바꾸고 나머지는 지운다), 600 + `tracking-widest`. 서버 오류는 로그인처럼 NoticeBox로 서버 문구를 그대로("1분 뒤 다시 시도해 주세요." 등).
 - 버튼: 6자리가 안 되면 "코드 6자리를 입력하세요"(비활성), 보내는 중 "연결하는 중…". 아래 FieldHint로 10분·3번 규칙을 미리 알린다.
-- 맨 아래 가운데 "로그아웃"(15/600 gray-500, 44px) — 연결 전에는 다른 화면으로 갈 수 없어서 둔다.
+- 맨 아래 가운데 "커뮤니티 둘러보기"(`forum` 18 + 15/600 sky-700, 44px) → "로그아웃"(15/600 gray-500, 44px). 연결 전에는 커뮤니티 말고 다른 화면으로 갈 수 없어서 둔다.
 - 내 정보·환자 목록을 받는 동안은 FullScreenStatus.
 
 ### 보호자가 보는 환자 기록 (기록 탭 · 상세 · 수면 · 체중)
@@ -373,6 +374,11 @@ Google **Material Symbols Rounded** (weight 500). 기본 20~22px, 활성·선택
 - 환자마다 흰 카드: 40px 첫 글자 네모(환자 선택 시트와 같은 `Initial`) + 닉네임 15/700(보고 있는 환자면 옆에 "보고 있는 환자" 13 sky-700) + "12월 9일 수요일에 연결" 13 gray-500 → "공개한 기록"(13/600 gray-700) + 공개한 종류 "식사 보기만 · 배변 수정 가능"(13 gray-500, 없으면 "아직 없어요") → "연결 해제" outline + `link_off`.
 - 확인창: "{환자}님과 연결을 해제할까요?" / "해제하면 {환자}님의 기록을 더 볼 수 없어요. 다시 연결하려면 {환자}님에게 새 초대 코드를 받아야 해요." 확인 버튼 `link_off` "연결 해제". 해제하면 토스트 "{환자}님과 연결을 해제했어요"와 함께 카드가 빠진다. 보던 환자였으면 남은 환자를 보고, 남은 환자가 없으면 초대 코드 입력 화면으로 간다.
 - 2명 미만이면 아래 점선 "＋ 환자 추가"(환자 선택 시트와 같은 모양, 초대 코드 입력 화면으로). 맨 아래 "환자를 2명까지 연결할 수 있어요. 공개 범위는 환자가 정해요."(13 gray-500).
+
+### 커뮤니티 (`/community`)
+- 하단 탭 "커뮤니티"(`forum`). 환자와 연결되지 않은 보호자도 들어온다(초대 코드 입력 화면의 "커뮤니티 둘러보기"). 이때 홈·기록·통계·마이페이지 탭을 누르면 초대 코드 입력 화면으로 간다.
+- **게시판 선택**: gray-50 바탕. TabHeader "커뮤니티" → ListGroup 한 장에 게시판마다 MenuRow(게시판 아이콘 + 이름). 서버가 주는 읽을 수 있는 게시판만, 서버 순서(자유 · 환자 · 보호자 · 정보 · 질문) 그대로 그린다. 글쓰기 권한이 없는 게시판은 오른쪽 값에 "읽기만". 불러오는 중 SkeletonCards, 실패 ErrorRow.
+- **게시판 글 목록** (`/community/{FREE|PATIENT|GUARDIAN|INFO|QUESTION}`): PageHeader(뒤로 = 게시판 선택), 하단 탭 보임. 목록은 C11에서 만든다.
 
 ## 파일
 - `frontend/src/index.css` — 토큰(`@theme`)과 `border-control`·`focus-ring`·`focus-field` 유틸리티

@@ -1,0 +1,23 @@
+import type { BoardType } from '../../api/community'
+
+/** 커뮤니티 게시판 선택 화면. 환자와 연결되지 않은 보호자도 들어온다(Q6). */
+export const COMMUNITY_PATH = '/community'
+
+/** 게시판 하나의 글 목록 화면 */
+export const communityBoardPath = (board: BoardType) => `${COMMUNITY_PATH}/${board}`
+
+/** 게시판 표시 이름과 아이콘 (design.md 2장 enum) */
+export const BOARD_INFO: Record<BoardType, { label: string; icon: string }> = {
+  FREE: { label: '자유게시판', icon: 'chat' },
+  PATIENT: { label: '환자 게시판', icon: 'group' },
+  GUARDIAN: { label: '보호자 게시판', icon: 'supervisor_account' },
+  INFO: { label: '정보 게시판', icon: 'menu_book' },
+  QUESTION: { label: '질문 게시판', icon: 'help' },
+}
+
+const BOARD_TYPES = Object.keys(BOARD_INFO) as BoardType[]
+
+/** 주소의 게시판 값이 올바른지 (대문자 enum 값 그대로) */
+export function isBoardType(value: string | undefined): value is BoardType {
+  return value !== undefined && (BOARD_TYPES as string[]).includes(value)
+}

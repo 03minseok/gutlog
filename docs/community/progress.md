@@ -999,3 +999,41 @@
 **다음 할 일**
 - 다음 세션은 C09(커뮤니티 API 전체 권한 통합 테스트)를 진행한다. 테스트 도우미 공통화(C06 S8, C07 S8, C08 S9)를 함께 본다.
 - C15 프론트: 처리 응답은 `data: null`이라 처리 뒤 목록을 다시 읽는다. 처리 중 404(`처리할 신고를 찾을 수 없습니다.`)가 오면 다른 관리자가 먼저 처리한 것이므로 안내 후 목록을 다시 읽는다. 자동 숨김된 대상에는 기각과 되살리기의 결과가 같으니 버튼 구분을 정한다. 403은 본문이 없을 수 있다.
+
+### 2026-12-18 · C10 프론트 커뮤니티 API 모듈·하단 탭·게시판 선택
+
+**한 일**
+- 개발자 요청으로 C09보다 먼저 C10을 진행했다.
+- `frontend/src/api/community.ts`: 게시판·글·댓글·신고(`communityApi`)와 관리자 신고(`adminCommunityApi`) API, 타입(`BoardType`, `ReportTargetType`, `ReportReason`, `AdminReportView`, `Board`, `CommunityAuthor`, `PostSummary`, `PostList`, `PostDetail`, `CommunityComment`, 요청 타입, `AdminReportTarget`). 서버를 켜고 `/v3/api-docs`의 커뮤니티 경로·쿼리 파라미터·응답 필드와 하나씩 맞춰 봤다.
+- 하단 탭을 5개(홈 / 기록 / 통계 / 커뮤니티 / 마이페이지)로 늘렸다. 커뮤니티 아이콘은 `forum`.
+- `App.tsx`: `/community`, `/community/:board`를 `RequireGuardianLink` 밖의 `TabLayout`에 두었다 (design.md 6.8, Q6). 홈·기록 등은 그대로 가드 안이다.
+- 초대 코드 입력 화면에는 하단 탭이 없어서, 미연결 보호자가 들어갈 길로 맨 아래 "커뮤니티 둘러보기" 링크를 로그아웃 위에 두었다.
+- 게시판 선택 화면(`CommunityBoardsPage`): 게시판 목록 API가 준 게시판만 서버 순서대로 MenuRow로 그린다. 화면에서 역할로 다시 거르지 않는다. `canWrite: false`면 오른쪽에 "읽기만". 불러오는 중 SkeletonCards, 실패 ErrorRow(다시 시도).
+- 게시판을 누르면 가는 `/community/:board`(`CommunityBoardPage`)는 C11 범위라 PageHeader와 "글 목록은 준비 중이에요" 자리만 두었다. 주소의 게시판 값이 enum이 아니면 `/community`로 보낸다.
+- `docs/design/README.md`에 하단 탭 5열, 게시판 아이콘, 초대 코드 화면의 링크, 커뮤니티 화면 규칙을 적었다.
+- `npm run lint`(경고 0), `npm run build` 통과.
+- 브라우저 확인 (백엔드 bootRun + vite, 400×860 창, 새로 가입한 계정 c10pat 환자·c10gua 보호자(미연결)·c10oth 기타, 비밀번호 test1234):
+  - c10pat: 로그인 → 홈 하단 탭 "커뮤니티" → `/community`에 자유게시판 · 환자 게시판 · 정보 게시판(읽기만) · 질문 게시판. 보호자 게시판 없음. 환자 게시판을 누르면 `/community/PATIENT`(하단 탭 보임), 뒤로를 누르면 `/community`. `/community/NOPE`는 `/community`로.
+  - c10pat 기존 화면: 홈·기록·통계·마이페이지 탭이 각 화면으로 가고 활성 탭이 맞다. 기록 탭에 식사·배변·복약·수면·체중 섹션, 홈 식사 칸 → `/record/meal` 상세, 마이페이지 → 보호자 연결(초대 코드 카드) 모두 그대로 동작.
+  - c10gua(연결 없음): 로그인하면 `/guardian/connect`. "커뮤니티 둘러보기" → `/community`에 자유게시판 · 보호자 게시판 · 정보 게시판(읽기만) · 질문 게시판. 환자 게시판 없음. 여기서 홈·기록·통계·마이페이지 탭을 하나씩 누르면 모두 `/guardian/connect`로 간다. `/community`에서 새로고침 3번 모두 `/community`에 머문다. 보호자 게시판을 누르면 `/community/GUARDIAN`(하단 탭 보임).
+  - c10oth: 커뮤니티 탭에 자유게시판 · 정보 게시판(읽기만) · 질문 게시판만.
+  - 세 계정의 게시판 목록은 design.md 3.1 표의 읽기 열과 같다. API로도 같은 응답을 확인했다.
+- 완료 조건 4개를 모두 확인해 C10을 `passes: true`로 바꿨다.
+
+**셀프 리뷰**
+- 해당 없음
+
+**리뷰어**
+- 해당 없음
+
+**분류**
+- 해당 없음
+
+**결정한 것**
+- 미연결 보호자가 커뮤니티로 가는 길은 초대 코드 입력 화면의 "커뮤니티 둘러보기" 링크로 한다. 코드 입력 화면에 하단 탭을 두지 않는 기존 디자인은 그대로 둔다. (Claude가 정함, 바꾸려면 알려 주세요)
+- 게시판 아이콘: 자유 `chat`, 환자 `group`, 보호자 `supervisor_account`, 정보 `menu_book`, 질문 `help`. 탭은 `forum`.
+
+**다음 할 일**
+- C09(커뮤니티 API 전체 권한 통합 테스트)가 아직 `passes: false`다.
+- C11: `CommunityBoardPage` 자리를 글 목록으로 바꾼다. 주소로 읽을 수 없는 게시판(예: 기타 계정의 `/community/PATIENT`)에 들어오면 지금은 제목만 보이고, C11에서 목록 API의 404를 받아 안내 후 `/community`로 보낸다.
+- `frontend/CLAUDE.md`의 "화면 표시 이름" 표에 게시판·신고 사유 표시 이름을 넣을지 개발자에게 제안한다 (CLAUDE.md는 개발자가 고친다).
