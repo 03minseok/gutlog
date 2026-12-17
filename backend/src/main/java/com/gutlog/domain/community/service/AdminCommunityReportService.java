@@ -60,6 +60,7 @@ public class AdminCommunityReportService {
 	// 대상 수와 관계없이 쿼리는 사용자 1 + 신고 집계 1 + 기타 상세 1 + 글 1 + 댓글 1번이다 (대상이 없는 종류는 부르지 않는다)
 	public List<AdminReportTargetResponse> getTargets(Long userId, AdminReportView view) {
 		getAdmin(userId);
+		// pending, accepted인 신고 불러오기 -> 신고 대상(유형, id) 별로 유형별 신고당한 횟수, 관련 정보 불러오기
 		Map<TargetKey, Summary> summaries = summarize(reportRepository.countOpenByTargetAndReason(OPEN));
 		if (summaries.isEmpty()) {
 			return List.of();
@@ -70,14 +71,19 @@ public class AdminCommunityReportService {
 				summary.otherDetails.add(detail.detail());
 			}
 		}
+		// pending, accepted인 신고 대상 글, 댓글 로 분류
 		Map<Long, CommunityPost> posts = loadPosts(summaries.keySet());
 		Map<Long, CommunityComment> comments = loadComments(summaries.keySet());
 
 		return summaries.entrySet().stream()
-				.sorted(Comparator.comparing((Map.Entry<TargetKey, Summary> e) -> e.getValue().lastReportedAt)
-						.thenComparing(e -> e.getValue().lastReportId)
+				.sorted(Comparator.comparing(
+						(Map.Entry<TargetKey, Summary> e) -> e.getValue().lastReportedAt // 1순위 정렬식, Map.Entry로 e 타입 명시
+						)
+						.thenComparing(e -> e.getValue().lastReportId) // 2순위 정렬식
 						.reversed())
+				//응답 dto로 변환
 				.map(e -> toResponse(e.getKey(), e.getValue(), posts, comments))
+				// = .filter(Optional::isPresent).map(Optional::get) = 빈 Optional 제거
 				.flatMap(Optional::stream)
 				.filter(row -> switch (view) {
 					case PENDING -> row.pendingCount() > 0;
