@@ -8,6 +8,7 @@ import { BowelDetailPage } from './features/bowel/BowelDetailPage'
 import { BowelFormPage } from './features/bowel/BowelFormPage'
 import { CommunityBoardPage } from './features/community/CommunityBoardPage'
 import { CommunityBoardsPage } from './features/community/CommunityBoardsPage'
+import { CommunityPostFormPage } from './features/community/CommunityPostFormPage'
 import { CommunityPostPage } from './features/community/CommunityPostPage'
 import { COMMUNITY_PATH } from './features/community/constants'
 import { GUARDIAN_CONNECT_PATH, GUARDIAN_PATIENTS_PATH, MY_GUARDIAN_PATH } from './features/guardian/paths'
@@ -64,6 +65,11 @@ export default function App() {
                   <Route path={COMMUNITY_PATH} element={<CommunityBoardsPage />} />
                   <Route path={`${COMMUNITY_PATH}/:board`} element={<CommunityBoardPage />} />
                   <Route path={`${COMMUNITY_PATH}/posts/:postId`} element={<CommunityPostPage />} />
+                </Route>
+                {/* 커뮤니티 글쓰기·수정: 기록 입력 화면과 같은 틀(흰 전체 화면 + 하단 탭) */}
+                <Route element={<RecordFormLayout />}>
+                  <Route path={`${COMMUNITY_PATH}/:board/new`} element={<CommunityPostFormPage />} />
+                  <Route path={`${COMMUNITY_PATH}/posts/:postId/edit`} element={<CommunityPostFormPage />} />
                 </Route>
 
                 {/* 연결된 환자가 없는 보호자는 어디로 가든 코드 입력 화면으로 보낸다. */}

@@ -10,8 +10,10 @@ import { Pagination } from '../../components/Pagination'
 import { SkeletonCards } from '../../components/Skeleton'
 import { StatusChip } from '../../components/StatusChip'
 import { PageHeader } from '../../components/headers'
+import { TextLink } from '../../components/TextLink'
 import { AuthorLine } from './AuthorLine'
-import { BOARD_INFO, COMMUNITY_PATH, communityPostPath, isBoardType, POSTS_PAGE_SIZE } from './constants'
+import type { PostFormLinkState } from './CommunityPostFormPage'
+import { BOARD_INFO, COMMUNITY_PATH, communityNewPostPath, communityPostPath, isBoardType, POSTS_PAGE_SIZE } from './constants'
 import { formatListTime, parsePage } from './format'
 import { useRefetchOnVisible } from './useRefetchOnVisible'
 
@@ -66,6 +68,19 @@ function BoardPosts({ board }: { board: BoardType }) {
   const refetch = useCallback(() => setReloadKey((k) => k + 1), [])
   useRefetchOnVisible(refetch)
 
+  // 글쓰기 버튼: 게시판 목록의 canWrite가 true일 때만 (정보 게시판은 관리자만). 받기 전·실패하면 버튼 없음.
+  const [canWrite, setCanWrite] = useState(false)
+  useEffect(() => {
+    let cancelled = false
+    communityApi
+      .listBoards()
+      .then((boards) => !cancelled && setCanWrite(boards.some((b) => b.board === board && b.canWrite)))
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [board])
+
   const current = result?.page === page ? result.value : null
 
   // 마지막 페이지보다 큰 page(글이 지워져 페이지가 줄었거나 주소로 들어온 경우)는 마지막 페이지로 옮긴다.
@@ -81,7 +96,22 @@ function BoardPosts({ board }: { board: BoardType }) {
   }
 
   const { label } = BOARD_INFO[board]
-  const header = <PageHeader title={label} onBack={COMMUNITY_PATH} backLabel="게시판 목록으로 돌아가기" />
+  const writeState: PostFormLinkState = { fromList: true }
+  const header = (
+    <PageHeader
+      title={label}
+      onBack={COMMUNITY_PATH}
+      backLabel="게시판 목록으로 돌아가기"
+      action={
+        canWrite &&
+        current?.status !== 'notFound' && (
+          <TextLink kind="add" to={communityNewPostPath(board)} state={writeState} ariaLabel={`${label}에 글쓰기`}>
+            글쓰기
+          </TextLink>
+        )
+      }
+    />
+  )
 
   if (current?.status === 'notFound') {
     return (

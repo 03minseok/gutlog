@@ -27,3 +27,15 @@ const BOARD_TYPES = Object.keys(BOARD_INFO) as BoardType[]
 export function isBoardType(value: string | undefined): value is BoardType {
   return value !== undefined && (BOARD_TYPES as string[]).includes(value)
 }
+
+/** 글쓰기 화면 */
+export const communityNewPostPath = (board: BoardType) => `${communityBoardPath(board)}/new`
+
+/** 글 수정 화면 */
+export const communityEditPostPath = (postId: number) => `${communityPostPath(postId)}/edit`
+
+/** 글 길이 — 서버 PostCreateRequest·PostUpdateRequest와 같다. 앞뒤 공백을 지운 뒤 UTF-16 글자 수로 센다(서버도 같다). */
+export const POST_RULES = {
+  title: { max: 100, name: '제목' },
+  content: { max: 5000, name: '내용' },
+} as const

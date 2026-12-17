@@ -149,7 +149,7 @@
       "브라우저 확인: 숨겨진 내 글에는 수정 버튼이 없고 삭제만 할 수 있다",
       "npm run lint, npm run build 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "C13",
