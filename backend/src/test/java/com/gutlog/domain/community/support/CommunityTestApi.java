@@ -10,17 +10,20 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.util.List;
 import java.util.Map;
 
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
  * 커뮤니티 통합 테스트의 공통 도우미. 실제 API로 가입·로그인·글·댓글·신고·관리자 처리를 하고, API로 만들 수 없는 상태(관리자 권한, 숨김)는 DB로 바꾼다.
  * 스프링 빈이 아니다. 테스트가 MockMvc와 JdbcTemplate을 넘겨 직접 만든다 (테스트 소스의 @Component는 모든 테스트 컨텍스트에 등록되므로).
- * 요청 메서드는 결과를 검사하지 않고 ResultActions를 돌려준다. 검사는 부르는 테스트가 한다.
+ * 요청 메서드는 결과를 검사하지 않고 ResultActions를 돌려준다. 검사는 부르는 테스트가 한다. 이름이 ~Id로 끝나는 메서드만 200을 확인하고 id를 돌려준다.
+ * 문자열 인자(제목·본문·댓글·신고 상세)는 JSON 문자열 안에 그대로 들어간다. 따옴표는 쓰지 않고, \t·\n·\\u는 이스케이프한 채로 넘긴다.
  */
 public class CommunityTestApi {
 
@@ -42,19 +45,33 @@ public class CommunityTestApi {
 
 	/** 가입하고 로그인해 "Bearer ..." 토큰을 돌려준다. 환자면 질환 종류를 함께 보낸다 */
 	public String signupAndLogin(String username, String nickname, String role) throws Exception {
+		signup(username, nickname, role);
+		return login(username);
+	}
+
+	/** 닉네임을 아이디와 같게 해서 가입하고 로그인한다. 아이디는 닉네임 제한(8자) 안이어야 한다 */
+	public String signupAndLogin(String username, String role) throws Exception {
+		return signupAndLogin(username, username, role);
+	}
+
+	public void signup(String username, String nickname, String role) throws Exception {
 		String ibdType = role.equals("PATIENT") ? ", \"ibdType\": \"CROHNS_DISEASE\"" : "";
 		mockMvc.perform(post("/api/users/signup").contentType(MediaType.APPLICATION_JSON).content("""
 						{"username": "%s", "password": "password123", "nickname": "%s", "role": "%s"%s}
 						""".formatted(username, nickname, role, ibdType)))
 				.andExpect(status().isOk());
-		return login(username);
 	}
 
 	/** 가입한 뒤 DB에서 관리자로 바꾸고 로그인한다. 토큰에 ADMIN 권한이 들어가도록 바꾼 다음에 로그인한다 */
 	public String signupAdminAndLogin(String username, String nickname, String role) throws Exception {
-		signupAndLogin(username, nickname, role);
+		signup(username, nickname, role);
 		setAuthority(username, "ADMIN");
 		return login(username);
+	}
+
+	/** 환자로 가입한 관리자. 닉네임은 아이디와 같다 */
+	public String signupAdminAndLogin(String username) throws Exception {
+		return signupAdminAndLogin(username, username, "PATIENT");
 	}
 
 	public String login(String username) throws Exception {
@@ -80,16 +97,31 @@ public class CommunityTestApi {
 		return perform(get(POSTS + "/" + postId), token);
 	}
 
+	/** 제목 "제목", 본문 "본문"으로 글을 쓴다 */
 	public ResultActions createPost(String token, String board) throws Exception {
-		return perform(post(POSTS).contentType(MediaType.APPLICATION_JSON).content("""
-				{"board": "%s", "title": "제목", "content": "본문"}
-				""".formatted(board)), token);
+		return createPost(token, board, "제목", "본문");
 	}
 
+	public ResultActions createPost(String token, String board, String title, String content) throws Exception {
+		return send(post(POSTS), token, """
+				{"board": "%s", "title": "%s", "content": "%s"}
+				""".formatted(board, title, content));
+	}
+
+	/** 제목 "제목", 본문 "본문"으로 글을 쓰고 id를 돌려준다 */
+	public Long postId(String token, String board) throws Exception {
+		return idOf(createPost(token, board));
+	}
+
+	/** 제목 "고친 제목", 본문 "고친 본문"으로 고친다 */
 	public ResultActions updatePost(String token, Long postId) throws Exception {
-		return perform(put(POSTS + "/" + postId).contentType(MediaType.APPLICATION_JSON).content("""
-				{"title": "고친 제목", "content": "고친 본문"}
-				"""), token);
+		return updatePost(token, postId, "고친 제목", "고친 본문");
+	}
+
+	public ResultActions updatePost(String token, Long postId, String title, String content) throws Exception {
+		return send(put(POSTS + "/" + postId), token, """
+				{"title": "%s", "content": "%s"}
+				""".formatted(title, content));
 	}
 
 	public ResultActions deletePost(String token, Long postId) throws Exception {
@@ -102,16 +134,46 @@ public class CommunityTestApi {
 		return perform(get(POSTS + "/" + postId + "/comments"), token);
 	}
 
-	/** parentId가 null이면 최상위 댓글, 아니면 그 댓글의 답글을 단다 */
+	/** 내용 "댓글"로 단다. parentId가 null이면 최상위 댓글, 아니면 그 댓글의 답글이다 */
 	public ResultActions createComment(String token, Long postId, Long parentId) throws Exception {
-		String parent = parentId == null ? "" : ", \"parentId\": " + parentId;
-		return perform(post(POSTS + "/" + postId + "/comments").contentType(MediaType.APPLICATION_JSON)
-				.content("{\"content\": \"댓글\"" + parent + "}"), token);
+		return createComment(token, postId, parentId, "댓글");
 	}
 
+	/** parentId가 null이면 최상위 댓글, 아니면 그 댓글의 답글을 단다 */
+	public ResultActions createComment(String token, Long postId, Long parentId, String content) throws Exception {
+		String parent = parentId == null ? "" : ", \"parentId\": " + parentId;
+		return send(post(POSTS + "/" + postId + "/comments"), token, """
+				{"content": "%s"%s}
+				""".formatted(content, parent));
+	}
+
+	/** 내용 "댓글"로 최상위 댓글을 달고 id를 돌려준다 */
+	public Long commentId(String token, Long postId) throws Exception {
+		return idOf(createComment(token, postId, null));
+	}
+
+	public Long commentId(String token, Long postId, String content) throws Exception {
+		return idOf(createComment(token, postId, null, content));
+	}
+
+	/** 내용 "답글"로 답글을 달고 id를 돌려준다 */
+	public Long replyId(String token, Long postId, Long parentId) throws Exception {
+		return idOf(createComment(token, postId, parentId, "답글"));
+	}
+
+	public Long replyId(String token, Long postId, Long parentId, String content) throws Exception {
+		return idOf(createComment(token, postId, parentId, content));
+	}
+
+	/** 내용 "고친 댓글"로 고친다 */
 	public ResultActions updateComment(String token, Long commentId) throws Exception {
-		return perform(put(COMMENTS + "/" + commentId).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"content\": \"고친 댓글\"}"), token);
+		return updateComment(token, commentId, "고친 댓글");
+	}
+
+	public ResultActions updateComment(String token, Long commentId, String content) throws Exception {
+		return send(put(COMMENTS + "/" + commentId), token, """
+				{"content": "%s"}
+				""".formatted(content));
 	}
 
 	public ResultActions deleteComment(String token, Long commentId) throws Exception {
@@ -122,9 +184,25 @@ public class CommunityTestApi {
 
 	/** type은 POST 또는 COMMENT. 사유는 SPAM이다 */
 	public ResultActions report(String token, String type, Long targetId) throws Exception {
-		return perform(post(REPORTS).contentType(MediaType.APPLICATION_JSON).content("""
-				{"targetType": "%s", "targetId": %d, "reason": "SPAM"}
-				""".formatted(type, targetId)), token);
+		return report(token, type, targetId, "SPAM");
+	}
+
+	/** detail을 보내지 않는다 */
+	public ResultActions report(String token, String type, Long targetId, String reason) throws Exception {
+		return reportJson(token, """
+				{"targetType": "%s", "targetId": %d, "reason": "%s"}
+				""".formatted(type, targetId, reason));
+	}
+
+	public ResultActions report(String token, String type, Long targetId, String reason, String detail) throws Exception {
+		return reportJson(token, """
+				{"targetType": "%s", "targetId": %d, "reason": "%s", "detail": "%s"}
+				""".formatted(type, targetId, reason, detail));
+	}
+
+	/** 신고 본문을 그대로 보낸다. 형식이 틀린 요청을 확인할 때 쓴다 */
+	public ResultActions reportJson(String token, String json) throws Exception {
+		return send(post(REPORTS), token, json);
 	}
 
 	/** status는 PENDING 또는 HIDDEN */
@@ -137,6 +215,11 @@ public class CommunityTestApi {
 		return perform(patch(ADMIN_REPORTS + "/" + type + "/" + targetId + "/" + action), token);
 	}
 
+	/** JSON 본문을 그대로 보낸다. 형식이 틀린 요청처럼 위 메서드로 만들 수 없는 요청에 쓴다. token이 null이면 헤더 없이 보낸다 */
+	public ResultActions send(MockHttpServletRequestBuilder request, String token, String json) throws Exception {
+		return perform(request.contentType(MediaType.APPLICATION_JSON).content(json), token);
+	}
+
 	// ---- 응답 ----
 
 	/** 200인지 확인하고 data.id를 돌려준다 */
@@ -147,6 +230,14 @@ public class CommunityTestApi {
 
 	public static String body(ResultActions result) throws Exception {
 		return result.andReturn().getResponse().getContentAsString();
+	}
+
+	/** 공통 응답 형태의 오류인지: 상태 코드, success false, data null, 사용자에게 보여 줄 문구 */
+	public static void expectError(ResultActions result, int status, String message) throws Exception {
+		result.andExpect(status().is(status))
+				.andExpect(jsonPath("$.success").value(false))
+				.andExpect(jsonPath("$.data").value(nullValue()))
+				.andExpect(jsonPath("$.message").value(message));
 	}
 
 	// ---- DB ----
@@ -172,12 +263,26 @@ public class CommunityTestApi {
 		jdbc.update("update community_comment set hidden_at = current_timestamp where id = ?", commentId);
 	}
 
+	/** API를 거치지 않고 삭제 표시만 남긴다. 작성자 확인 없이 삭제 상태를 만들 때 쓴다 */
+	public void markPostDeleted(Long postId) {
+		jdbc.update("update community_post set deleted_at = current_timestamp where id = ?", postId);
+	}
+
+	public void markCommentDeleted(Long commentId) {
+		jdbc.update("update community_comment set deleted_at = current_timestamp where id = ?", commentId);
+	}
+
 	public Map<String, Object> postRow(Long postId) {
 		return jdbc.queryForMap("select * from community_post where id = ?", postId);
 	}
 
 	public Map<String, Object> commentRow(Long commentId) {
 		return jdbc.queryForMap("select * from community_comment where id = ?", commentId);
+	}
+
+	/** type이 POST면 글 행, 아니면 댓글 행 */
+	public Map<String, Object> targetRow(String type, Long targetId) {
+		return type.equals("POST") ? postRow(targetId) : commentRow(targetId);
 	}
 
 	public List<Map<String, Object>> reportRows(String type, Long targetId) {
@@ -200,6 +305,13 @@ public class CommunityTestApi {
 		jdbc.update("delete from community_post");
 	}
 
+	/** 커뮤니티 행과 모든 사용자를 지운다. 테스트마다 계정을 새로 만드는 클래스의 정리용이다 */
+	public void deleteCommunityRowsAndUsers() {
+		deleteCommunityRows();
+		jdbc.update("delete from users");
+	}
+
+	/** token이 null이면 Authorization 헤더 없이 보낸다 */
 	private ResultActions perform(MockHttpServletRequestBuilder request, String token) throws Exception {
 		return mockMvc.perform(token == null ? request : request.header("Authorization", token));
 	}

@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import static com.gutlog.domain.community.support.CommunityTestApi.body;
+import static com.gutlog.domain.community.support.CommunityTestApi.expectError;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.fail;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -1024,13 +1025,6 @@ class CommunityPermissionMatrixTest {
 
 		assertThat(body(denied)).isEqualTo(body(missing));
 		assertThat(api.snapshot()).isEqualTo(before);
-	}
-
-	private void expectError(ResultActions result, int status, String message) throws Exception {
-		result.andExpect(status().is(status))
-				.andExpect(jsonPath("$.success").value(false))
-				.andExpect(jsonPath("$.data").isEmpty())
-				.andExpect(jsonPath("$.message").value(message));
 	}
 
 	/** 관리자 글쓴이가 그 게시판에 쓴 글 */

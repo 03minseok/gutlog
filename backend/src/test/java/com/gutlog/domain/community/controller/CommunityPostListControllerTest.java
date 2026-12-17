@@ -4,8 +4,8 @@ import com.gutlog.domain.community.entity.BoardType;
 import com.gutlog.domain.community.entity.CommunityComment;
 import com.gutlog.domain.community.entity.CommunityPost;
 import com.gutlog.domain.community.repository.CommunityCommentRepository;
+import com.gutlog.domain.community.support.CommunityTestApi;
 import com.gutlog.domain.community.repository.CommunityPostRepository;
-import com.gutlog.domain.community.repository.CommunityReportRepository;
 import com.gutlog.domain.user.entity.User;
 import com.gutlog.domain.user.repository.UserRepository;
 import com.jayway.jsonpath.JsonPath;
@@ -20,7 +20,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -38,7 +37,6 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -66,7 +64,6 @@ class CommunityPostListControllerTest {
 	@Autowired UserRepository userRepository;
 	@Autowired CommunityPostRepository postRepository;
 	@Autowired CommunityCommentRepository commentRepository;
-	@Autowired CommunityReportRepository reportRepository;
 
 	/** 환자 2명, 환자와 연결되지 않은 보호자, 기타, 관리자(역할은 환자) */
 	String patient1;
@@ -75,23 +72,21 @@ class CommunityPostListControllerTest {
 	String other1;
 	String admin1;
 
+	CommunityTestApi api;
+
 	@BeforeEach
 	void setUp() throws Exception {
-		patient1 = signupAndLogin("patient1", "PATIENT");
-		patient2 = signupAndLogin("patient2", "PATIENT");
-		guardian1 = signupAndLogin("guard1", "GUARDIAN");
-		other1 = signupAndLogin("other1", "OTHER");
-		signup("admin1", "PATIENT");
-		jdbc.update("update users set authority = 'ADMIN' where username = ?", "admin1");
-		admin1 = login("admin1");
+		api = new CommunityTestApi(mockMvc, jdbc);
+		patient1 = api.signupAndLogin("patient1", "PATIENT");
+		patient2 = api.signupAndLogin("patient2", "PATIENT");
+		guardian1 = api.signupAndLogin("guard1", "GUARDIAN");
+		other1 = api.signupAndLogin("other1", "OTHER");
+		admin1 = api.signupAdminAndLogin("admin1");
 	}
 
 	@AfterEach
 	void cleanUp() {
-		reportRepository.deleteAllInBatch();
-		commentRepository.deleteAllInBatch();
-		postRepository.deleteAllInBatch();
-		userRepository.deleteAllInBatch();
+		api.deleteCommunityRowsAndUsers();
 	}
 
 	@Nested
@@ -663,27 +658,5 @@ class CommunityPostListControllerTest {
 			case "admin1" -> admin1;
 			default -> throw new IllegalArgumentException(who);
 		};
-	}
-
-	private String signupAndLogin(String username, String role) throws Exception {
-		signup(username, role);
-		return login(username);
-	}
-
-	private void signup(String username, String role) throws Exception {
-		String ibdType = role.equals("PATIENT") ? ", \"ibdType\": \"CROHNS_DISEASE\"" : "";
-		mockMvc.perform(post("/api/users/signup").contentType(MediaType.APPLICATION_JSON).content("""
-						{"username": "%s", "password": "password123", "nickname": "%s", "role": "%s"%s}
-						""".formatted(username, username, role, ibdType)))
-				.andExpect(status().isOk());
-	}
-
-	private String login(String username) throws Exception {
-		String body = mockMvc.perform(post("/api/users/login").contentType(MediaType.APPLICATION_JSON).content("""
-						{"username": "%s", "password": "password123"}
-						""".formatted(username)))
-				.andExpect(status().isOk())
-				.andReturn().getResponse().getContentAsString();
-		return "Bearer " + JsonPath.read(body, "$.data.accessToken");
 	}
 }
