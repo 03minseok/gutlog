@@ -171,7 +171,7 @@
       "브라우저 확인: 서로 다른 계정 3개로 신고하면 다른 계정에서 그 글이 사라지고, 작성자에게는 '숨겨진 글'로 보인다",
       "npm run lint, npm run build 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "C15",

@@ -13,6 +13,7 @@ import { AuthorLine } from './AuthorLine'
 import { countVisible, isPlaceholder } from './comments'
 import { COMMENT_MAX } from './constants'
 import { formatListTime } from './format'
+import { ReportSheet } from './ReportSheet'
 import { useRefetchOnVisible } from './useRefetchOnVisible'
 
 type ListState = { status: 'loading' } | { status: 'ready'; comments: CommunityComment[] } | { status: 'error'; message: string }
@@ -41,6 +42,8 @@ export function CommentSection({ postId, postHidden, onNotFound }: CommentSectio
   const [reloadKey, setReloadKey] = useState(0)
   const [editor, setEditor] = useState<Editor>(null)
   const [deleteId, setDeleteId] = useState<number | null>(null)
+  const [reportId, setReportId] = useState<number | null>(null)
+  const closeReport = useCallback(() => setReportId(null), [])
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // 아래 새 댓글 입력칸: 등록에 성공하면 key를 바꿔 비운다. (다시 받기만 할 때는 쓰던 글을 지키려고 바꾸지 않는다)
@@ -122,6 +125,7 @@ export function CommentSection({ postId, postHidden, onNotFound }: CommentSectio
       onReply={() => setEditor({ kind: 'reply', parentId: comment.id })}
       onEdit={() => setEditor({ kind: 'edit', commentId: comment.id })}
       onDelete={() => setDeleteId(comment.id)}
+      onReport={() => setReportId(comment.id)}
       onCancelEdit={() => setEditor(null)}
       onSubmitEdit={(content) => updateComment(comment.id, content)}
     />
@@ -186,6 +190,18 @@ export function CommentSection({ postId, postHidden, onNotFound }: CommentSectio
         onConfirm={deleteComment}
         onCancel={() => setDeleteId(null)}
       />
+      {reportId !== null && (
+        <ReportSheet
+          target={{ targetType: 'COMMENT', targetId: reportId }}
+          onClose={closeReport}
+          onReported={() => {
+            setReportId(null)
+            showToast('신고했어요')
+            // 이 신고로 숨겨졌을 수 있어 다시 받는다 (자리만 남거나 빠진다).
+            reload()
+          }}
+        />
+      )}
     </section>
   )
 }
@@ -198,12 +214,13 @@ interface CommentItemProps {
   onReply: () => void
   onEdit: () => void
   onDelete: () => void
+  onReport: () => void
   onCancelEdit: () => void
   onSubmitEdit: (content: string) => Promise<void>
 }
 
-/** 댓글 한 개: 작성자 줄 → (숨김 칩) 내용 → 동작(답글·수정·삭제). 자리만 남은 댓글은 문구만. */
-function CommentItem({ comment, isReply, postHidden, editing, onReply, onEdit, onDelete, onCancelEdit, onSubmitEdit }: CommentItemProps) {
+/** 댓글 한 개: 작성자 줄 → (숨김 칩) 내용 → 동작(답글·수정·삭제 / 남의 댓글은 오른쪽에 신고). 자리만 남은 댓글은 문구만. */
+function CommentItem({ comment, isReply, postHidden, editing, onReply, onEdit, onDelete, onReport, onCancelEdit, onSubmitEdit }: CommentItemProps) {
   if (isPlaceholder(comment)) {
     return <p className="py-2 text-body text-gray-500">{comment.deleted ? '삭제된 댓글입니다' : '숨겨진 댓글입니다'}</p>
   }
@@ -236,13 +253,17 @@ function CommentItem({ comment, isReply, postHidden, editing, onReply, onEdit, o
             </span>
           )}
           <p className="text-body whitespace-pre-wrap break-words text-ink">{comment.content}</p>
-          {(canReply || comment.mine) && (
-            <div className="-ml-2 flex items-center">
-              {canReply && <ActionButton onClick={onReply}>답글</ActionButton>}
-              {canEdit && <ActionButton onClick={onEdit}>수정</ActionButton>}
-              {comment.mine && <ActionButton onClick={onDelete}>삭제</ActionButton>}
-            </div>
-          )}
+          <div className="-ml-2 flex items-center">
+            {canReply && <ActionButton onClick={onReply}>답글</ActionButton>}
+            {canEdit && <ActionButton onClick={onEdit}>수정</ActionButton>}
+            {comment.mine && <ActionButton onClick={onDelete}>삭제</ActionButton>}
+            {/* 신고는 남의 댓글에만 (내 댓글은 400). 줄 오른쪽 끝에 떼어 둔다. */}
+            {!comment.mine && (
+              <span className="-mr-2 ml-auto">
+                <ActionButton onClick={onReport}>신고</ActionButton>
+              </span>
+            )}
+          </div>
         </>
       )}
     </div>

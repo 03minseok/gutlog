@@ -1,4 +1,4 @@
-import type { BoardType } from '../../api/community'
+import type { BoardType, ReportReason } from '../../api/community'
 
 /** 커뮤니티 게시판 선택 화면. 환자와 연결되지 않은 보호자도 들어온다(Q6). */
 export const COMMUNITY_PATH = '/community'
@@ -42,3 +42,15 @@ export const POST_RULES = {
 
 /** 댓글 길이 — 서버 CommentCreateRequest·CommentUpdateRequest와 같다 (1~1000자, 앞뒤 공백을 지운 뒤, D3) */
 export const COMMENT_MAX = 1000
+
+/** 신고 사유 (design.md 2장 enum ReportReason). "기타"일 때만 상세를 받는다 (D11). */
+export const REPORT_REASONS: readonly { value: ReportReason; title: string }[] = [
+  { value: 'ABUSE', title: '욕설·비방' },
+  { value: 'SPAM', title: '광고·도배' },
+  { value: 'MISINFORMATION', title: '잘못된 의료정보' },
+  { value: 'PRIVACY', title: '개인정보 노출' },
+  { value: 'OTHER', title: '기타' },
+]
+
+/** 신고 상세 길이 — 서버 ReportCreateRequest와 같다 (기타일 때 1~200자) */
+export const REPORT_DETAIL_MAX = 200

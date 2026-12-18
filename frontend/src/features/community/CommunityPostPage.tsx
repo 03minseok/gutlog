@@ -13,6 +13,7 @@ import { useToast } from '../../components/toast/ToastContext'
 import { PageHeader } from '../../components/headers'
 import { AuthorLine } from './AuthorLine'
 import { CommentSection } from './CommentSection'
+import { ReportSheet } from './ReportSheet'
 import type { PostLinkState } from './CommunityBoardPage'
 import type { PostFormLinkState } from './CommunityPostFormPage'
 import { BOARD_INFO, COMMUNITY_PATH, communityBoardPath, communityEditPostPath } from './constants'
@@ -30,6 +31,7 @@ type Loaded = { result: Result; board: BoardType | null }
  * - 404(지워졌거나 숨겨졌거나 읽을 수 없는 게시판)는 안내 후 게시판 목록으로 돌아간다 (6.9).
  *   보던 중 지워지거나 숨겨진 것은 앱으로 돌아올 때 다시 받아 알아챈다.
  * - 내 글이면 헤더 오른쪽에 수정·삭제(확인창). 숨겨진 내 글은 삭제만 (D8).
+ * - 남의 글이면 헤더 오른쪽에 신고(시트). 접수되면 글을 다시 받는다 (이 신고로 숨겨졌으면 404 → 찾을 수 없음).
  * - 뒤로: 목록에서 왔으면 history로(보던 페이지 그대로), 주소로 바로 왔으면 그 글의 게시판 목록(모르면 게시판 선택)으로.
  */
 export function CommunityPostPage() {
@@ -69,6 +71,8 @@ function PostView({ postId }: { postId: number | null }) {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [reportOpen, setReportOpen] = useState(false)
+  const closeReport = useCallback(() => setReportOpen(false), [])
 
   const refetch = useCallback(() => setReloadKey((k) => k + 1), [])
   useRefetchOnVisible(refetch)
@@ -99,7 +103,9 @@ function PostView({ postId }: { postId: number | null }) {
   }
 
   const editState: PostFormLinkState = { fromDetail: true }
-  const actions = post?.mine && (
+  const actions = post && !post.mine ? (
+    <IconButton icon="flag" label="글 신고" className="-mr-1 text-gray-700" onClick={() => setReportOpen(true)} aria-haspopup="dialog" />
+  ) : post?.mine && (
     <div className="-mr-1 flex items-center">
       {!post.hidden && (
         <IconButton
@@ -165,6 +171,18 @@ function PostView({ postId }: { postId: number | null }) {
         onConfirm={handleDelete}
         onCancel={() => setConfirmOpen(false)}
       />
+      {reportOpen && post && (
+        <ReportSheet
+          target={{ targetType: 'POST', targetId: post.id }}
+          onClose={closeReport}
+          onReported={() => {
+            setReportOpen(false)
+            showToast('신고했어요')
+            // 이 신고로 숨겨졌을 수 있다(대기 신고 3건). 다시 받아 404면 찾을 수 없음 화면이 된다.
+            refetch()
+          }}
+        />
+      )}
     </>
   )
 }
