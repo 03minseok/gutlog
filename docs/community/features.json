@@ -181,7 +181,7 @@
       "브라우저 확인: 일반 계정은 신고 관리 화면에 들어갈 수 없다",
       "npm run lint, npm run build 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "C16",

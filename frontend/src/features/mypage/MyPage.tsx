@@ -2,7 +2,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { Button } from '../../components/Button'
 import { ListGroup, MenuRow } from '../../components/ListGroup'
 import { TabHeader } from '../../components/headers'
-import { ADMIN_MEDICINES_PATH } from '../admin/constants'
+import { ADMIN_MEDICINES_PATH, ADMIN_REPORTS_PATH } from '../admin/constants'
 import { GUARDIAN_PATIENTS_PATH, MY_GUARDIAN_PATH } from '../guardian/paths'
 import { useMyMedicinesSheet } from '../medication/useMyMedicinesSheet'
 import { IBD_TYPE_OPTIONS, ROLE_OPTIONS } from '../user/constants'
@@ -37,6 +37,7 @@ export function MyPage() {
           {user?.role === 'PATIENT' && <MenuRow to={MY_GUARDIAN_PATH} icon="supervisor_account" label="보호자 연결" />}
           {user?.role === 'GUARDIAN' && <MenuRow to={GUARDIAN_PATIENTS_PATH} icon="supervisor_account" label="연결된 환자" />}
           {user?.authority === 'ADMIN' && <MenuRow to={ADMIN_MEDICINES_PATH} icon="admin_panel_settings" label="약 관리 (관리자)" />}
+          {user?.authority === 'ADMIN' && <MenuRow to={ADMIN_REPORTS_PATH} icon="flag" label="신고 관리 (관리자)" />}
         </ListGroup>
         <Button variant="outline" onClick={logout} className="w-full">
           로그아웃

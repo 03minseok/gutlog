@@ -4,6 +4,8 @@ import { GuestOnly, RequireAdmin, RequireAuth } from './auth/RequireAuth'
 import { ToastProvider } from './components/toast/ToastProvider'
 import { AdminMedicineFormPage } from './features/admin/AdminMedicineFormPage'
 import { AdminMedicinesPage } from './features/admin/AdminMedicinesPage'
+import { AdminReportsPage } from './features/admin/AdminReportsPage'
+import { ADMIN_REPORTS_PATH } from './features/admin/constants'
 import { BowelDetailPage } from './features/bowel/BowelDetailPage'
 import { BowelFormPage } from './features/bowel/BowelFormPage'
 import { CommunityBoardPage } from './features/community/CommunityBoardPage'
@@ -122,6 +124,7 @@ export default function App() {
                       <Route path="/admin/medicines" element={<AdminMedicinesPage />} />
                       <Route path="/admin/medicines/new" element={<AdminMedicineFormPage />} />
                       <Route path="/admin/medicines/:id/edit" element={<AdminMedicineFormPage />} />
+                      <Route path={ADMIN_REPORTS_PATH} element={<AdminReportsPage />} />
                     </Route>
                   </Route>
                 </Route>
