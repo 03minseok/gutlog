@@ -12,6 +12,7 @@ import { SkeletonCards } from '../../components/Skeleton'
 import { useToast } from '../../components/toast/ToastContext'
 import { PageHeader } from '../../components/headers'
 import { AuthorLine } from './AuthorLine'
+import { CommentSection } from './CommentSection'
 import type { PostLinkState } from './CommunityBoardPage'
 import type { PostFormLinkState } from './CommunityPostFormPage'
 import { BOARD_INFO, COMMUNITY_PATH, communityBoardPath, communityEditPostPath } from './constants'
@@ -151,6 +152,7 @@ function PostView({ postId }: { postId: number | null }) {
               </header>
               <p className="border-t border-gray-200 pt-3 text-body whitespace-pre-wrap break-words text-ink">{post.content}</p>
             </article>
+            <CommentSection postId={post.id} postHidden={post.hidden} onNotFound={refetch} />
           </>
         )}
       </div>

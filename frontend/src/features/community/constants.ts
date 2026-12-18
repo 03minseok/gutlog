@@ -39,3 +39,6 @@ export const POST_RULES = {
   title: { max: 100, name: '제목' },
   content: { max: 5000, name: '내용' },
 } as const
+
+/** 댓글 길이 — 서버 CommentCreateRequest·CommentUpdateRequest와 같다 (1~1000자, 앞뒤 공백을 지운 뒤, D3) */
+export const COMMENT_MAX = 1000

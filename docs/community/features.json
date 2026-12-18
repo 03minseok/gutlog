@@ -160,7 +160,7 @@
       "브라우저 확인: 댓글을 쓰거나 지우면 글 목록의 댓글 수가 바뀐다",
       "npm run lint, npm run build 통과"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "id": "C14",
