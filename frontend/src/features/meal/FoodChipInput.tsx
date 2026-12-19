@@ -1,6 +1,8 @@
 import { useId, useRef, useState, type KeyboardEvent } from 'react'
+import { Chip } from '../../components/Chip'
 import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
+import { controlBox } from '../../components/controlBox'
 
 interface FoodChipInputProps {
   label: string
@@ -108,13 +110,7 @@ export function FoodChipInput({
       </label>
       <div
         onClick={() => inputRef.current?.focus()}
-        className={
-          'flex min-h-12 cursor-text flex-wrap items-center gap-1.5 rounded-input border-[1.5px] bg-white px-2 py-1 ' +
-          'transition-[border-color,box-shadow] focus-within:ring-[3px] ' +
-          (error
-            ? 'border-error focus-within:ring-error-bg'
-            : 'border-gray-400 focus-within:border-sky-700 focus-within:ring-sky-100')
-        }
+        className={`flex min-h-12 cursor-text flex-wrap items-center gap-1.5 px-2 py-1 ${controlBox(error !== null)}`}
       >
         <ul className="contents" aria-label="입력한 음식">
           {foods.map((food, index) => (
@@ -176,16 +172,9 @@ export function FoodChipInput({
           <ul className="flex flex-wrap gap-2" aria-label="자주 먹은 음식">
             {suggestions.map((name) => (
               <li key={name} className="max-w-full">
-                <button
-                  type="button"
-                  onMouseDown={(e) => e.preventDefault()}
-                  onClick={() => select(name)}
-                  aria-label={`${name} 추가`}
-                  className="flex min-h-11 max-w-full items-center gap-1 rounded-full border border-gray-300 bg-white pr-3.5 pl-2.5 text-body text-ink hover:border-gray-400"
-                >
-                  <Icon name="add" size={16} className="flex-none text-gray-500" />
+                <Chip onMouseDown={(e) => e.preventDefault()} onClick={() => select(name)} aria-label={`${name} 추가`}>
                   <span className="truncate">{name}</span>
-                </button>
+                </Chip>
               </li>
             ))}
           </ul>
@@ -193,7 +182,7 @@ export function FoodChipInput({
       )}
 
       {/* 후보 목록: 아래 내용을 밀어내며 펼친다. (스크롤 영역에 잘리거나 키보드에 가리지 않게) */}
-      <div hidden={!open} className="overflow-hidden rounded-input border border-gray-200 bg-white py-1">
+      <div hidden={!open} className="overflow-hidden rounded-control border border-gray-200 bg-white py-1">
         <ul id={listId} role="listbox" aria-label="음식 추천">
           {open &&
             suggestions.map((name, index) => (

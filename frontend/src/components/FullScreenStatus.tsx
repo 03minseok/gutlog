@@ -1,5 +1,4 @@
-import { FieldHint } from './FieldHint'
-import { Icon } from './Icon'
+import { ErrorRow } from './ErrorRow'
 
 interface FullScreenStatusProps {
   /** 없으면 "불러오는 중" */
@@ -15,19 +14,7 @@ export function FullScreenStatus({ error = null, onRetry }: FullScreenStatusProp
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col justify-center bg-gray-50 px-4">
       {error ? (
-        <div className="flex min-h-14 items-center justify-between gap-2 rounded-card border border-error-border bg-error-bg py-1.5 pr-1.5 pl-4">
-          <FieldHint tone="error">{error}</FieldHint>
-          {onRetry && (
-            <button
-              type="button"
-              onClick={onRetry}
-              className="flex h-11 flex-none items-center gap-1 rounded-input px-3 text-label font-semibold text-ink hover:bg-white/70"
-            >
-              <Icon name="refresh" size={18} />
-              다시 시도
-            </button>
-          )}
-        </div>
+        <ErrorRow message={error} onRetry={onRetry} />
       ) : (
         <p role="status" className="text-center text-body text-gray-500">
           불러오는 중…

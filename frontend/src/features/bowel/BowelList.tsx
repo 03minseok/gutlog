@@ -1,11 +1,13 @@
 import { Link } from 'react-router'
 import type { Bowel } from '../../api/bowel'
+import { EmptyState } from '../../components/EmptyState'
+import { StatusChip } from '../../components/StatusChip'
 import { Icon } from '../../components/Icon'
 import { useRecordFormLinkState } from '../../components/recordForm'
 import { splitDateTime } from '../../lib/date'
 import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
 import { useRecordApi } from '../guardian/RecordOwnerContext'
-import { AddRecordLink, EmptyWithLink, RecordSection } from '../record/RecordSection'
+import { AddRecordLink, RecordSection } from '../record/RecordSection'
 import { useDayRecords } from '../record/useDayRecords'
 import { BleedingBadge } from './BleedingBadge'
 import { bristolLabel, painLevelInfo } from './constants'
@@ -25,7 +27,7 @@ export function BowelList({ date, canEdit = true }: { date: string; canEdit?: bo
       icon="waves"
       panel="bg-bowel-bg"
       iconColor="text-bowel"
-      emptyMessage={<EmptyWithLink message="이 날의 배변 기록이 없어요" to={canEdit ? `/record/bowel/new?date=${date}` : null} label="배변 기록하기" />}
+      emptyMessage={<EmptyState message="이 날의 배변 기록이 없어요" to={canEdit ? `/record/bowel/new?date=${date}` : null} label="배변 기록하기" />}
       state={state}
       onRetry={reload}
       badge={bleedingCount > 0 && <BleedingBadge label={`혈변 ${bleedingCount}회`} />}
@@ -60,9 +62,9 @@ export function BowelCard({ bowel, readOnly = false }: { bowel: Bowel; readOnly?
         <span className="text-body">{condition}</span>
         <div className="flex flex-wrap items-center gap-1.5">
           {bowel.bleeding && <BleedingBadge label="혈변 있음" onTint />}
-          <span className={`rounded-full px-2 py-0.5 text-label font-medium ${bowel.bleeding ? 'bg-white' : 'bg-gray-100'} ${pain.color}`}>
+          <StatusChip onTint={bowel.bleeding}>
             통증 {bowel.painLevel} · {pain.label}
-          </span>
+          </StatusChip>
           {bowel.writtenByGuardian && <GuardianWrittenBadge onTint={bowel.bleeding} />}
         </div>
         {bowel.memo && (

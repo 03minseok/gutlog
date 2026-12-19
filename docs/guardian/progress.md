@@ -408,7 +408,7 @@
 - 시작 전 `./gradlew test --rerun` 통과를 확인했다. (759개)
 - 기존 테스트 5개(`BowelControllerTest`, `MealControllerTest`, `SleepControllerTest`, `WeightControllerTest`, `AdminMedicineControllerTest`)의 가입 역할을 `GUARDIAN`에서 `PATIENT`(+`ibdType: CROHNS_DISEASE`)로 바꾸고, 이 5개 클래스(89개)가 그대로 통과하는 것을 확인했다.
 - 계획을 개발자에게 확인받고 뼈대를 만들었다.
-  - `GuardianOwnRecordInterceptor`(`domain/guardian/interceptor`): `SecurityContext`의 userId로 `GuardianAccessChecker.checkOwnRecordAccess`를 부른다. 여기서 던진 `BusinessException`은 `GlobalExceptionHandler`가 공통 응답으로 바꾼다.
+  - `GuardianOwnRecordInterceptor`(`domain/guardian/access/interceptor`): `SecurityContext`의 userId로 `GuardianAccessChecker.checkOwnRecordAccess`를 부른다. 여기서 던진 `BusinessException`은 `GlobalExceptionHandler`가 공통 응답으로 바꾼다.
   - `WebConfig`(`global/config`): 인터셉터를 `/api/record/**`, `/api/my-medicines`, `/api/my-medicines/**`에 등록했다. 약 검색 `/api/medicines`, `/api/users/**`, `/api/guardian/**`, `/api/admin/**`는 대상이 아니다.
   - `GuardianAccessChecker.checkOwnRecordAccess(Long userId)` (본문은 TODO), 판단에 쓸 `UserRepository`를 주입했다.
 - 테스트 91개를 작성했다.
@@ -466,8 +466,8 @@
 **한 일**
 - 시작 전 `./gradlew test --rerun` 통과를 확인했다. (850개)
 - 계획을 개발자에게 확인받고 뼈대를 만들었다.
-  - `GuardianMealController`(`domain/guardian/controller`): `/api/guardian/patients/{patientId}/record/meal`에 기간 조회·단건 조회·등록·수정·삭제·`/foods` 6개. 요청·응답 DTO는 기존 `MealCreateRequest`, `MealResponse`, `FoodResponse`를 그대로 쓴다.
-  - `GuardianMealService`(`domain/guardian/service`): 메서드 6개 본문은 TODO. `GuardianAccessChecker`, `MealRecordService`, `FoodService`를 주입했다. 클래스는 `@Transactional(readOnly = true)`, 등록·수정·삭제는 `@Transactional`이다. (읽기 전용 트랜잭션 안에서 기존 서비스의 쓰기를 부르면 그 트랜잭션에 합류해 저장이 반영되지 않으므로 쓰기 메서드는 읽기 전용이 아니어야 한다)
+  - `GuardianMealController`(`domain/guardian/meal/controller`): `/api/guardian/patients/{patientId}/record/meal`에 기간 조회·단건 조회·등록·수정·삭제·`/foods` 6개. 요청·응답 DTO는 기존 `MealCreateRequest`, `MealResponse`, `FoodResponse`를 그대로 쓴다.
+  - `GuardianMealService`(`domain/guardian/meal/service`): 메서드 6개 본문은 TODO. `GuardianAccessChecker`, `MealRecordService`, `FoodService`를 주입했다. 클래스는 `@Transactional(readOnly = true)`, 등록·수정·삭제는 `@Transactional`이다. (읽기 전용 트랜잭션 안에서 기존 서비스의 쓰기를 부르면 그 트랜잭션에 합류해 저장이 반영되지 않으므로 쓰기 메서드는 읽기 전용이 아니어야 한다)
 - `GuardianMealTest`(76)를 작성했다.
   - 공개 범위별: 비공개는 6개 모두 404·G007·`data` null이고 DB(meal_record, food, meal_food) 그대로. 보기만은 조회 2개만 200, 쓰기 3개와 음식 목록은 404. 수정 가능은 6개 모두 200. 다른 종류만 열면 식사는 여전히 막힌다.
   - 조회: 기간 조회 응답이 환자 본인 API 응답과 같다, 기간 밖 제외, 단건의 음식·작성자 표시, `from > to`는 400, 없는 id·환자2의 식사 id는 기존 식사 404 문구, 환자2 경로에서는 환자2 식사만.
@@ -525,8 +525,8 @@
 **한 일**
 - 시작 전 `./gradlew test --rerun` 통과를 확인했다. (926개)
 - 계획을 개발자에게 확인받고 G10과 같은 구조로 뼈대를 만들었다.
-  - `GuardianBowelController`(`domain/guardian/controller`): `/api/guardian/patients/{patientId}/record/bowel`에 기간 조회·단건 조회·등록·수정·삭제 5개. 요청·응답 DTO는 기존 `BowelCreateRequest`, `BowelResponse`를 그대로 쓴다.
-  - `GuardianBowelService`(`domain/guardian/service`): 메서드 5개 본문은 TODO. `GuardianAccessChecker`, `BowelService`를 주입했다. 클래스는 `@Transactional(readOnly = true)`, 등록·수정·삭제는 `@Transactional`이다.
+  - `GuardianBowelController`(`domain/guardian/bowel/controller`): `/api/guardian/patients/{patientId}/record/bowel`에 기간 조회·단건 조회·등록·수정·삭제 5개. 요청·응답 DTO는 기존 `BowelCreateRequest`, `BowelResponse`를 그대로 쓴다.
+  - `GuardianBowelService`(`domain/guardian/bowel/service`): 메서드 5개 본문은 TODO. `GuardianAccessChecker`, `BowelService`를 주입했다. 클래스는 `@Transactional(readOnly = true)`, 등록·수정·삭제는 `@Transactional`이다.
 - `GuardianBowelTest`(63)를 작성했다.
   - 공개 범위별: 비공개는 5개 모두 404·G007·`data` null이고 `bowel_record` 그대로. 보기만은 조회 2개만 200, 쓰기 3개는 404이고 DB 그대로. 수정 가능은 5개 모두 200. 다른 종류만 열면 배변은 여전히 막힌다.
   - 조회: 기간 조회·단건 조회 응답이 환자 본인 API 응답과 같다, 시각 순·`from`/`to` 포함·기간 밖 제외, `from > to`는 400, 없는 id·환자2의 기록 id는 기존 배변 404 문구, 환자2 경로에서는 환자2 기록만.
@@ -577,8 +577,8 @@
 **한 일**
 - 시작 전 `./gradlew test --rerun` 통과를 확인했다. (989개)
 - 계획을 개발자에게 확인받고 G10·G11과 같은 구조로 뼈대를 만들었다.
-  - `GuardianWeightController`, `GuardianSleepController`(`domain/guardian/controller`): `/api/guardian/patients/{patientId}/record/weight`, `/record/sleep`에 기간 조회(`GET ?from&to`)·등록·수정(`PUT /{date}`)·삭제(`DELETE /{date}`) 3개씩. 요청·응답 DTO는 기존 `WeightRequest`·`WeightResponse`, `SleepRequest`·`SleepResponse`를 그대로 쓴다.
-  - `GuardianWeightService`, `GuardianSleepService`(`domain/guardian/service`): 메서드 3개씩 본문은 TODO. `GuardianAccessChecker`와 기존 `WeightService`·`SleepService`를 주입했다. 클래스는 `@Transactional(readOnly = true)`, 저장·삭제는 `@Transactional`이다.
+  - `GuardianWeightController`, `GuardianSleepController`(`domain/guardian/weight/controller`, `domain/guardian/sleep/controller`): `/api/guardian/patients/{patientId}/record/weight`, `/record/sleep`에 기간 조회(`GET ?from&to`)·등록·수정(`PUT /{date}`)·삭제(`DELETE /{date}`) 3개씩. 요청·응답 DTO는 기존 `WeightRequest`·`WeightResponse`, `SleepRequest`·`SleepResponse`를 그대로 쓴다.
+  - `GuardianWeightService`, `GuardianSleepService`(`domain/guardian/weight/service`, `domain/guardian/sleep/service`): 메서드 3개씩 본문은 TODO. `GuardianAccessChecker`와 기존 `WeightService`·`SleepService`를 주입했다. 클래스는 `@Transactional(readOnly = true)`, 저장·삭제는 `@Transactional`이다.
 - `GuardianWeightTest`(52), `GuardianSleepTest`(52)를 작성했다. 두 파일은 같은 구조이고 값과 검증 문구만 다르다.
   - 공개 범위별: 비공개는 3개 모두 404·G007·`data` null이고 DB 그대로. 보기만은 기간 조회만 200, 저장·삭제는 404이고 DB 그대로. 수정 가능은 3개 모두 200. 다른 종류만 수정 가능으로 열면 여전히 막힌다.
   - 조회: 환자 본인 API 응답과 같다, 날짜순·`from`/`to` 포함·기간 밖 제외, `from > to`는 400, 환자2 경로에서는 환자2 기록만.
@@ -614,8 +614,8 @@
 **한 일**
 - 시작 전 `./gradlew test --rerun` 통과를 확인했다. (1097개)
 - 계획을 개발자에게 확인받고 G10~G12와 같은 구조로 뼈대를 만들었다.
-  - `GuardianMedicationController`(`domain/guardian/controller`): `/api/guardian/patients/{patientId}/record/medication`에 날짜별 조회(`GET /daily?date`)·기간 조회(`GET ?from&to`)·체크 토글(`POST /{userMedicineId}/{takenDate}/{doseNumber}/toggle`) 3개. 응답 DTO는 기존 `DailyMedicationResponse`, `MedicationLogResponse`, `MedicationToggleResponse`를 그대로 쓴다.
-  - `GuardianMedicationService`(`domain/guardian/service`): 메서드 3개 본문은 TODO. `GuardianAccessChecker`, `MedicationLogService`를 주입했다. 클래스는 `@Transactional(readOnly = true)`, 토글은 `@Transactional`이다.
+  - `GuardianMedicationController`(`domain/guardian/medication/controller`): `/api/guardian/patients/{patientId}/record/medication`에 날짜별 조회(`GET /daily?date`)·기간 조회(`GET ?from&to`)·체크 토글(`POST /{userMedicineId}/{takenDate}/{doseNumber}/toggle`) 3개. 응답 DTO는 기존 `DailyMedicationResponse`, `MedicationLogResponse`, `MedicationToggleResponse`를 그대로 쓴다.
+  - `GuardianMedicationService`(`domain/guardian/medication/service`): 메서드 3개 본문은 TODO. `GuardianAccessChecker`, `MedicationLogService`를 주입했다. 클래스는 `@Transactional(readOnly = true)`, 토글은 `@Transactional`이다.
 - `GuardianMedicationTest`(59)를 작성했다. 환자1은 펜타사 하루 2회, 환자2는 펜타사 하루 1회이고, 일정 시작일을 7일 전으로 당겨 지난 날짜도 체크할 수 있게 했다. 오늘 1회차는 두 환자 모두 본인이 체크해 둔다.
   - 공개 범위별: 비공개는 3개 모두 404·G007이고 `medication_log` 그대로. 보기만은 조회 2개만 200, 토글(체크·취소 모두)은 404이고 DB 그대로. 수정 가능은 3개 모두 200. 다른 종류만 열면 복약은 여전히 막힌다.
   - 조회: 날짜별·기간 응답이 환자 본인 API 응답과 같다, 기간은 날짜순·`from`/`to` 포함·기간 밖과 취소한 기록 제외, 지난 날짜의 날짜별 조회, `from > to`는 400, 환자2 경로에서는 환자2의 약·기록만.
@@ -668,8 +668,8 @@
 **한 일**
 - 시작 전 `./gradlew test --rerun` 통과를 확인했다. (1159개)
 - 계획을 개발자에게 확인받고 G10~G13과 같은 구조로 뼈대를 만들었다.
-  - `GuardianUserMedicineController`(`domain/guardian/controller`): `/api/guardian/patients/{patientId}/medicines`에 목록(`GET`)·등록(`POST`)·수정(`PUT /{userMedicineId}`)·중단(`DELETE /{userMedicineId}`) 4개. 요청·응답 DTO는 기존 `UserMedicineCreateRequest`, `UserMedicineUpdateRequest`, `UserMedicineResponse`를 그대로 쓴다.
-  - `GuardianUserMedicineService`(`domain/guardian/service`): 메서드 4개 본문은 TODO. `GuardianAccessChecker`, `UserMedicineService`를 주입했다. 클래스는 `@Transactional(readOnly = true)`, 등록·수정·중단은 `@Transactional`이다.
+  - `GuardianUserMedicineController`(`domain/guardian/medication/controller`): `/api/guardian/patients/{patientId}/medicines`에 목록(`GET`)·등록(`POST`)·수정(`PUT /{userMedicineId}`)·중단(`DELETE /{userMedicineId}`) 4개. 요청·응답 DTO는 기존 `UserMedicineCreateRequest`, `UserMedicineUpdateRequest`, `UserMedicineResponse`를 그대로 쓴다.
+  - `GuardianUserMedicineService`(`domain/guardian/medication/service`): 메서드 4개 본문은 TODO. `GuardianAccessChecker`, `UserMedicineService`를 주입했다. 클래스는 `@Transactional(readOnly = true)`, 등록·수정·중단은 `@Transactional`이다.
   - 잠금 조회: `UserMedicineRepository.findByIdForUpdate` (`@Lock(PESSIMISTIC_WRITE)` + `@Query`, 끊은 약도 찾는다). 등록에 쓸 `UserRepository.findByIdForUpdate`는 G04에서 만든 것을 쓴다.
 - `GuardianUserMedicineTest`(73)를 작성했다. 환자1은 펜타사 하루 2회, 환자2는 펜타사 하루 1회이고, 일정 시작일을 7일 전으로 당겨 수정하면 "닫고 새로 만들기" 경로를 탄다.
   - 공개 범위별: 비공개는 4개 모두 404·G007이고 `user_medicine`·`medication_schedule` 그대로. 보기만은 목록만 200, 등록·수정·중단은 404이고 DB 그대로. 수정 가능은 4개 모두 200. 다른 종류만 열면 여전히 막힌다.

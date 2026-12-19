@@ -3,8 +3,8 @@ import { Navigate, useNavigate } from 'react-router'
 import { myGuardianApi, type InviteCode, type MyGuardian } from '../../api/guardian'
 import { messageOf } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
-import { FieldHint } from '../../components/FieldHint'
-import { Icon } from '../../components/Icon'
+import { ErrorRow } from '../../components/ErrorRow'
+import { PageHeader } from '../../components/headers'
 import { useToast } from '../../components/toast/ToastContext'
 import { ConnectedGuardianSection } from './ConnectedGuardianSection'
 import { GuardianAccessSection } from './GuardianAccessSection'
@@ -84,39 +84,19 @@ export function MyGuardianPage() {
 
   return (
     <div className="flex flex-col">
-      <header className="flex h-13 items-center gap-1 px-1.5">
-        <button
-          type="button"
-          onClick={() => navigate('/mypage')}
-          aria-label="마이페이지로 돌아가기"
-          className="flex h-11 w-11 items-center justify-center rounded-input text-ink hover:bg-gray-100"
-        >
-          <Icon name="arrow_back_ios_new" size={20} />
-        </button>
-        <h1 className="text-section font-bold">보호자 연결</h1>
-      </header>
+      <PageHeader title="보호자 연결" onBack={() => navigate('/mypage')} backLabel="마이페이지로 돌아가기" />
 
       <div className="flex flex-col gap-4 px-4 pt-1 pb-6">
         {state.status === 'loading' && (
           <div role="status" aria-label="불러오는 중" className="flex flex-col gap-3 rounded-card border border-gray-200 bg-white p-4">
-            <span className="h-5 w-24 animate-pulse rounded-input bg-gray-100" />
-            <span className="h-20 animate-pulse rounded-tile bg-gray-100" />
-            <span className="h-12 animate-pulse rounded-btn bg-gray-100" />
+            <span className="h-5 w-24 animate-pulse rounded-control bg-gray-100" />
+            <span className="h-20 animate-pulse rounded-control bg-gray-100" />
+            <span className="h-12 animate-pulse rounded-control bg-gray-100" />
           </div>
         )}
 
         {state.status === 'error' && (
-          <div className="flex min-h-14 items-center justify-between gap-2 rounded-card border border-error-border bg-error-bg py-1.5 pr-1.5 pl-4">
-            <FieldHint tone="error">{state.message}</FieldHint>
-            <button
-              type="button"
-              onClick={reload}
-              className="flex h-11 flex-none items-center gap-1 rounded-input px-3 text-label font-semibold text-ink hover:bg-white/70"
-            >
-              <Icon name="refresh" size={18} />
-              다시 시도
-            </button>
-          </div>
+          <ErrorRow message={state.message} onRetry={reload} />
         )}
 
         {state.status === 'ready' &&

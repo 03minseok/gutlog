@@ -3,7 +3,9 @@ import { Link, useNavigate } from 'react-router'
 import { adminMedicineApi, type Medicine } from '../../api/medication'
 import { messageOf } from '../../api/types'
 import { FieldHint } from '../../components/FieldHint'
+import { StatusChip } from '../../components/StatusChip'
 import { Icon } from '../../components/Icon'
+import { InputBox } from '../../components/InputBox'
 import { FormLoadStatus, RecordFormScreen } from '../../components/RecordFormScreen'
 import { SegmentedControl } from '../../components/SegmentedControl'
 import { CATEGORY_LABEL, medicineTitle } from '../medication/constants'
@@ -72,16 +74,13 @@ export function AdminMedicinesPage() {
       ) : (
         <>
           <div className="flex flex-none flex-col gap-3 border-b border-gray-100 px-4 py-3">
-            <div className="flex h-11 items-center gap-2 rounded-input border-[1.5px] border-gray-400 px-3.5 focus-within:border-sky-700 focus-within:ring-[3px] focus-within:ring-sky-100">
-              <Icon name="search" size={20} className="text-gray-500" />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                aria-label="성분명이나 제품명으로 찾기"
-                placeholder="성분명이나 제품명"
-                className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none"
-              />
-            </div>
+            <InputBox
+              lead="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              aria-label="성분명이나 제품명으로 찾기"
+              placeholder="성분명이나 제품명"
+            />
             <SegmentedControl label="상태" options={FILTER_OPTIONS} value={filter} onChange={setFilter} />
             {error && <FieldHint tone="error">{error}</FieldHint>}
           </div>
@@ -99,7 +98,7 @@ export function AdminMedicinesPage() {
                         {medicineTitle(medicine)}
                       </span>
                       {!medicine.active && (
-                        <span className="flex-none rounded-full bg-gray-100 px-2 py-0.5 text-caption font-semibold text-gray-500">비활성</span>
+                        <StatusChip>비활성</StatusChip>
                       )}
                     </span>
                     <span className="truncate text-label text-gray-500">
@@ -111,8 +110,8 @@ export function AdminMedicinesPage() {
                     onClick={() => toggleActive(medicine)}
                     disabled={pendingId !== null}
                     className={
-                      'h-11 flex-none rounded-input px-3 text-label font-semibold transition-colors disabled:opacity-50 ' +
-                      (medicine.active ? 'bg-gray-100 text-gray-700 hover:bg-gray-150' : 'bg-sky-50 text-sky-700 hover:bg-sky-100')
+                      'h-11 flex-none rounded-control px-3 text-label font-semibold transition-colors disabled:opacity-50 ' +
+                      (medicine.active ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-sky-50 text-sky-700 hover:bg-sky-100')
                     }
                   >
                     {pendingId === medicine.id ? '바꾸는 중…' : medicine.active ? '비활성화' : '활성화'}
@@ -125,7 +124,7 @@ export function AdminMedicinesPage() {
           <div className="flex flex-none border-t border-gray-100 px-4 pt-3 pb-8">
             <Link
               to={`${ADMIN_MEDICINES_PATH}/new`}
-              className="flex h-12 w-full items-center justify-center gap-1.5 rounded-btn bg-ink text-section font-semibold text-white hover:bg-ink-hover active:bg-ink-pressed"
+              className="flex h-12 w-full items-center justify-center gap-1.5 rounded-control bg-ink text-section font-semibold text-white hover:bg-ink-hover active:bg-ink-pressed"
             >
               <Icon name="add" size={22} />약 추가
             </Link>

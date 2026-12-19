@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { Icon } from './Icon'
+import { SheetHeader } from './headers'
 
 interface BottomSheetProps {
   title: string
@@ -40,22 +40,9 @@ export function BottomSheet({ title, onClose, children }: BottomSheetProps) {
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full max-w-[430px] flex-col rounded-t-sheet bg-gray-50 shadow-toast motion-safe:animate-sheet-up"
+        className="flex max-h-[88dvh] w-full max-w-[430px] flex-col rounded-t-sheet bg-gray-50 shadow-float motion-safe:animate-sheet-up"
       >
-        <header className="flex h-14 flex-none items-center justify-between pr-2 pl-5">
-          <h2 id={titleId} className="text-section font-bold">
-            {title}
-          </h2>
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            aria-label="닫기"
-            className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100"
-          >
-            <Icon name="close" size={22} />
-          </button>
-        </header>
+        <SheetHeader title={title} titleId={titleId} onClose={onClose} closeRef={closeRef} />
         <div className="overflow-y-auto overscroll-contain px-4 pb-[max(24px,env(safe-area-inset-bottom))]">{children}</div>
       </div>
     </div>

@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { UserMedicine } from '../../api/medication'
 import { messageOf } from '../../api/types'
+import { EmptyState } from '../../components/EmptyState'
+import { ErrorRow } from '../../components/ErrorRow'
 import { FieldHint } from '../../components/FieldHint'
+import { PageHeader } from '../../components/headers'
 import { Icon } from '../../components/Icon'
 import { useRecordFormLinkState } from '../../components/recordForm'
 import { GuardianWrittenBadge } from '../guardian/GuardianWrittenBadge'
@@ -21,17 +24,7 @@ export function MyMedicinesPage() {
   const title = useMedicinesManageLabel()
   return (
     <div className="flex flex-col">
-      <header className="flex h-13 items-center gap-1 px-1.5">
-        <button
-          type="button"
-          onClick={() => navigate('/record')}
-          aria-label="기록으로 돌아가기"
-          className="flex h-11 w-11 items-center justify-center rounded-input text-ink hover:bg-gray-100"
-        >
-          <Icon name="arrow_back_ios_new" size={20} />
-        </button>
-        <h1 className="text-section font-bold">{title}</h1>
-      </header>
+      <PageHeader title={title} onBack={() => navigate('/record')} backLabel="기록으로 돌아가기" />
       <div className="px-4 pt-1 pb-6">
         <MyMedicinesList />
       </div>
@@ -73,31 +66,21 @@ export function MyMedicinesList() {
         <div role="status" aria-label="불러오는 중" className="flex flex-col gap-2">
           {[0, 1].map((i) => (
             <div key={i} className="flex h-16 items-center gap-3 rounded-card border border-gray-200 bg-white px-4">
-              <span className="h-9 w-9 animate-pulse rounded-input bg-gray-100" />
-              <span className="h-4 flex-1 animate-pulse rounded-input bg-gray-100" />
+              <span className="h-9 w-9 animate-pulse rounded-control bg-gray-100" />
+              <span className="h-4 flex-1 animate-pulse rounded-control bg-gray-100" />
             </div>
           ))}
         </div>
       )}
 
       {state.status === 'error' && (
-        <div className="flex min-h-14 items-center justify-between gap-2 rounded-card border border-error-border bg-error-bg py-1.5 pr-1.5 pl-4">
-          <FieldHint tone="error">{state.message}</FieldHint>
-          <button
-            type="button"
-            onClick={retry}
-            className="flex h-11 flex-none items-center gap-1 rounded-input px-3 text-label font-semibold text-ink hover:bg-white/70"
-          >
-            <Icon name="refresh" size={18} />
-            다시 시도
-          </button>
-        </div>
+        <ErrorRow message={state.message} onRetry={retry} />
       )}
 
       {state.status === 'ready' && (
         <section className="flex flex-col gap-3" aria-labelledby="my-medicines-title">
           <div className="flex items-center gap-2 px-1">
-            <span className="flex h-7 w-7 items-center justify-center rounded-[8px] bg-med-bg text-med">
+            <span className="flex h-7 w-7 items-center justify-center rounded-inner bg-med-bg text-med">
               <Icon name="medication" size={16} />
             </span>
             <h2 id="my-medicines-title" className="text-section font-bold">
@@ -107,9 +90,7 @@ export function MyMedicinesList() {
           </div>
 
           {state.items.length === 0 ? (
-            <div className="rounded-card border border-dashed border-gray-300 px-4 py-6 text-center text-body text-gray-500">
-              아직 등록한 약이 없어요
-            </div>
+            <EmptyState message="아직 등록한 약이 없어요" />
           ) : (
             <ul className="flex flex-col gap-2">
               {state.items.map((item) => (
@@ -127,7 +108,7 @@ export function MyMedicinesList() {
           <Link
             to={`${MY_MEDICINES_PATH}/new`}
             state={formLinkState}
-            className="flex h-12 w-full items-center justify-center gap-1.5 rounded-btn bg-ink text-section font-semibold text-white hover:bg-ink-hover active:bg-ink-pressed"
+            className="flex h-12 w-full items-center justify-center gap-1.5 rounded-control bg-ink text-section font-semibold text-white hover:bg-ink-hover active:bg-ink-pressed"
           >
             <Icon name="add" size={20} />약 등록
           </Link>

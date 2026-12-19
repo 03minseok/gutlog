@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Link, Navigate, useNavigate } from 'react-router'
 import { guardianApi } from '../../api/guardian'
 import { messageOf } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
@@ -7,8 +7,11 @@ import { Button } from '../../components/Button'
 import { FieldHint } from '../../components/FieldHint'
 import { FullScreenStatus } from '../../components/FullScreenStatus'
 import { Icon } from '../../components/Icon'
-import { TextInput } from '../../components/TextInput'
+import { Field } from '../../components/Field'
+import { InputBox } from '../../components/InputBox'
+import { NoticeBox } from '../../components/NoticeBox'
 import { useToast } from '../../components/toast/ToastContext'
+import { COMMUNITY_PATH } from '../community/constants'
 import { useRecordOwner } from './RecordOwnerContext'
 
 const CODE_LENGTH = 6
@@ -68,13 +71,13 @@ export function GuardianConnectPage() {
           type="button"
           onClick={() => navigate('/')}
           aria-label="홈으로 돌아가기"
-          className="-mt-12 -ml-3 flex h-11 w-11 items-center justify-center rounded-input text-ink hover:bg-gray-100"
+          className="-mt-12 -ml-3 flex h-11 w-11 items-center justify-center rounded-control text-ink hover:bg-gray-100"
         >
           <Icon name="arrow_back_ios_new" size={20} />
         </button>
       )}
       <div className="flex flex-col gap-4">
-        <div aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-sky-100 text-sky-700">
+        <div aria-hidden="true" className="flex h-12 w-12 items-center justify-center rounded-control bg-sky-100 text-sky-700">
           <Icon name="supervisor_account" size={26} />
         </div>
         <div className="flex flex-col gap-1">
@@ -86,8 +89,8 @@ export function GuardianConnectPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
-        <TextInput
-          label="초대 코드"
+        <Field label="초대 코드">
+          <InputBox
           value={code}
           onChange={(e) => {
             setCode(normalizeCode(e.target.value))
@@ -99,21 +102,26 @@ export function GuardianConnectPage() {
           autoCapitalize="characters"
           autoCorrect="off"
           spellCheck={false}
-          className="font-semibold tracking-widest tabular-nums"
-        />
-        {error && (
-          <div className="rounded-input border border-error-border bg-error-bg px-3 py-2.5">
-            <FieldHint tone="error">{error}</FieldHint>
-          </div>
-        )}
+          inputClassName="font-semibold tracking-widest tabular-nums"
+          />
+        </Field>
+        {error && <NoticeBox>{error}</NoticeBox>}
         <Button type="submit" disabled={!complete || submitting} className="mt-2">
           {submitting ? '연결하는 중…' : complete ? '연결하기' : `코드 ${CODE_LENGTH}자리를 입력하세요`}
         </Button>
         <FieldHint>코드는 환자가 받은 뒤 10분 동안 쓸 수 있어요. 3번 틀리면 1분 동안 입력할 수 없어요.</FieldHint>
       </form>
 
-      <div className="mt-auto flex justify-center">
-        <button type="button" onClick={logout} className="h-11 rounded-input px-3 text-body font-semibold text-gray-500 hover:text-ink">
+      {/* 연결 전에도 커뮤니티는 쓸 수 있다(Q6). 이 화면에는 하단 탭이 없어서 들어가는 길을 둔다. */}
+      <div className="mt-auto flex flex-col items-center">
+        <Link
+          to={COMMUNITY_PATH}
+          className="flex h-11 items-center gap-1 rounded-control px-3 text-body font-semibold text-sky-700 hover:text-sky-800 focus-ring"
+        >
+          <Icon name="forum" size={18} />
+          커뮤니티 둘러보기
+        </Link>
+        <button type="button" onClick={logout} className="h-11 rounded-control px-3 text-body font-semibold text-gray-500 hover:text-ink">
           로그아웃
         </button>
       </div>

@@ -3,10 +3,12 @@ import { useNavigate, useParams } from 'react-router'
 import { adminMedicineApi, type DosageForm, type MedicineCategory } from '../../api/medication'
 import { messageOf } from '../../api/types'
 import { Button } from '../../components/Button'
+import { Chip } from '../../components/Chip'
 import { FieldHint } from '../../components/FieldHint'
 import { NotFoundView } from '../../components/NotFoundView'
 import { FormLoadStatus, RecordFormScreen } from '../../components/RecordFormScreen'
-import { TextInput } from '../../components/TextInput'
+import { Field } from '../../components/Field'
+import { InputBox } from '../../components/InputBox'
 import { useToast } from '../../components/toast/ToastContext'
 import { CATEGORIES, CATEGORY_LABEL, DOSAGE_FORM_LABEL, DOSAGE_FORMS, MEDICINE_NAME_MAX } from '../medication/constants'
 import { ADMIN_MEDICINES_PATH } from './constants'
@@ -113,20 +115,22 @@ export function AdminMedicineFormPage() {
     <RecordFormScreen category="medication" title={title} onClose={goToList}>
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
         <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4 pt-5 pb-6">
-          <TextInput
-            label="성분명 (일반명)"
-            value={values.genericName}
-            maxLength={MEDICINE_NAME_MAX}
-            placeholder="예: 메살라진"
-            onChange={(e) => update({ genericName: e.target.value })}
-          />
-          <TextInput
-            label="제품명 (국내)"
-            value={values.brandName}
-            maxLength={MEDICINE_NAME_MAX}
-            placeholder="예: 펜타사"
-            onChange={(e) => update({ brandName: e.target.value })}
-          />
+          <Field label="성분명 (일반명)">
+            <InputBox
+              value={values.genericName}
+              maxLength={MEDICINE_NAME_MAX}
+              placeholder="예: 메살라진"
+              onChange={(e) => update({ genericName: e.target.value })}
+            />
+          </Field>
+          <Field label="제품명 (국내)">
+            <InputBox
+              value={values.brandName}
+              maxLength={MEDICINE_NAME_MAX}
+              placeholder="예: 펜타사"
+              onChange={(e) => update({ brandName: e.target.value })}
+            />
+          </Field>
           <OptionGrid
             labelId={formLabelId}
             label="제형"
@@ -164,32 +168,19 @@ interface OptionGridProps<T extends string> {
   onChange: (value: T) => void
 }
 
-/** 2열 선택 칩 (라디오 그룹) */
+/** 선택 칩 묶음 — 하나만 고른다 */
 function OptionGrid<T extends string>({ labelId, label, hint, options, value, onChange }: OptionGridProps<T>) {
   return (
     <div className="flex flex-col gap-2">
       <span id={labelId} className="text-label font-semibold text-gray-700">
         {label}
       </span>
-      <div role="radiogroup" aria-labelledby={labelId} className="grid grid-cols-2 gap-2">
-        {options.map((option) => {
-          const selected = option.value === value
-          return (
-            <button
-              key={option.value}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              onClick={() => onChange(option.value)}
-              className={
-                'h-11 rounded-btn text-body transition-colors ' +
-                (selected ? 'border-2 border-ink bg-sky-50 font-bold text-sky-700' : 'border-[1.5px] border-gray-400 bg-white font-medium text-ink')
-              }
-            >
-              {option.label}
-            </button>
-          )
-        })}
+      <div role="group" aria-labelledby={labelId} className="flex flex-wrap gap-2">
+        {options.map((option) => (
+          <Chip key={option.value} selected={option.value === value} onClick={() => onChange(option.value)}>
+            {option.label}
+          </Chip>
+        ))}
       </div>
       {hint && <FieldHint>{hint}</FieldHint>}
     </div>

@@ -1,11 +1,11 @@
 import { useSearchParams } from 'react-router'
 import type { Bowel, BristolType } from '../../api/bowel'
+import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../components/Icon'
 import { splitDateTime } from '../../lib/date'
 import { useRecordApi, useRecordPermission } from '../guardian/RecordOwnerContext'
-import { DayGroup, DetailHeaderLink, DetailTop, NoMatch, PeriodCalendar, PeriodHeader, RangeStatus, RecordDot } from '../record/CategoryDetail'
+import { DayGroup, DetailHeaderLink, DetailTop, PeriodCalendar, PeriodHeader, RangeStatus, RecordDot } from '../record/CategoryDetail'
 import { groupByDate, useRangeParams, useRangeRecords, useSetParams, type RangeState } from '../record/detail'
-import { EmptyBox, EmptyWithLink } from '../record/RecordSection'
 import { BleedingBadge } from './BleedingBadge'
 import { BowelFilters } from './BowelFilters'
 import { BowelCard } from './BowelList'
@@ -126,16 +126,14 @@ export function BowelDetailPage() {
           state={scopeState}
           onRetry={reload}
           emptyMessage={
-            <EmptyBox>
-              <EmptyWithLink
+              <EmptyState
                 message={selected ? '이 날 배변 기록이 없어요' : '이 기간 배변 기록이 없어요'}
                 to={!canEdit ? null : selected ? `/record/bowel/new?date=${selected}` : '/record/bowel/new'}
                 label="배변 기록하기"
               />
-            </EmptyBox>
           }
         />
-        {scope.length > 0 && shown.length === 0 && <NoMatch message="조건에 맞는 배변 기록이 없어요" />}
+        {scope.length > 0 && shown.length === 0 && <EmptyState message="조건에 맞는 배변 기록이 없어요" />}
         {selected ? <BowelCards bowels={shown} readOnly={!canEdit} /> : <BowelGroups bowels={shown} readOnly={!canEdit} />}
       </div>
     </div>

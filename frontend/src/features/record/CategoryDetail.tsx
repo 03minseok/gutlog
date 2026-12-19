@@ -1,8 +1,12 @@
-import { useId, useRef, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { FieldHint } from '../../components/FieldHint'
+import { ErrorRow } from '../../components/ErrorRow'
+import { PageHeader } from '../../components/headers'
 import { Icon } from '../../components/Icon'
+import { InputBox } from '../../components/InputBox'
 import { useRecordFormLinkState } from '../../components/recordForm'
+import { SkeletonCards } from '../../components/Skeleton'
+import { TextLink } from '../../components/TextLink'
 import { addDays, formatDateLabel, formatDateWithDay, parseDateParam, relativeDayLabel } from '../../lib/date'
 import { useRecordPermission } from '../guardian/RecordOwnerContext'
 import { CATEGORY_META, DETAIL_PATH, periodLabel, periodOf, periodTitle, type Category, type RangeMode, type RangeState } from './detail'
@@ -24,8 +28,8 @@ interface DetailTopProps {
 
 /**
  * 상세 화면 위쪽: 헤더(뒤로 + "기록 모아보기" 16/700 + 오른쪽 동작) → 전환 버튼 한 줄(식사 · 배변 · 복약).
- * 전환 버튼: 3열(보호자는 공개된 종류만 — 2개면 2열, 1개면 그리지 않음), h-11, rounded-btn, 카테고리색 아이콘 18 + 이름 15.
- *   지금 화면 = 카테고리 배경색 면 + 1.5px 카테고리색 테두리 + 700(aria-current), 나머지 = 흰 면 + 1px gray-200 + 500.
+ * 전환 버튼: 세그먼트 모양(보기 전환이라 세그먼트 규칙) — 트랙 gray-100 p-1, 항목 h-11 rounded-inner, 카테고리색 아이콘 18 + 이름 15.
+ *   3열(보호자는 공개된 종류만 — 2개면 2열, 1개면 그리지 않음). 지금 화면 = 흰 면 + ink 700 + shadow-seg(aria-current), 나머지 = gray-500 500.
  *   눌러서 다른 기록 상세로 바로 넘어간다. (replace — 뒤로 가면 상세에 들어오기 전 화면으로)
  * 뒤로는 보던 화면으로(주소로 바로 들어왔으면 홈으로).
  */
@@ -40,39 +44,30 @@ export function DetailTop({ category, action }: DetailTopProps) {
 
   return (
     <div className="flex flex-col gap-1">
-      <header className="flex h-13 items-center gap-1 px-1.5">
-        <button
-          type="button"
-          onClick={goBack}
-          aria-label="뒤로"
-          className="flex h-11 w-11 items-center justify-center rounded-input text-ink hover:bg-gray-100"
-        >
-          <Icon name="arrow_back_ios_new" size={20} />
-        </button>
-        <h1 className="text-section font-bold">기록 모아보기</h1>
-        {action && <span className="mr-2.5 ml-auto">{action}</span>}
-      </header>
+      <PageHeader title="기록 모아보기" onBack={goBack} backLabel="뒤로" action={action} />
       {switchable.length > 1 && (
-        <nav aria-label="기록 종류" className={`grid gap-2 px-4 ${switchable.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
-          {switchable.map((key) => {
-            const meta = CATEGORY_META[key]
-            const current = key === category
-            return (
-              <Link
-                key={key}
-                to={DETAIL_PATH[key]}
-                replace
-                aria-current={current ? 'page' : undefined}
-                className={
-                  'flex h-11 items-center justify-center gap-1 rounded-btn text-body transition-colors ' +
-                  (current ? `${meta.bg} border-[1.5px] ${meta.border} font-bold text-ink` : 'border border-gray-200 bg-white font-medium text-gray-700')
-                }
-              >
-                <Icon name={meta.icon} size={18} className={meta.color} />
-                {meta.label}
-              </Link>
-            )
-          })}
+        <nav aria-label="기록 종류" className="px-4">
+          <div className={`grid gap-1 rounded-control bg-gray-100 p-1 ${switchable.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+            {switchable.map((key) => {
+              const meta = CATEGORY_META[key]
+              const current = key === category
+              return (
+                <Link
+                  key={key}
+                  to={DETAIL_PATH[key]}
+                  replace
+                  aria-current={current ? 'page' : undefined}
+                  className={
+                    'flex h-11 items-center justify-center gap-1 rounded-inner text-body transition-colors focus-ring ' +
+                    (current ? 'bg-white font-bold text-ink shadow-seg' : 'font-medium text-gray-500 hover:text-ink')
+                  }
+                >
+                  <Icon name={meta.icon} size={18} className={meta.color} />
+                  {meta.label}
+                </Link>
+              )
+            })}
+          </div>
         </nav>
       )}
     </div>
@@ -83,51 +78,41 @@ export function DetailTop({ category, action }: DetailTopProps) {
 export function DetailHeaderLink({ to, label, icon, ariaLabel }: { to: string; label: string; icon?: string; ariaLabel?: string }) {
   const formLinkState = useRecordFormLinkState()
   return (
-    <Link
-      to={to}
-      state={formLinkState}
-      aria-label={ariaLabel}
-      className="-mr-1 flex h-11 items-center gap-0.5 rounded-input px-2 text-label font-semibold text-sky-700"
-    >
-      {icon && <Icon name={icon} size={18} />}
+    <TextLink kind={icon === 'add' ? 'add' : 'go'} to={to} state={formLinkState} ariaLabel={ariaLabel}>
       {label}
-    </Link>
+    </TextLink>
   )
 }
 
 /**
- * 검색창: h-12, 1.5px gray-400, rounded-input, 흰 면, 왼쪽 search 아이콘, 글자가 있으면 오른쪽 지우기(44×44).
+ * 검색창: h-12, 1.5px gray-400, rounded-control, 흰 면, 왼쪽 search 아이콘, 글자가 있으면 오른쪽 지우기(44×44).
  * 입력할 때마다 바로 거른다(서버 요청 없이, 불러온 기간 안에서).
  */
 export function SearchBox({ value, onChange, placeholder }: { value: string; onChange: (value: string) => void; placeholder: string }) {
-  const id = useId()
   return (
-    <div className="flex h-12 items-center rounded-input border-[1.5px] border-gray-400 bg-white pl-3 focus-within:border-sky-700 focus-within:ring-[3px] focus-within:ring-sky-100">
-      <Icon name="search" size={20} className="flex-none text-gray-500" />
-      <label htmlFor={id} className="sr-only">
-        검색
-      </label>
-      <input
-        id={id}
-        type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        enterKeyHint="search"
-        autoComplete="off"
-        className="h-full min-w-0 flex-1 bg-transparent px-2 text-body text-ink outline-none [&::-webkit-search-cancel-button]:hidden"
-      />
-      {value && (
-        <button
-          type="button"
-          onClick={() => onChange('')}
-          aria-label="검색어 지우기"
-          className="flex h-11 w-11 flex-none items-center justify-center rounded-input text-gray-500"
-        >
-          <Icon name="close" size={18} />
-        </button>
-      )}
-    </div>
+    <InputBox
+      lead="search"
+      type="search"
+      aria-label="검색"
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder={placeholder}
+      enterKeyHint="search"
+      autoComplete="off"
+      inputClassName="[&::-webkit-search-cancel-button]:hidden"
+      trail={
+        value ? (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            aria-label="검색어 지우기"
+            className="flex h-11 w-11 flex-none items-center justify-center rounded-control text-gray-500 focus-ring"
+          >
+            <Icon name="close" size={18} />
+          </button>
+        ) : undefined
+      }
+    />
   )
 }
 
@@ -172,52 +157,18 @@ export function PeriodHeader({ mode, start, selected, today, count, badge, onSho
       {count && <span className="text-label font-medium text-gray-500 tabular-nums">· {count}</span>}
       {badge}
       {selected && (
-        <button
-          type="button"
-          onClick={onShowAll}
-          className="-mr-1 ml-auto flex h-11 items-center rounded-input px-2 text-label font-semibold text-sky-700"
-        >
+        <TextLink kind="go" onClick={onShowAll} className="ml-auto">
           전체 보기
-        </button>
+        </TextLink>
       )}
     </div>
   )
 }
 
-/** 검색·필터 결과가 없을 때: 점선 상자 + 안내 (예: "'김치'가 들어간 식사가 없어요") */
-export function NoMatch({ message }: { message: string }) {
-  return <div className="rounded-card border border-dashed border-gray-300 px-4 py-5 text-center text-body text-gray-500">{message}</div>
-}
-
 /** 상세 화면 공통 상태 표시: 불러오는 중 / 오류 / 기간 안에 기록 없음 */
 export function RangeStatus({ state, onRetry, emptyMessage }: { state: RangeState<unknown>; onRetry: () => void; emptyMessage: ReactNode }) {
-  if (state.status === 'loading') {
-    return (
-      <div role="status" aria-label="불러오는 중" className="flex flex-col gap-2">
-        {[0, 1].map((i) => (
-          <div key={i} className="flex h-14 items-center gap-3 rounded-card border border-gray-200 bg-white px-4">
-            <span className="h-4 w-12 animate-pulse rounded-input bg-gray-100" />
-            <span className="h-4 flex-1 animate-pulse rounded-input bg-gray-100" />
-          </div>
-        ))}
-      </div>
-    )
-  }
-  if (state.status === 'error') {
-    return (
-      <div className="flex min-h-14 items-center justify-between gap-2 rounded-card border border-error-border bg-error-bg py-1.5 pr-1.5 pl-4">
-        <FieldHint tone="error">{state.message}</FieldHint>
-        <button
-          type="button"
-          onClick={onRetry}
-          className="flex h-11 flex-none items-center gap-1 rounded-input px-3 text-label font-semibold text-ink hover:bg-white/70"
-        >
-          <Icon name="refresh" size={18} />
-          다시 시도
-        </button>
-      </div>
-    )
-  }
+  if (state.status === 'loading') return <SkeletonCards count={2} height="h-14" />
+  if (state.status === 'error') return <ErrorRow message={state.message} onRetry={onRetry} />
   if (state.items.length === 0) return <>{emptyMessage}</>
   return null
 }
@@ -286,7 +237,7 @@ export function PeriodCalendar(props: PeriodCalendarProps) {
           type="button"
           onClick={() => onMove(-1)}
           aria-label={`이전 ${MODE_UNIT[mode]}`}
-          className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100"
+          className="flex h-11 w-11 items-center justify-center rounded-control text-gray-700 hover:bg-gray-100"
         >
           <Icon name="chevron_left" size={20} />
         </button>
@@ -295,7 +246,7 @@ export function PeriodCalendar(props: PeriodCalendarProps) {
             type="button"
             onClick={onCycleMode}
             aria-label={`${periodLabel(mode, start)}, 눌러서 ${NEXT_MODE_LABEL[mode]} 단위로 보기`}
-            className="flex h-11 items-center gap-0.5 rounded-input px-3 text-body font-bold tabular-nums"
+            className="flex h-11 items-center gap-0.5 rounded-control px-3 text-body font-bold tabular-nums"
           >
             <span aria-live="polite">{periodLabel(mode, start)}</span>
             <Icon name="expand_more" size={18} className="text-gray-500" />
@@ -310,7 +261,7 @@ export function PeriodCalendar(props: PeriodCalendarProps) {
           onClick={() => onMove(1)}
           disabled={isCurrent}
           aria-label={`다음 ${MODE_UNIT[mode]}`}
-          className="flex h-11 w-11 items-center justify-center rounded-input text-gray-700 hover:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-transparent"
+          className="flex h-11 w-11 items-center justify-center rounded-control text-gray-700 hover:bg-gray-100 disabled:text-gray-400 disabled:hover:bg-transparent"
         >
           <Icon name="chevron_right" size={20} />
         </button>
@@ -405,7 +356,7 @@ function YearGrid({ start, today, onOpenMonth, monthMark, monthMarkLabel }: Peri
             onClick={() => onOpenMonth?.(monthStart)}
             disabled={future}
             aria-label={[`${year}년 ${i + 1}월`, current && '이번 달', !future && monthMarkLabel?.(monthStart)].filter(Boolean).join(', ')}
-            className="group flex h-14 flex-col items-center justify-center gap-0.5 rounded-input disabled:cursor-default"
+            className="group flex h-14 flex-col items-center justify-center gap-0.5 rounded-control disabled:cursor-default"
           >
             <span
               className={
@@ -445,11 +396,11 @@ interface ToolBarButtonProps {
 
 /**
  * 달력 아래 한 줄 도구 칸 — 식사 검색창(SearchBox)·배변 필터·복약 "내 약 관리"가 모두 같은 크기다.
- * h-12, 너비 꽉 참, rounded-input, 1.5px gray-400(열려 있으면 ink), 흰 면, 왼쪽 아이콘 20 gray-500 + 글자 15.
+ * h-12, 너비 꽉 참, rounded-control, 1.5px gray-400(열려 있으면 ink), 흰 면, 왼쪽 아이콘 20 gray-500 + 글자 15.
  */
 export function ToolBarButton({ icon, label, onClick, expanded, indicator = 'chevron_right', trailing, haspopup }: ToolBarButtonProps) {
   return (
-    <div className={`flex h-12 w-full items-center rounded-input border-[1.5px] bg-white pl-3 ${expanded ? 'border-ink' : 'border-gray-400'}`}>
+    <div className={`flex h-12 w-full items-center rounded-control border-control bg-white pl-3 ${expanded ? 'border-ink' : 'border-gray-400'}`}>
       <button
         type="button"
         onClick={onClick}

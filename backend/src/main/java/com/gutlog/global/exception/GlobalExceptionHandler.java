@@ -10,6 +10,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 @RestControllerAdvice
@@ -42,6 +43,15 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.error(e.getBindingResult().getAllErrors().getFirst().getDefaultMessage()));
+    }
+
+    // 컨트롤러 메서드 파라미터(@RequestParam 등)에 붙인 @Min, @Max 같은 제약을 어겼을 때 발생하는 예외
+    // (예: 커뮤니티 글 목록의 size 범위)
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleHandlerMethodValidationException(HandlerMethodValidationException e){
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(e.getAllErrors().getFirst().getDefaultMessage()));
     }
 
     // 동시 요청 등으로 인해 처리되지 못한 예외 발생 시

@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { myGuardianApi, type GuardianAccess, type GuardianConsent } from '../../api/guardian'
 import { ApiError, isNotFound, messageOf } from '../../api/types'
 import { Button } from '../../components/Button'
+import { ChangedMark } from '../../components/ChangedMark'
 import { FieldHint } from '../../components/FieldHint'
 import { Icon } from '../../components/Icon'
 import { SegmentedControl } from '../../components/SegmentedControl'
@@ -122,11 +123,11 @@ export function GuardianAccessSection({
       {ACCESS_RECORD_TYPES.map(({ type, label, icon, box }) => (
         <div key={type} className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <span className={`flex h-7 w-7 items-center justify-center rounded-[8px] ${box}`}>
+            <span className={`flex h-7 w-7 items-center justify-center rounded-inner ${box}`}>
               <Icon name={icon} size={16} />
             </span>
             <span className="text-body font-semibold">{label}</span>
-            {draft[type] !== access[type] && <span className="text-label font-medium text-sky-700">바뀜</span>}
+            {draft[type] !== access[type] && <ChangedMark />}
           </div>
           <SegmentedControl
             label={`${label} 공개 범위`}

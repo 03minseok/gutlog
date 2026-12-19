@@ -70,7 +70,7 @@ export function InviteCodeSection({ inviteCode, remaining, onIssued, onAlreadyLi
       </div>
 
       {inviteCode && (
-        <div className="flex flex-col items-center gap-1.5 rounded-tile bg-gray-100 px-4 pt-4 pb-3.5">
+        <div className="flex flex-col items-center gap-1.5 rounded-control bg-gray-100 px-4 pt-4 pb-3.5">
           <p
             aria-label={`초대 코드 ${inviteCode.code.split('').join(' ')}${expired ? ', 만료됨' : ''}`}
             className={`text-num font-bold tracking-widest tabular-nums ${expired ? 'text-gray-400 line-through' : 'text-ink'}`}

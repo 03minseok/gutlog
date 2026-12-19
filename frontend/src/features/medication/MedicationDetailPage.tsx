@@ -1,12 +1,13 @@
 import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import type { DailyMedication, DailyMedicationItem, MedicationApi } from '../../api/medication'
-import { Icon } from '../../components/Icon'
+import { EmptyState } from '../../components/EmptyState'
+import { StatusChip } from '../../components/StatusChip'
 import { addDays, formatDateWithDay, isValidDateParam, relativeDayLabel, todayParam } from '../../lib/date'
 import { useRecordApi, useRecordPermission } from '../guardian/RecordOwnerContext'
 import { DetailTop, PeriodCalendar, ToolBarButton } from '../record/CategoryDetail'
 import { useRangeRecords, weekStartOf } from '../record/detail'
-import { EmptyWithLink, RecordSection } from '../record/RecordSection'
+import { RecordSection } from '../record/RecordSection'
 import type { DayRecordsState } from '../record/useDayRecords'
 import { MY_MEDICINES_PATH } from './constants'
 import { MedicationDayCard } from './MedicationDayCard'
@@ -146,13 +147,11 @@ export function MedicationDetailPage() {
                 {taken} / {total}
               </span>
               {taken >= total ? (
-                <span className="flex items-center gap-0.5 rounded-full bg-ok-bg px-2 pt-[3px] pb-px text-label font-semibold text-ok">
-                  <Icon name="check" size={14} />다 먹음
-                </span>
+                <StatusChip tone="ok" icon="check">
+                  다 먹음
+                </StatusChip>
               ) : (
-                <span className="rounded-full bg-gray-100 px-2 pt-[3px] pb-px text-label font-medium text-gray-700 tabular-nums">
-                  {total - taken}회 남음
-                </span>
+                <StatusChip>{total - taken}회 남음</StatusChip>
               )}
             </>
           )}
@@ -166,7 +165,7 @@ export function MedicationDetailPage() {
           state={sectionState}
           onRetry={reload}
           countLabel={day ? `${day.medicines.length}개` : ''}
-          emptyMessage={<EmptyWithLink message="이 날 복용 중이던 약이 없어요" to={canEdit ? `${MY_MEDICINES_PATH}/new` : null} label="먹는 약 등록하기" />}
+          emptyMessage={<EmptyState message="이 날 복용 중이던 약이 없어요" to={canEdit ? `${MY_MEDICINES_PATH}/new` : null} label="먹는 약 등록하기" />}
           getKey={(item) => item.userMedicineId}
           renderItem={(item) => <MedicationDayCard item={item} date={selected} onChanged={() => refreshDay(selected)} readOnly={!canEdit} />}
         />
@@ -180,8 +179,8 @@ export function MedicationDetailPage() {
 function MarkDot({ mark }: { mark: Mark }) {
   const style = {
     full: 'bg-med',
-    half: 'border-[1.5px] border-med bg-[linear-gradient(90deg,var(--color-med)_50%,transparent_50%)]',
-    none: 'border-[1.5px] border-gray-500',
+    half: 'border-control border-med bg-[linear-gradient(90deg,var(--color-med)_50%,transparent_50%)]',
+    none: 'border-control border-gray-500',
     blank: 'invisible',
   }[mark]
   return <span aria-hidden="true" className={`block h-[9px] w-[9px] flex-none rounded-full ${style}`} />

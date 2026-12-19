@@ -1,12 +1,12 @@
 package com.gutlog.domain.record.common;
 
-import com.gutlog.domain.guardian.repository.GuardianCodeAttemptRepository;
-import com.gutlog.domain.guardian.repository.GuardianInviteCodeRepository;
-import com.gutlog.domain.guardian.repository.GuardianLinkHistoryRepository;
-import com.gutlog.domain.guardian.repository.GuardianLinkRepository;
-import com.gutlog.domain.guardian.service.GuardianConnectService;
-import com.gutlog.domain.guardian.service.GuardianInviteCodeService;
-import com.gutlog.domain.guardian.service.GuardianLinkService;
+import com.gutlog.domain.guardian.link.repository.GuardianCodeAttemptRepository;
+import com.gutlog.domain.guardian.link.repository.GuardianInviteCodeRepository;
+import com.gutlog.domain.guardian.link.repository.GuardianLinkHistoryRepository;
+import com.gutlog.domain.guardian.link.repository.GuardianLinkRepository;
+import com.gutlog.domain.guardian.link.service.GuardianConnectService;
+import com.gutlog.domain.guardian.link.service.GuardianInviteCodeService;
+import com.gutlog.domain.guardian.link.service.GuardianLinkService;
 import com.gutlog.domain.record.bowel.repository.BowelRecordRepository;
 import com.gutlog.domain.record.meal.repository.FoodRepository;
 import com.gutlog.domain.record.meal.repository.MealFoodRepository;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { messageOf } from '../../api/types'
 import type { WeightRecord } from '../../api/weight'
 import { useRecordApi } from '../guardian/RecordOwnerContext'
+import { WEIGHT_LOAD_ERROR } from './constants'
 
 type Result = { key: string; records: WeightRecord[]; error: string | null }
 
@@ -22,7 +23,7 @@ export function useWeightRecords(from: string, to: string) {
       .then((records) => !cancelled && setResult({ key, records, error: null }))
       .catch(
         (err: unknown) =>
-          !cancelled && setResult({ key, records: [], error: messageOf(err, '체중 기록을 불러오지 못했어요') }),
+          !cancelled && setResult({ key, records: [], error: messageOf(err, WEIGHT_LOAD_ERROR) }),
       )
     return () => {
       cancelled = true

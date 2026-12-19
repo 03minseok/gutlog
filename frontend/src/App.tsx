@@ -4,8 +4,15 @@ import { GuestOnly, RequireAdmin, RequireAuth } from './auth/RequireAuth'
 import { ToastProvider } from './components/toast/ToastProvider'
 import { AdminMedicineFormPage } from './features/admin/AdminMedicineFormPage'
 import { AdminMedicinesPage } from './features/admin/AdminMedicinesPage'
+import { AdminReportsPage } from './features/admin/AdminReportsPage'
+import { ADMIN_REPORTS_PATH } from './features/admin/constants'
 import { BowelDetailPage } from './features/bowel/BowelDetailPage'
 import { BowelFormPage } from './features/bowel/BowelFormPage'
+import { CommunityBoardPage } from './features/community/CommunityBoardPage'
+import { CommunityBoardsPage } from './features/community/CommunityBoardsPage'
+import { CommunityPostFormPage } from './features/community/CommunityPostFormPage'
+import { CommunityPostPage } from './features/community/CommunityPostPage'
+import { COMMUNITY_PATH } from './features/community/constants'
 import { GUARDIAN_CONNECT_PATH, GUARDIAN_PATIENTS_PATH, MY_GUARDIAN_PATH } from './features/guardian/paths'
 import { GuardianConnectPage } from './features/guardian/GuardianConnectPage'
 import { GuardianPatientsPage } from './features/guardian/GuardianPatientsPage'
@@ -52,6 +59,19 @@ export default function App() {
                 {/* 보호자의 초대 코드 입력: 연결 전에도 들어올 수 있어야 해서 아래 가드 밖에 둔다. */}
                 <Route element={<FullScreenLayout />}>
                   <Route path={GUARDIAN_CONNECT_PATH} element={<GuardianConnectPage />} />
+                </Route>
+
+                {/* 커뮤니티: 환자와 연결되지 않은 보호자도 쓸 수 있어서(Q6) 아래 가드 밖에 두되 하단 탭은 보인다.
+                    여기서 홈·기록 탭을 누르면 아래 가드가 지금처럼 코드 입력 화면으로 보낸다. */}
+                <Route element={<TabLayout />}>
+                  <Route path={COMMUNITY_PATH} element={<CommunityBoardsPage />} />
+                  <Route path={`${COMMUNITY_PATH}/:board`} element={<CommunityBoardPage />} />
+                  <Route path={`${COMMUNITY_PATH}/posts/:postId`} element={<CommunityPostPage />} />
+                </Route>
+                {/* 커뮤니티 글쓰기·수정: 기록 입력 화면과 같은 틀(흰 전체 화면 + 하단 탭) */}
+                <Route element={<RecordFormLayout />}>
+                  <Route path={`${COMMUNITY_PATH}/:board/new`} element={<CommunityPostFormPage />} />
+                  <Route path={`${COMMUNITY_PATH}/posts/:postId/edit`} element={<CommunityPostFormPage />} />
                 </Route>
 
                 {/* 연결된 환자가 없는 보호자는 어디로 가든 코드 입력 화면으로 보낸다. */}
@@ -104,6 +124,7 @@ export default function App() {
                       <Route path="/admin/medicines" element={<AdminMedicinesPage />} />
                       <Route path="/admin/medicines/new" element={<AdminMedicineFormPage />} />
                       <Route path="/admin/medicines/:id/edit" element={<AdminMedicineFormPage />} />
+                      <Route path={ADMIN_REPORTS_PATH} element={<AdminReportsPage />} />
                     </Route>
                   </Route>
                 </Route>

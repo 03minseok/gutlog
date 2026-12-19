@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { BottomSheet } from '../../components/BottomSheet'
 import { Button } from '../../components/Button'
+import { CheckRow } from '../../components/CheckRow'
 import { FieldHint } from '../../components/FieldHint'
-import { Icon } from '../../components/Icon'
 
 interface GuardianConsentSheetProps {
   guardianNickname: string
@@ -64,20 +64,9 @@ export function GuardianConsentSheet({ guardianNickname, pending, error, onAgree
           <li>동의한 시각과 이 문서의 버전을 저장해요.</li>
         </ul>
 
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={checked}
-          disabled={pending}
-          onClick={() => setChecked((v) => !v)}
-          className={`flex min-h-13 w-full items-center gap-2.5 rounded-tile border border-gray-300 px-3.5 py-2.5 text-left ${checked ? 'bg-sky-100' : 'bg-white'}`}
-        >
-          <Icon name="check_circle" size={22} filled className={`flex-none ${checked ? 'text-sky-700' : 'text-gray-400'}`} />
-          <span className="text-body break-keep text-ink">
-            <span className="font-semibold text-gray-700">[필수]</span> 위 내용을 확인했고, 내 건강정보를 {name}에게
-            보여주는 데 동의해요.
-          </span>
-        </button>
+        <CheckRow kind="main" boxed checked={checked} disabled={pending} onChange={setChecked}>
+          <span className="font-semibold text-gray-700">[필수]</span> 위 내용을 확인했고, 내 건강정보를 {name}에게 보여주는 데 동의해요.
+        </CheckRow>
 
         {error && <FieldHint tone="error">{error}</FieldHint>}
 

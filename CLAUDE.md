@@ -7,6 +7,7 @@
 - **무엇**: 궤양성대장염·크론병 등 장 질환 환자를 위한 증상 기록·분석 앱
 - **핵심 기능**: 식사·배변·복약을 기록하고(v1), 행동과 증상의 상관관계를 집계 분석(v2)
 - 기획·버전별 범위: `docs/PLANNING.md` / 데이터 설계: `docs/V1-2Erd.png` / 디자인: `docs/design/`
+- 이 PC에는 Python이 없다(`python`은 Windows 스토어 연결용이라 실행되지 않는다). 파일 수정은 Edit 도구나 node를 쓴다.
 
 ## 저장소 구조
 ```
@@ -91,6 +92,10 @@ gutlog/
 **수면**
 - 날짜당 한 줄이다. `PUT /api/record/sleep/{date}`는 등록·수정 겸용이다. 날짜는 **일어난 날**이다. (15일 밤에 자서 16일에 일어나면 16일)
 - `sleepMinutes`는 분 단위 정수다. 30분 단위, 30 ~ 1440. 낮잠은 제외한 총 수면 시간이다.
+
+**커뮤니티**
+- 설계: `docs/community/design.md` / 진행: `docs/community/progress.md`
+- 관리자는 역할(Role)이 아니라 권한 `authority = ADMIN`이다. 역할은 PATIENT·GUARDIAN·OTHER뿐이다.
 
 기능을 끝내면 docs/STATUS.md를 갱신한다.
 

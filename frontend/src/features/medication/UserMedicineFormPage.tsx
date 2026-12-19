@@ -3,13 +3,17 @@ import { useLocation, useNavigate, useParams } from 'react-router'
 import { medicationApi, type Medicine, type ScheduleType, type UserMedicine } from '../../api/medication'
 import { isNotFound, messageOf } from '../../api/types'
 import { Button } from '../../components/Button'
+import { Chip } from '../../components/Chip'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { Field } from '../../components/Field'
 import { FieldHint } from '../../components/FieldHint'
-import { Icon } from '../../components/Icon'
+import { InputBox } from '../../components/InputBox'
 import { NotFoundView } from '../../components/NotFoundView'
+import { NumberScale } from '../../components/NumberScale'
 import { DeleteAction, FormLoadStatus, RecordFormScreen } from '../../components/RecordFormScreen'
 import type { RecordFormLinkState } from '../../components/recordForm'
 import { SegmentedControl } from '../../components/SegmentedControl'
+import { Stepper } from '../../components/Stepper'
 import { useToast } from '../../components/toast/ToastContext'
 import {
   DAILY_DOSE_MAX,
@@ -45,7 +49,11 @@ type LoadState =
   | { status: 'error'; message: string }
 
 const EMPTY: FormValues = { medicine: null, scheduleType: null, dailyDoseCount: null, intervalDays: '', doseAmount: '', doseMemo: '' }
-const DAILY_COUNTS = Array.from({ length: DAILY_DOSE_MAX - DAILY_DOSE_MIN + 1 }, (_, i) => DAILY_DOSE_MIN + i)
+const DAILY_COUNTS = Array.from({ length: DAILY_DOSE_MAX - DAILY_DOSE_MIN + 1 }, (_, i) => DAILY_DOSE_MIN + i).map((count) => ({
+  value: count,
+  label: count,
+  ariaLabel: `하루 ${count}회`,
+}))
 
 function toFormValues(item: UserMedicine): FormValues {
   return {
@@ -97,7 +105,6 @@ export function UserMedicineFormPage() {
   const countLabelId = useId()
   const intervalId = useId()
   const doseId = useId()
-  const memoId = useId()
 
   const [values, setValues] = useState<FormValues>(EMPTY)
   const [load, setLoad] = useState<LoadState>(invalidId ? { status: 'notFound' } : { status: 'loading' })
@@ -226,7 +233,7 @@ export function UserMedicineFormPage() {
       <form onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
         <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4 pt-4 pb-6">
           {isEdit && values.medicine ? (
-            <div className="flex flex-col gap-1 rounded-tile bg-gray-50 px-4 py-3">
+            <div className="flex flex-col gap-1 rounded-control bg-gray-50 px-4 py-3">
               <span className="text-body font-bold">{medicineTitle(values.medicine)}</span>
               <span className="text-label text-gray-500">{values.medicine.genericName} · 약은 바꿀 수 없어요. 다른 약이면 새로 등록해 주세요.</span>
             </div>
@@ -257,27 +264,12 @@ export function UserMedicineFormPage() {
               <span id={countLabelId} className="text-body font-bold">
                 하루 몇 번 먹나요?
               </span>
-              <div role="radiogroup" aria-labelledby={countLabelId} className="grid grid-cols-6 gap-1.5">
-                {DAILY_COUNTS.map((count) => {
-                  const selected = values.dailyDoseCount === count
-                  return (
-                    <button
-                      key={count}
-                      type="button"
-                      role="radio"
-                      aria-checked={selected}
-                      aria-label={`하루 ${count}회`}
-                      onClick={() => update({ dailyDoseCount: count })}
-                      className={
-                        'h-11 rounded-input text-body tabular-nums transition-colors ' +
-                        (selected ? 'bg-ink font-bold text-white' : 'bg-gray-100 font-medium text-gray-700 hover:bg-gray-150')
-                      }
-                    >
-                      {count}
-                    </button>
-                  )
-                })}
-              </div>
+              <NumberScale
+                options={DAILY_COUNTS}
+                value={values.dailyDoseCount}
+                onChange={(count) => count !== null && update({ dailyDoseCount: count })}
+                labelledBy={countLabelId}
+              />
             </div>
           )}
 
@@ -286,39 +278,23 @@ export function UserMedicineFormPage() {
               <label htmlFor={intervalId} className="text-body font-bold">
                 며칠마다 맞나요?
               </label>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {INTERVAL_PRESETS.map((days) => (
-                  <button
-                    key={days}
-                    type="button"
-                    aria-pressed={intervalDays === days}
-                    onClick={() => update({ intervalDays: String(days) })}
-                    className={
-                      'h-11 rounded-full px-4 text-body font-semibold transition-colors ' +
-                      (intervalDays === days ? 'bg-ink text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-150')
-                    }
-                  >
+                  <Chip key={days} selected={intervalDays === days} onClick={() => update({ intervalDays: String(days) })}>
                     {days % 7 === 0 ? `${days / 7}주` : `${days}일`}
-                  </button>
+                  </Chip>
                 ))}
               </div>
-              <div
-                className={
-                  'flex h-12 items-center gap-2 rounded-input border-[1.5px] bg-white px-3.5 focus-within:ring-[3px] ' +
-                  (intervalError ? 'border-error focus-within:ring-error-bg' : 'border-gray-400 focus-within:border-sky-700 focus-within:ring-sky-100')
-                }
-              >
-                <input
-                  id={intervalId}
-                  inputMode="numeric"
-                  value={values.intervalDays}
-                  onChange={(e) => update({ intervalDays: e.target.value.replace(/\D/g, '').slice(0, 3) })}
-                  aria-invalid={intervalError ? true : undefined}
-                  placeholder="14"
-                  className="w-16 min-w-0 flex-1 bg-transparent text-body font-semibold text-ink tabular-nums outline-none"
-                />
-                <span className="text-body text-gray-500">일마다</span>
-              </div>
+              <InputBox
+                id={intervalId}
+                inputMode="numeric"
+                value={values.intervalDays}
+                onChange={(e) => update({ intervalDays: e.target.value.replace(/\D/g, '').slice(0, 3) })}
+                invalid={intervalError !== null}
+                placeholder="14"
+                unit="일마다"
+                inputClassName="font-semibold tabular-nums"
+              />
               {intervalError && <FieldHint tone="error">{intervalError}</FieldHint>}
             </div>
           )}
@@ -328,27 +304,18 @@ export function UserMedicineFormPage() {
               <label htmlFor={doseId} className="text-body font-bold">
                 한 번에 얼마나? <span className="ml-1 text-caption font-medium text-gray-500">선택</span>
               </label>
-              <div className="flex items-center gap-2">
-                <StepButton icon="remove" label="줄이기" onClick={() => changeDose(-1)} />
-                <div
-                  className={
-                    'flex h-12 min-w-0 flex-1 items-center gap-2 rounded-input border-[1.5px] bg-white px-3.5 focus-within:ring-[3px] ' +
-                    (doseError ? 'border-error focus-within:ring-error-bg' : 'border-gray-400 focus-within:border-sky-700 focus-within:ring-sky-100')
-                  }
-                >
-                  <input
-                    id={doseId}
-                    inputMode="decimal"
-                    value={values.doseAmount}
-                    onChange={(e) => update({ doseAmount: e.target.value.replace(/[^\d.]/g, '').slice(0, 5) })}
-                    aria-invalid={doseError ? true : undefined}
-                    placeholder="1"
-                    className="min-w-0 flex-1 bg-transparent text-center text-body font-semibold text-ink tabular-nums outline-none"
-                  />
-                  <span className="text-body text-gray-500">{unit}</span>
-                </div>
-                <StepButton icon="add" label="늘리기" onClick={() => changeDose(1)} />
-              </div>
+              <Stepper decLabel="줄이기" incLabel="늘리기" onDec={() => changeDose(-1)} onInc={() => changeDose(1)} invalid={doseError !== null}>
+                <input
+                  id={doseId}
+                  inputMode="decimal"
+                  value={values.doseAmount}
+                  onChange={(e) => update({ doseAmount: e.target.value.replace(/[^\d.]/g, '').slice(0, 5) })}
+                  aria-invalid={doseError ? true : undefined}
+                  placeholder="1"
+                  className="h-full w-0 min-w-0 flex-1 bg-transparent text-right text-body font-semibold text-ink tabular-nums outline-none"
+                />
+                <span className="flex-1 text-body text-gray-500">{unit}</span>
+              </Stepper>
               {doseError ? (
                 <FieldHint tone="error">{doseError}</FieldHint>
               ) : (
@@ -357,22 +324,9 @@ export function UserMedicineFormPage() {
             </div>
           )}
 
-          <div className="flex flex-col gap-2">
-            <label htmlFor={memoId} className="text-body font-bold">
-              메모 <span className="ml-1 text-caption font-medium text-gray-500">선택</span>
-            </label>
-            <input
-              id={memoId}
-              value={values.doseMemo}
-              onChange={(e) => update({ doseMemo: e.target.value })}
-              maxLength={DOSE_MEMO_MAX}
-              placeholder="예: 식후 30분"
-              className="h-12 rounded-input border-[1.5px] border-gray-400 bg-white px-3.5 text-body text-ink outline-none focus:border-sky-700 focus:ring-[3px] focus:ring-sky-100"
-            />
-            <span className="self-end text-caption font-medium text-gray-500 tabular-nums">
-              {DOSE_MEMO_MAX - values.doseMemo.length}자 남음
-            </span>
-          </div>
+          <Field label="메모" kind="question" optional remaining={DOSE_MEMO_MAX - values.doseMemo.length}>
+            <InputBox value={values.doseMemo} onChange={(e) => update({ doseMemo: e.target.value })} maxLength={DOSE_MEMO_MAX} placeholder="예: 식후 30분" />
+          </Field>
         </div>
 
         <div className="flex flex-none flex-col gap-2 border-t border-gray-200 bg-white px-4 pt-2.5 pb-3">
@@ -395,18 +349,5 @@ export function UserMedicineFormPage() {
         onCancel={() => setConfirmOpen(false)}
       />
     </RecordFormScreen>
-  )
-}
-
-function StepButton({ icon, label, onClick }: { icon: string; label: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-label={label}
-      className="flex h-12 w-12 flex-none items-center justify-center rounded-input bg-gray-100 text-gray-700 hover:bg-gray-150"
-    >
-      <Icon name={icon} size={20} />
-    </button>
   )
 }

@@ -5,8 +5,8 @@ import { ToastContext } from './ToastContext'
 const DURATION_MS = 1800
 
 /**
- * 토스트: 화면 위쪽(safe-area + 12px), 좌우 16, min-h 48, rounded-btn, ink 배경,
- * 흰 글씨 15/500, check_circle 아이콘 sky-300, 1.8초 후 사라짐.
+ * 토스트: 화면 위쪽(safe-area + 12px), 좌우 16, min-h 48, rounded-control, ink 배경,
+ * 흰 글씨 15/500, check_circle 아이콘 sky-100, 1.8초 후 사라짐.
  * 위쪽에 띄워 방금 저장한 목록 카드나 하단 버튼을 가리지 않는다.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -36,9 +36,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {message && (
           <div
             key={id}
-            className="flex min-h-12 items-center gap-2 rounded-btn bg-ink px-4 text-body font-medium text-white shadow-toast"
+            className="flex min-h-12 items-center gap-2 rounded-control bg-ink px-4 text-body font-medium text-white shadow-float"
           >
-            <Icon name="check_circle" size={20} filled className="flex-none text-sky-300" />
+            <Icon name="check_circle" size={20} filled className="flex-none text-sky-100" />
             {message}
           </div>
         )}

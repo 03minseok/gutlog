@@ -3,8 +3,10 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../../api/types'
 import { useAuth } from '../../auth/AuthContext'
 import { Button } from '../../components/Button'
-import { FieldHint } from '../../components/FieldHint'
-import { TextInput } from '../../components/TextInput'
+import { Field } from '../../components/Field'
+import { LogoMark } from '../../components/headers'
+import { InputBox } from '../../components/InputBox'
+import { NoticeBox } from '../../components/NoticeBox'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -36,13 +38,7 @@ export function LoginPage() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col gap-9 bg-white px-5 pt-16 pb-[max(24px,env(safe-area-inset-bottom))]">
       <div className="flex flex-col gap-4">
-        {/* 로고 자리: 앱 이름 첫 글자. 출시 전 이름이 바뀌면 함께 바꾼다. */}
-        <div
-          aria-hidden="true"
-          className="flex h-12 w-12 items-center justify-center rounded-[14px] bg-sky-100 text-heading font-bold text-ink"
-        >
-          것
-        </div>
+        <LogoMark />
         <div className="flex flex-col gap-1">
           <h1 className="text-title font-bold tracking-[-0.015em]">것로그</h1>
           <p className="text-body text-gray-500">매일의 장 건강을 가볍게 기록해요</p>
@@ -50,26 +46,19 @@ export function LoginPage() {
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3" noValidate>
-        <TextInput
-          label="아이디"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-        />
-        <TextInput
-          label="비밀번호"
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          autoComplete="current-password"
-        />
-        {error && (
-          <div className="rounded-input border border-error-border bg-error-bg px-3 py-2.5">
-            <FieldHint tone="error">{error}</FieldHint>
-          </div>
-        )}
+        <Field label="아이디">
+          <InputBox
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
+          />
+        </Field>
+        <Field label="비밀번호">
+          <InputBox type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" />
+        </Field>
+        {error && <NoticeBox>{error}</NoticeBox>}
         <Button type="submit" disabled={!canSubmit} className="mt-2">
           로그인
         </Button>
